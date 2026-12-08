@@ -44,6 +44,7 @@ export function mergeFamily(local, remote) {
   const newer = (remote._t || 0) >= (local._t || 0) ? remote : local;
   const out = { ...local, ...remote, ...newer }; // 비밀번호·약속·제한 같은 설정은 더 최근 것
   out._t = Math.max(local._t || 0, remote._t || 0);
+  if (out.pin === '1234') out.pin = '4173'; // 예전 비밀번호가 다른 기기에서 되살아나지 않게
   { const le = local.coopEp || 0, re = remote.coopEp || 0; // 큰 알을 깰 때마다 회차가 올라감: 새 회차가 이김 (이전 회차 별이 되살아나지 않게)
     if (le !== re) { const w = le > re ? local : remote; out.coopEp = w.coopEp; out.coopN = w.coopN || 0; out.coopStarDay = w.coopStarDay; }
     else { out.coopEp = le; out.coopN = Math.max(local.coopN || 0, remote.coopN || 0); out.coopStarDay = maxDay(local.coopStarDay, remote.coopStarDay); } }
@@ -101,6 +102,7 @@ class Store {
     const base = k === 'family' ? newFamily() : newProfile(k);
     const cur = this.data[k] || base;
     for (const [key, val] of Object.entries(base)) if (cur[key] === undefined) cur[key] = val;
+    if (k === 'family' && cur.pin === '1234') { cur.pin = '4173'; cur._t = Date.now(); } // 예전 쉬운 비밀번호 → 새 비밀번호 (모든 기기에 퍼짐)
     if (k !== 'family') {
       for (const v of VILLAGES) cur.villages[v.id] ??= { found: [], refillDay: null, traces: 0 };
       for (const [hk, hv] of Object.entries(base.house)) if (cur.house[hk] === undefined) cur.house[hk] = hv;

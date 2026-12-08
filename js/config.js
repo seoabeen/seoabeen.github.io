@@ -48,7 +48,7 @@ export const RULES = {
   teamSize: 6,
   villagePetsShown: 8,
   moreDrawDailyLimit: 3,
-  defaultPin: '1234',
+  defaultPin: '4173',
   photoAlbumMax: 24,
   friendshipMax: 100,
 };
