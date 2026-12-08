@@ -13,7 +13,7 @@ import { applyLang, otherName } from './i18n.js';
 import { openLayoutEditor } from './editor.js';
 import { villageMapImage, toU, toV } from './layout.js';
 import { camMode, setCamMode, CAM_PRESETS } from './world.js';
-import { funUI, pf, ff, FISH, funImg, fishLove } from './fun.js';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC } from './fun.js';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
@@ -477,7 +477,8 @@ export const ui = {
         h('div', { class: 'cname' }, t(S.ui.eggName, { v: VILLAGE_BY_ID[k]?.en || S.ui.eggKinds[k] || k })), h('div', { class: 'cname' }, '×' + n)))),
         p.eggs.length ? h('div', { class: 'row center-row' }, h('button', { class: 'btn big', onclick: () => { this.close(); app.go.hatch(); } }, '🐣 ' + S.menu.hatch)) : h('p', {}, S.hatch.noEggs));
     } else if (tab === 'snacks') {
-      body = h('div', { class: 'grid' }, ...Object.entries(SNACKS).map(([k, s]) => h('div', { class: 'cell' }, snackPic(k), h('div', { class: 'cname' }, s.en), h('div', { class: 'cname' }, '×' + (p.snacks[k] || 0)))));
+      body = h('div', {}, h('div', { class: 'grid' }, ...Object.entries(SNACKS).map(([k, s]) => h('button', { class: 'cell', onclick: () => this.openSnackInfo(k) }, snackPic(k), h('div', { class: 'cname' }, s.en), h('div', { class: 'cname' }, '×' + (p.snacks[k] || 0))))),
+        h('p', { class: 'small' }, LANG === 'ko' ? '👆 간식을 누르면 설명이 나와요' : '👆 Tap a snack to learn about it'));
     } else if (tab === 'furniture') {
       body = h('div', {}, h('div', { class: 'grid' }, ...furnitureCatalog().filter(f => p.house.furniture[f.id]).map(f => h('div', { class: 'cell' }, furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname' }, '×' + p.house.furniture[f.id])))),
         h('p', { class: 'small' }, S.ui.houseHint));
@@ -646,6 +647,14 @@ export const ui = {
       p.photoReq ? h('div', { class: 'req' }, '📋 ' + t(S.album.request, { req: reqText(p.photoReq) })) : null);
   },
   playSelect(pet) { this.pg.petIt(pet); this.refreshPlay(); },
+  openSnackInfo(k) {
+    const s = SNACKS[k], p = me(), fans = VILLAGES.filter(v => v.snack === k), ko = LANG === 'ko', d = SNACK_DESC[k] || ['', ''];
+    this.open(s.en, h('div', { class: 'center snack-info' }, h('div', { class: 'si-pic' }, snackPic(k)),
+      h('p', { class: 'big' }, ko ? d[0] : d[1]),
+      fans.length ? h('p', {}, '💗 ' + (ko ? '좋아하는 펫: ' : 'Favorite of: ') + fans.map(v => t(S.vname, { v: v.en }) + (ko ? ' 펫' : ' pets')).join(', ') + (ko ? ' (좋아하는 간식이면 하트 2배!)' : ' (double hearts!)')) : null,
+      h('p', { class: 'small' }, (ko ? '🎒 가진 개수: ' : '🎒 You have: ') + (p.snacks[k] || 0) + (ko ? '개 · 놀이터에서 펫에게 줄 수 있어요' : ' · Feed pets at the playground')),
+      h('button', { class: 'btn', onclick: () => this.openBag('snacks') }, ko ? '⬅ 가방으로' : '⬅ Back')), { color: 'violet' });
+  },
   openSnackPick(pet) {
     const p = me(), fav = favSnack(pet.pid);
     const fishHave = FISH.filter(x => pf().fish[x.id]);

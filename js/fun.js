@@ -69,7 +69,21 @@ export const FOSSILS = [
 ];
 const pickW = list => { let r = Math.random() * list.reduce((s, x) => s + x.w, 0); for (const x of list) if ((r -= x.w) <= 0) return x; return list[0]; };
 const nm = x => L(x.ko, x.en);
-const CATCH_PER_DAY = 5;
+const CATCH_PER_DAY = 3;
+// 간식 설명 (가방에서 누르면 보여줌)
+export const SNACK_DESC = {
+  yam: ['따끈따끈 달콤한 군고구마. 든든해서 기운이 나요.', 'Warm and sweet. Gives lots of energy.'],
+  shellcookie: ['조개 모양 바삭 쿠키. 바닷가 펫들이 좋아해요.', 'A crunchy shell cookie.'],
+  apple: ['아삭아삭 빨간 사과. 상큼해요!', 'A crisp red apple.'],
+  lemondrop: ['톡 쏘는 레몬 사탕. 기운이 번쩍!', 'A zingy lemon candy.'],
+  icecream: ['시원한 아이스크림. 더운 날 최고!', 'Cool ice cream.'],
+  potato: ['포슬포슬 찐 감자. 땅에서 캔 간식이에요.', 'A soft steamed potato.'],
+  cottoncandy: ['구름처럼 폭신한 솜사탕.', 'Fluffy cotton candy.'],
+  stardrop: ['반짝반짝 별사탕. 빛나는 펫들이 좋아해요.', 'Sparkly star candy.'],
+  mooncookie: ['달 모양 쿠키. 밤에 먹으면 더 맛있대요.', 'A moon-shaped cookie.'],
+  cupcake: ['폭신한 컵케이크. 누구나 좋아해요.', 'A fluffy cupcake everyone likes.'],
+  rainbow: ['간식 2개를 섞어 만든 특제 간식! 어떤 펫이든 하트가 듬뿍(친밀도 +12).', 'A special treat made from 2 snacks. Big hearts for any pet (+12).'],
+};
 // 귀한 것일수록 비싸게: 흔함 5 … 무지개·호박 60
 export const itemPrice = x => ({ 30: 5, 25: 8, 20: 12, 12: 20, 8: 35, 5: 60 })[x.w] || 10;
 export const fishLove = x => ({ 30: 4, 25: 4, 20: 5, 12: 6, 8: 8, 5: 10 })[x.w] || 4; // 물고기 간식 친밀도
@@ -141,7 +155,7 @@ export const funUI = {
       dad ? h('button', { class: 'dad-banner', onclick: () => this.openDadNote(dad, false) }, '🎁 ' + t(L('아빠의 깜짝 상자가 {v}에 숨어 있어요! (쪽지 보기)', 'Dad hid a surprise box in {v}! (read note)'), { v: t(S.vname, { v: VILLAGE_BY_ID[dad.vid]?.en || '' }) })) : null,
       h('div', { class: 'fun-grid' },
         card(img('wheel', 'fun-pic'), L('행운 돌림판', 'Lucky Wheel'), f.spinDay === d ? L('내일 또 돌려요', 'Come back tomorrow') : L('오늘 한 번 무료!', 'One free spin today!'), () => this.openWheel(), f.spinDay !== d),
-        card(img('quiz_bg', 'fun-pic wide'), L('실루엣 퀴즈', 'Shadow Quiz'), t(L('오늘 선물 {n}/{m}', 'Prizes today {n}/{m}'), { n: f.quizDay === d ? f.quizN : 0, m: QUIZ_REWARD_PER_DAY }), () => this.openQuiz()),
+        card(img('quiz_bg', 'fun-pic wide'), L('실루엣 퀴즈', 'Shadow Quiz'), (f.quizDay === d && (f.quizQ ?? f.quizN) >= QUIZ_REWARD_PER_DAY ? L('오늘 끝! 내일 또', 'Done for today') : t(L('오늘 {n}/{m}문제', 'Today {n}/{m}'), { n: f.quizDay === d ? (f.quizQ ?? f.quizN) : 0, m: QUIZ_REWARD_PER_DAY })), () => this.openQuiz()),
         card(img('passport', 'fun-pic wide'), L('스탬프 여권', 'Stamp Passport'), `${stamps}/10`, () => this.openPassport()),
         card(img('stamp_snack', 'fun-pic'), L('간식 섞기', 'Snack Mixer'), '🌈 ×' + (p.snacks.rainbow || 0), () => this.openMix()),
         card(img('fish4', 'fun-pic'), L('낚시·화석 수집함', 'Fish & Fossils'), `${fishN}/12`, () => this.openCollection()),
@@ -179,7 +193,18 @@ export const funUI = {
   // ---------- 실루엣 퀴즈 ----------
   openQuiz() {
     const f = pf(), d = today();
-    if (f.quizDay !== d) { f.quizDay = d; f.quizN = 0; }
+    if (f.quizDay !== d) { f.quizDay = d; f.quizN = 0; f.quizQ = 0; }
+    f.quizQ ??= f.quizN;
+    if (f.quizQ >= QUIZ_REWARD_PER_DAY) { // 오늘 퀴즈 끝: 결과 보여주고 마침
+      const all = f.quizN >= QUIZ_REWARD_PER_DAY;
+      this.open('❓ ' + L('실루엣 퀴즈', 'Shadow Quiz'), h('div', { class: 'quiz-stage', style: funImg('quiz_bg') ? `background-image:url("${funImg('quiz_bg')}")` : '' },
+        h('div', { class: 'quiz-board quiz-end' }, h('div', { class: 'qe-big' }, all ? '🏆' : '🎉'),
+          h('div', { class: 'qe-title' }, all ? L('다 맞혔어요! 성공!', 'All correct! You did it!') : L('오늘 퀴즈 끝!', "Today's quiz is done!")),
+          h('div', { class: 'quiz-msg' }, t(L('{m}문제 중 {n}개 맞혔어요 · 별가루 +{d}', '{n} of {m} correct · +{d} star dust'), { n: f.quizN, m: QUIZ_REWARD_PER_DAY, d: f.quizN * 10 })),
+          h('div', { class: 'quiz-note' }, L('내일 새 문제가 나와요!', 'New questions tomorrow!'))),
+        h('button', { class: 'btn pink', onclick: () => this.openFun() }, L('놀이로 돌아가기', 'Back to Fun'))), { wide: true, color: 'green' });
+      return;
+    }
     const { ans, opts } = quizRound();
     const pic = h('div', { class: 'quiz-pic' }, silhouette(ans.id, 220));
     const msg = h('div', { class: 'quiz-msg' }, L('누구의 그림자일까요?', 'Whose shadow is this?'));
@@ -190,7 +215,8 @@ export const funUI = {
       pic.replaceChildren(petThumb(ans.id, { size: 220 }));
       btns.forEach(b => b.classList.add('off')); e.currentTarget.classList.add(ok ? 'right' : 'wrong');
       btns[opts.indexOf(ans)].classList.add('right');
-      const ff2 = pf();
+      const ff2 = pf(); ff2.quizQ = (ff2.quizQ || 0) + 1;
+      if (ff2.quizQ >= QUIZ_REWARD_PER_DAY) next.textContent = L('결과 보기 🏆', 'See results 🏆');
       if (ok) {
         sfx.coin(); let extra = '';
         if (ff2.quizN < QUIZ_REWARD_PER_DAY) { ff2.quizN++; me().dust += 10; extra = ' ✨+10'; }
@@ -202,7 +228,7 @@ export const funUI = {
     const next = h('button', { class: 'btn pink', style: 'display:none', onclick: () => this.openQuiz() }, L('다음 문제 ➜', 'Next ➜'));
     this.open('❓ ' + L('실루엣 퀴즈', 'Shadow Quiz'), h('div', { class: 'quiz-stage', style: funImg('quiz_bg') ? `background-image:url("${funImg('quiz_bg')}")` : '' },
       h('div', { class: 'quiz-board' }, pic, msg), h('div', { class: 'quiz-opts' }, ...btns), next,
-      h('div', { class: 'quiz-note' }, t(L('오늘 별가루 선물: {n}/{m}', 'Stardust prizes today: {n}/{m}'), { n: f.quizN, m: QUIZ_REWARD_PER_DAY }))), { wide: true, color: 'green' });
+      h('div', { class: 'quiz-note' }, t(L('{q}번째 문제 / {m}문제', 'Question {q} of {m}'), { q: (f.quizQ || 0) + 1, m: QUIZ_REWARD_PER_DAY }))), { wide: true, color: 'green' });
   },
 
   // ---------- 스탬프 여권 ----------
@@ -229,16 +255,18 @@ export const funUI = {
   },
 
   // ---------- 간식 섞기 ----------
-  openMix(sel = []) {
+  openMix(sel = [], made = false) {
     const p = me();
     const left = k => (p.snacks[k] || 0) - sel.filter(x => x === k).length;
     const pick = k => { if (sel.length >= 2 || left(k) <= 0) return; this.openMix([...sel, k]); };
     const bowl = h('div', { class: 'mix-bowl' }, ...[0, 1].map(i => h('div', { class: 'mix-slot' }, sel[i] ? snackImg(sel[i]) : '?')), h('div', { class: 'mix-arrow' }, '➜'), h('div', { class: 'mix-slot result' }, snackImg('rainbow')));
     const go = h('button', { class: 'btn big pink', disabled: sel.length < 2 ? '' : null, onclick: () => {
-      for (const k of sel) p.snacks[k]--; addSnack('rainbow', 1); save(); sfx.coin(); this.flash?.();
-      this.toast('🌈 ' + L('특제 무지개 간식 완성! 먹이면 엄청 친해져요.', 'Rainbow Treat made! Pets love it.'), 3000); this.openMix();
+      for (const k of sel) p.snacks[k]--; addSnack('rainbow', 1); save(); sfx.coin();
+      this.openMix([], true);
     } }, '🥣 ' + L('섞기!', 'Mix!'));
-    this.open('🌈 ' + L('간식 섞기', 'Snack Mixer'), h('div', { class: 'center' },
+    const banner = made ? h('div', { class: 'mix-made' }, snackImg('rainbow'), h('div', {}, h('b', {}, '🎉 ' + L('무지개 간식이 만들어졌어요!', 'You made a Rainbow Treat!')),
+      h('div', {}, t(L('놀이터에서 펫에게 주면 하트가 듬뿍! (가진 개수 {n}개)', 'Feed it at the playground for lots of hearts! (You have {n})'), { n: p.snacks.rainbow || 0 })))) : null;
+    this.open('🌈 ' + L('간식 섞기', 'Snack Mixer'), h('div', { class: 'center' }, banner,
       h('p', {}, L('간식 2개를 골라 섞으면 특제 무지개 간식이 돼요! (놀이터에서 먹이면 하트가 듬뿍)', 'Pick any 2 snacks to make a Rainbow Treat! (feed it at the playground for lots of hearts)')),
       bowl, h('div', { class: 'row center-row' }, go, sel.length ? h('button', { class: 'btn gray', onclick: () => this.openMix() }, L('다시 고르기', 'Reset')) : null),
       h('div', { class: 'grid' }, ...Object.entries(SNACKS).filter(([k]) => k !== 'rainbow').map(([k, s]) => h('button', { class: 'cell', disabled: left(k) <= 0 ? '' : null, onclick: () => pick(k) }, snackImg(k), h('div', { class: 'cname' }, s.en), h('div', { class: 'cname' }, '×' + left(k))))),
@@ -299,6 +327,7 @@ export const funUI = {
     coll[x.id] = (coll[x.id] || 0) + 1; if (kind === 'fish') f.catchN++;
     const dust = 5 + (isNew ? 20 : 0); me().dust += dust; save(); this.refreshHud();
     this.open((isNew ? '🆕 ' : '🎉 ') + nm(x), h('div', { class: 'center' }, img(x.id, 'got-pic'), h('p', { class: 'big' }, (isNew ? L('처음 찾았어요! ', 'First one! ') : '') + '✨+' + dust),
+      kind === 'fish' ? h('p', {}, f.catchN >= CATCH_PER_DAY ? '🎣 ' + L('오늘 낚시는 끝! 내일 또 와요.', 'No more fishing today!') : t(L('🎣 오늘 남은 낚시: {n}번', '🎣 Fishing left today: {n}'), { n: CATCH_PER_DAY - f.catchN })) : null,
       h('button', { class: 'btn', onclick: () => this.close() }, L('좋아!', 'Yay!'))), { color: 'blue' });
   },
 
@@ -505,7 +534,7 @@ export async function addFunToVillage(v, { board }) {
     const brs = (L2.bridges || []).map(br => [[toX(br.a[0]), toZ(br.a[1])], [toX(br.b[0]), toZ(br.b[1])]]);
     const shore = [];
     for (let x = -MAP_W / 2 + 3; x < MAP_W / 2 - 3; x += 1.5) for (let z = -MAP_D / 2 + 3; z < MAP_D / 2 - 3; z += 1.5) {
-      if (brs.some(([A, B]) => segD(x, z, A, B) < 4.5)) continue; // 다리 옆은 피함
+      if (brs.some(([A, B]) => segD(x, z, A, B) < 7)) continue; // 다리 옆은 피함
       if (wet(x, z) || !v.inside(x, z, 0.5) || v.isBlocked(x, z, 1) || !v.colliders.every(c => Math.hypot(x - c.x, z - c.z) > c.r + 1)) continue;
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, wx = x + Math.cos(a) * 1.6, wz = z + Math.sin(a) * 1.6;
         if (wet(wx, wz) && wet(x + Math.cos(a) * 3.2, z + Math.sin(a) * 3.2) && !wet(x - Math.cos(a) * 1.2, z - Math.sin(a) * 1.2)) { shore.push([x, z, a]); break; } }
@@ -513,14 +542,15 @@ export async function addFunToVillage(v, { board }) {
     shore.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1])); // 마을 가운데에서 가까운 물가 (찾기 쉽게)
     const pickS = shore[Math.min(shore.length - 1, Math.floor(seeded('fish' + vid)() * Math.min(6, shore.length)))];
     let spot, waterPt, face = 0;
-    if (pickS) { const [x, z, a] = pickS; spot = new THREE.Vector3(x, 0, z); waterPt = new THREE.Vector3(x + Math.cos(a) * 3, 0, z + Math.sin(a) * 3); face = a; }
+    if (pickS) { const [x, z, a] = pickS; let e = 0; while (e < 3 && !wet(x + Math.cos(a) * e, z + Math.sin(a) * e)) e += 0.2; // 물이 시작되는 곳
+      spot = new THREE.Vector3(x + Math.cos(a) * (e - 0.9), 0, z + Math.sin(a) * (e - 0.9)); waterPt = new THREE.Vector3(x + Math.cos(a) * (e + 3.6), 0, z + Math.sin(a) * (e + 3.6)); face = a; }
     else { spot = v.randomFreeSpot(Math.random, 8); waterPt = spot.clone().add(new THREE.Vector3(0, 0, -2)); }
     // 나무 낚시 발판: 물가에서 물 쪽으로 뻗은 작은 다리
     const dock = new THREE.Group(), plank = new THREE.MeshStandardMaterial({ color: '#b8834f', roughness: 0.9 });
-    for (let i = 0; i < 6; i++) { const pk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.42), plank); pk.position.set(0, 0.12, 0.6 + i * 0.45); pk.castShadow = pk.receiveShadow = true; dock.add(pk); }
-    for (const sx of [-0.65, 0.65]) for (const zz of [0.6, 2.85]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8), plank); lg.position.set(sx, -0.15, zz); dock.add(lg); }
+    for (let i = 0; i < 10; i++) { const pk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.42), plank); pk.position.set(0, 0.12, 0.2 + i * 0.45); pk.castShadow = pk.receiveShadow = true; dock.add(pk); }
+    for (const sx of [-0.65, 0.65]) for (const zz of [1.6, 4.25]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8), plank); lg.position.set(sx, -0.15, zz); dock.add(lg); }
     dock.position.copy(spot); dock.rotation.y = Math.PI / 2 - face; v.scene.add(dock);
-    const fisher = new THREE.Vector3().copy(spot).add(new THREE.Vector3(Math.cos(face) * 1.2, 0, Math.sin(face) * 1.2));
+    const fisher = spot.clone();
     const sign = new THREE.Group(); sign.position.copy(spot).add(new THREE.Vector3(-Math.sin(face) * 1.1, 0, Math.cos(face) * 1.1));
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 8), new THREE.MeshStandardMaterial({ color: '#8a5a32' })); post.position.y = 0.7;
     const ic = billboard('fish2', 0.9); ic.position.y = 1.75; sign.add(post, ic); v.scene.add(sign);

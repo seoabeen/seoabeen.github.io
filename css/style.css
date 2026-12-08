@@ -410,3 +410,11 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .size-pic i { display: block; background: repeating-linear-gradient(45deg, #f3d9b1 0 6px, #e8c89a 6px 12px); border: 3px solid #b0814f; border-radius: 6px; max-width: 96px; }
 .thumb.sil2 { background: radial-gradient(circle at 50% 45%, #fffbe9, #f4dcae); border: 6px solid #4cbf6a; border-radius: 22px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .thumb.sil2 canvas { width: 92%; height: 92%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); }
+
+.mix-made { display: flex; align-items: center; gap: 14px; justify-content: center; background: linear-gradient(90deg,#fff0f6,#f0f7ff); border: 3px solid #ffb3d1; border-radius: 18px; padding: 10px 16px; margin: 4px auto 10px; max-width: 560px; text-align: left; animation: pop .4s ease-out; }
+.mix-made .egg-pic, .mix-made img { width: 70px !important; height: 70px !important; position: static !important; }
+.mix-made b { font-size: 20px; color: #d6337a; }
+.quiz-end { align-items: center; text-align: center; padding: 22px 30px; }
+.quiz-end .qe-big { font-size: 80px; line-height: 1; }
+.quiz-end .qe-title { font-size: 28px; font-weight: 900; color: #2e8a4a; margin: 8px 0; }
+.snack-info .si-pic { display: flex; justify-content: center; } .snack-info .si-pic img, .snack-info .si-pic .egg-pic { width: 110px !important; height: 110px !important; position: static !important; }
