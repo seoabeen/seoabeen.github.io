@@ -1215,6 +1215,7 @@ window.ASSET_MANIFEST = {
   "playground": "assets/audio/bgm/playground.mp3",
   "ice": "assets/audio/bgm/ice.mp3",
   "title": "assets/audio/bgm/title.mp3",
+  "plaza": "assets/audio/bgm/plaza.mp3",
   "interior": "assets/audio/bgm/interior.mp3",
   "fire": "assets/audio/bgm/fire.mp3",
   "sky": "assets/audio/bgm/sky.mp3",
