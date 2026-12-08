@@ -421,7 +421,10 @@ export const funUI = {
         row('🐟', L('잡은 물고기', 'Fish'), Object.values(f.fish || {}).reduce((a, b) => a + b, 0)), row('🦴', L('캔 화석', 'Fossils'), Object.values(f.fossil || {}).reduce((a, b) => a + b, 0)),
         row('🛼', L('탈것', 'Rides'), (p.rides || []).length), row('✨', L('별가루', 'Stardust'), p.dust || 0)); };
     this.open('🌳 ' + L('우리 가족 나무', 'Our Family Tree'), h('div', { class: 'center' },
-      h('p', {}, L('서아와 서빈이가 함께 키워 가는 나무예요. 모을수록 나무가 자라요!', 'A tree that grows with everything Seoah and Seobin collect!')),
+      h('p', {}, L('서아와 서빈이가 함께 키워 가는 나무예요. 모을수록 광장의 나무가 진짜로 커져요!', 'A tree that really grows on the plaza as Seoah and Seobin collect!')),
+      (() => { const tl = treeLevel(); return h('div', { class: 'ft-level' }, h('b', {}, '🌱 ' + L('나무 레벨', 'Tree level') + ' ' + tl.lv + ' / 10'),
+        h('div', { class: 'ft-bar' }, h('i', { style: `width:${tl.pct}%` })),
+        h('small', {}, tl.lv >= 10 ? L('최고로 자랐어요! 🎉', 'Fully grown! 🎉') : t(L('다음 레벨까지 {n}점 · 펫 1점, 도장 2점, 단짝·탈것 3점, 새 물고기·화석 1점', '{n} points to next level · pet 1, stamp 2, bestie/ride 3, new fish/fossil 1'), { n: tl.next }))); })(),
       h('div', { class: 'ft-cols' }, ...kids.map(col)),
       h('p', { class: 'small' }, '🌟 ' + t(L('가족 별 {n}/5 · 함께 보낸 편지 {m}통', 'Family stars {n}/5 · letters {m}'), { n: F().coopN || 0, m: (fam.mail || []).length }))), { wide: true, color: 'green' });
   },
@@ -677,6 +680,16 @@ async function addRollGame(v, kind) {
 }
 
 /** 광장: 우체통 2개 + 우리 깃발 */
+// 가족 나무 크기: 두 아이가 모은 것(펫·단짝·도장·탈것·화석·물고기)을 합친 점수로 자람
+export function treeLevel() {
+  let sc = 0;
+  for (const pid of ['seoah', 'seobin']) { const p = P(pid); if (!p) continue; const f = p.fun || {};
+    sc += ownedIds(pid).length + Object.values(p.dex || {}).filter(r => r?.bestie).length * 3 + Object.keys(f.stamps || {}).length * 2 + (p.rides || []).length * 3
+      + Object.keys(f.fossil || {}).length + Object.keys(f.fish || {}).length; }
+  const STEP = 8, lv = Math.min(10, 1 + Math.floor(sc / STEP));
+  return { lv, sc, next: lv >= 10 ? 0 : lv * STEP - sc, pct: lv >= 10 ? 100 : Math.round((sc % STEP) / STEP * 100) };
+}
+export const treeScale = lv => 0.5 + (lv - 1) * 0.08; // Lv.1 = 작은 나무 → Lv.10 = 1.2배
 export const TREEHOUSE_POS = new THREE.Vector3(-13, 0, 9);
 // 코드로 만든 임시 나무집: 굵은 줄기 + 나무 발판 + 오두막 + 사다리 + 둥근 잎
 function makeTreehouse() {
@@ -730,7 +743,7 @@ export async function addFunToPlaza(pl) {
   // 우리 가족 나무: 둘이 모은 것들을 한눈에
   { const FT = new THREE.Vector3(0, 0, -15);
     const tr = await A.fileOr('common/family_tree', 0, 6, () => null);
-    if (tr) { tr.position.copy(FT); pl.scene.add(tr); pl.addCollider(FT.x, FT.z, 1.4); pl.label?.('🌳 ' + L('우리 가족 나무', 'Family Tree'), FT, (tr.userData.height || 6) + 0.5, 0.6);
+    if (tr) { tr.position.copy(FT); tr.scale.multiplyScalar(treeScale(treeLevel().lv)); pl.scene.add(tr); pl.addCollider(FT.x, FT.z, 1.4); pl.label?.('🌳 ' + L('우리 가족 나무', 'Family Tree') + ' Lv.' + treeLevel().lv, FT, (tr.userData.height || 6) * treeScale(treeLevel().lv) + 0.5, 0.6);
       pl.addInteract({ pos: FT.clone().add(new THREE.Vector3(0, 0, 2.6)), r: 2.6, label: '🌳 ' + L('우리 가족 나무 보기', 'Look at the Family Tree'), use: () => app.ui.openFamilyTree() }); } }
   // 우리 깃발 (분수 옆)
   const fpos = new THREE.Vector3(-5, 0, 2.5);

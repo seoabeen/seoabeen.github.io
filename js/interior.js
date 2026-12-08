@@ -180,12 +180,12 @@ export class Interior {
       }
     }
     // 러그: 아빠가 만든 러그 3D (없으면 무늬 러그)
-    const rugFiles = A.models('common/rugs');
+    const rugFiles = this.kind === 'hideout' ? [] : A.models('common/rugs'); // 비밀기지는 러그 없음
     let rug = rugFiles.length ? await A.loadFile(rugFiles[(this.houseIdx || 0) % rugFiles.length], 0.4) : null;
     if (rug) {
       rug.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(rug), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) || 1;
       rug.scale.multiplyScalar(4.2 / w); rug.position.set(-0.6, 0.01, 0.4); this.scene.add(rug);
-    } else {
+    } else if (this.kind !== 'hideout') {
       rug = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.MeshStandardMaterial({ map: rugTexture(['#ffb3c7', '#b3d9ff', '#c7f0b3', '#ffe0a3', '#d9c2ff', '#ffd1a3'][(this.houseIdx || 0) % 6]), roughness: 1 }));
       rug.rotation.x = -Math.PI / 2; rug.position.set(-0.6, 0.012, 0.4); rug.scale.x = 1.3; rug.receiveShadow = true; this.scene.add(rug);
     }
@@ -258,9 +258,6 @@ export class Interior {
     }
     // 쿠션 두 개 (서아·서빈 자리)
     for (const [x, c] of [[-1.2, '#ff9ab5'], [0.4, '#8fc3ff']]) { const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.28, 20), new THREE.MeshStandardMaterial({ color: c, roughness: 1 })); cu.position.set(x + 0.6, 0.14, -2.6); cu.castShadow = true; this.scene.add(cu); }
-    // 가운데 파티 케이크 (둘이 함께 쓰는 아지트 기념)
-    const cake = await A.fileOr('common/cake', 0, 0.9, () => null);
-    if (cake) { cake.position.set(0.3, 0, -1.2); this.scene.add(cake); this.colliders.push({ x: 0.3, z: -1.2, r: 0.55 }); }
     const sign = A.textSprite('🌳 ' + (LANG === 'ko' ? '서아·서빈 비밀기지' : 'Our Secret Hideout'), { size: 0.55 }); sign.position.set(0, 3.2, -ROOM_D / 2 + 0.3); this.scene.add(sign);
   }
   async addFurniture(rec, persist = true) {

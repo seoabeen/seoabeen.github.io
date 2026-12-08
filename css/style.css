@@ -432,3 +432,8 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .ft-col { background: #f3fbe9; border: 3px solid #9fd47f; border-radius: 18px; padding: 12px 18px; min-width: 220px; }
 .ft-name { font-size: 22px; font-weight: 900; color: #3f7f2a; margin-bottom: 6px; }
 .ft-row { display: flex; justify-content: space-between; gap: 18px; padding: 3px 0; font-size: 16px; }
+
+.ft-level { max-width: 520px; margin: 6px auto 4px; text-align: center; }
+.ft-level b { font-size: 20px; color: #3f7f2a; }
+.ft-bar { height: 16px; background: #e4f2d9; border-radius: 10px; overflow: hidden; margin: 6px 0 4px; border: 2px solid #9fd47f; }
+.ft-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8fdc6a, #3fbf5f); }
