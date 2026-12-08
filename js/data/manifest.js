@@ -1239,11 +1239,15 @@ window.ASSET_MANIFEST = {
  "bgm": {
   "hatch": "assets/audio/bgm/hatch.mp3",
   "water": "assets/audio/bgm/water.mp3",
+  "grass_en": "assets/audio/bgm/grass_en.mp3",
   "playground": "assets/audio/bgm/playground.mp3",
+  "water_en": "assets/audio/bgm/water_en.mp3",
   "ice": "assets/audio/bgm/ice.mp3",
+  "electric_en": "assets/audio/bgm/electric_en.mp3",
   "title": "assets/audio/bgm/title.mp3",
   "plaza": "assets/audio/bgm/plaza.mp3",
   "interior": "assets/audio/bgm/interior.mp3",
+  "snack_en": "assets/audio/bgm/snack_en.mp3",
   "fire": "assets/audio/bgm/fire.mp3",
   "sky": "assets/audio/bgm/sky.mp3",
   "light": "assets/audio/bgm/light.mp3",
@@ -1251,6 +1255,7 @@ window.ASSET_MANIFEST = {
   "earth": "assets/audio/bgm/earth.mp3",
   "electric": "assets/audio/bgm/electric.mp3",
   "night": "assets/audio/bgm/night.mp3",
+  "playground_en": "assets/audio/bgm/playground_en.mp3",
   "grass": "assets/audio/bgm/grass.mp3"
  },
  "anchors": null

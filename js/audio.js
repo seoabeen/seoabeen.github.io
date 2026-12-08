@@ -11,8 +11,8 @@ export function unlockAudio() {
   if (cur && cur.paused) cur.play().catch(() => {});
 }
 
-export function playBgm(name) {
-  if (curName === name) return;
+export function playBgm(name, force = false) {
+  if (curName === name && !force) return;
   curName = name;
   const en = document.documentElement.lang === 'en' && manifest.bgm[name + '_en']; // 영어 모드: 영어 노래가 있으면 그걸로
   const url = en || manifest.bgm[name] || (name !== 'title' && /^(fire|water|grass|electric|ice|earth|sky|light|night|snack)$/.test(name) ? null : null);
@@ -69,3 +69,5 @@ export const sfx = {
   whoosh: () => noise(0.35, 0.15, 0, 600),
   error: () => tone(200, 0.2, { type: 'square', gain: 0.06, slide: 0.7 }),
 };
+
+export function replayBgm() { if (curName) playBgm(curName, true); } // 언어를 바꿨을 때

@@ -30,7 +30,7 @@ function swapArray(arr, koArr, store) {
 const saved = { friends: {}, buildings: {} };
 
 export function applyLang(lang) {
-  setLang(lang); document.documentElement.lang = lang;
+  setLang(lang); document.documentElement.lang = lang; import('./audio.js').then(m => m.replayBgm?.());
   swap(VILLAGES, o => o.id, (o, k) => KO.villages[k]);
   swap(GRADES, o => o.id, o => o.ko);
   swap(Object.entries(SNACKS).map(([k, v]) => Object.assign(v, { _k: k })), o => o._k, (o, k) => KO.snacks[k]);
