@@ -7,7 +7,7 @@ const CFG = window.FIREBASE_CONFIG;
 const FAM = (() => {
   try {
     const m = location.hash.match(/fam=([A-Za-z0-9]{20,64})/);
-    if (m) { localStorage.setItem('seoabeen.fam', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+    if (m) localStorage.setItem('seoabeen.fam', m[1]); // 링크의 코드는 그대로 둠 → 아이패드 '홈 화면에 추가' 아이콘에도 코드가 같이 저장돼요
     let c = localStorage.getItem('seoabeen.fam');
     if (!c && CFG?.apiKey && !window.claude) {
       c = (prompt('가족 비밀 코드를 넣어 주세요 (아빠가 알려 준 코드)\n그냥 닫으면 이 기기에만 저장돼요.') || '').trim();
