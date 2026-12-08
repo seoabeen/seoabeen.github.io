@@ -161,7 +161,7 @@ export const ui = {
     const p = me(), prof = PROFILES.find(x => x.id === state.profile), f = F(), sc = engine.current;
     const zone = sc?.zone || '';
     const weather = sc?.weather;
-    const stars = `${f.coopStars}/${RULES.coopStarsNeeded}`;
+    const stars = `${f.coopN}/${RULES.coopStarsNeeded}`;
     const bagBadge = p.eggs.length ? h('span', { class: 'badge-num' }, String(p.eggs.length)) : null;
     const dock = (icon, label, cls, fn, badge) => h('button', { class: 'dock-btn', onclick: fn }, h('div', { class: 'dock-bubble ' + cls }, ico(icon, 'dico')), h('span', { class: 'dock-label ' + cls }, label), badge || null);
     const showBottom = this.mode === 'world' || this.mode === 'house' || this.mode === 'room';
@@ -333,7 +333,7 @@ export const ui = {
     if (!p.photoReq) { const els = [...new Set(ownedIds().map(x => petInfo(x)?.el).filter(Boolean))]; if (els.length) { p.photoReq = { el: rand(els), n: 2 }; save(); } }
     if (p.photoReq) rows.push(row('📷 ' + t(S.board.photo, { req: reqText(p.photoReq) }), S.mis.photoDesc, S.mis.photoReward));
     rows.push(row('🌈 ' + S.mis.rainbow, S.mis.rainbowDesc, S.mis.rainbowReward));
-    rows.push(row('🌟 ' + t(S.board.coop, { n: f.coopStars }), S.mis.coopDesc, f.bigEgg ? t(S.goal.bigEgg, { v: VILLAGE_BY_ID[f.bigEgg.village].en }) : S.mis.coopReward));
+    rows.push(row('🌟 ' + t(S.board.coop, { n: f.coopN }), S.mis.coopDesc, f.bigEgg ? t(S.goal.bigEgg, { v: VILLAGE_BY_ID[f.bigEgg.village].en }) : S.mis.coopReward));
     this.open('📋 ' + S.board.title, h('div', { class: 'list' }, ...rows), { wide: true, color: 'orange' });
   },
   openBoard() { this.openMissions(); },
@@ -825,15 +825,15 @@ export const ui = {
           h('div', { class: 'row wrap' },
             h('button', { class: 'btn pink', onclick: () => { // 지금 있는 마을(없으면 풀마을)에 큰 알을 바로 떨어뜨림
               const vid = engine.current?.vid && engine.current.constructor.name === 'Village' ? engine.current.vid : 'grass';
-              f.coopStars = 5; f.bigEgg = { village: vid, seed: Math.random() }; f.lastBigEggDay = null; save('family'); this.close(true);
+              f.coopN = 5; f.bigEgg = { village: vid, seed: Math.random() }; f.lastBigEggDay = null; save('family'); this.close(true);
               if (!state.together) this.toast('👧👦 ' + S.pp.testNeedTwo, 6000);
               app.go.village(vid);
             } }, '🥚 ' + S.pp.testBigEgg),
             h('button', { class: 'btn', onclick: () => { this.close(true); this.openDream(); } }, '💙 ' + S.pp.testDream))),
         this.dadBoxEditor(),
-        h('h3', {}, '🌟 ' + S.parent.stars + ` (${f.coopStars}/5)`), h('div', { class: 'row' },
-          h('button', { class: 'btn', onclick: () => { addCoopStar(); this.toast('🌟 ' + F().coopStars + '/5'); this.refreshHud(); this.parentPanel('give'); } }, '🌟 +1'),
-          f.coopStars >= 5 && !f.bigEgg ? h('button', { class: 'btn pink', onclick: () => { f.bigEgg = { village: rand(VILLAGES).id, seed: Math.random() }; f.lastBigEggDay = null; save('family'); this.toast('🥚! ' + VILLAGE_BY_ID[f.bigEgg.village].en); this.refreshHud(); } }, S.pp.dropBig) : null));
+        h('h3', {}, '🌟 ' + S.parent.stars + ` (${f.coopN}/5)`), h('div', { class: 'row' },
+          h('button', { class: 'btn', onclick: () => { addCoopStar(); this.toast('🌟 ' + F().coopN + '/5'); this.refreshHud(); this.parentPanel('give'); } }, '🌟 +1'),
+          f.coopN >= 5 && !f.bigEgg ? h('button', { class: 'btn pink', onclick: () => { f.bigEgg = { village: rand(VILLAGES).id, seed: Math.random() }; f.lastBigEggDay = null; save('family'); this.toast('🥚! ' + VILLAGE_BY_ID[f.bigEgg.village].en); this.refreshHud(); } }, S.pp.dropBig) : null));
     } else if (tab === 'dream') {
       body = h('div', {}, f.dream.pending.length ? null : h('p', {}, S.parent.noDream), ...f.dream.pending.map(d => {
         const file = h('input', { type: 'file', accept: 'image/*' });

@@ -201,14 +201,14 @@ export const randomSnack = () => rand(Object.keys(SNACKS).filter(k => !SNACKS[k]
 
 export function addCoopStar() {
   const f = F();
-  f.coopStars = Math.min(RULES.coopStarsNeeded, f.coopStars + 1);
+  f.coopN = Math.min(RULES.coopStarsNeeded, f.coopN + 1);
   save('family');
-  return f.coopStars;
+  return f.coopN;
 }
 // 별이 다 찼고 마지막 큰 알 이후 7일이 지났으면 큰 알 떨어뜨리기
 export function maybeDropBigEgg() {
   const f = F();
-  if (f.bigEgg || f.coopStars < RULES.coopStarsNeeded) return null;
+  if (f.bigEgg || f.coopN < RULES.coopStarsNeeded) return null;
   if (f.lastBigEggDay && (new Date(today()) - new Date(f.lastBigEggDay)) / 86400000 < RULES.bigEggMinDays) return null;
   f.bigEgg = { village: rand(VILLAGES).id, seed: Math.random() };
   save('family');

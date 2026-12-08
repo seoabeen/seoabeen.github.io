@@ -421,7 +421,7 @@ export class Village extends World {
     b.obj.position.set(b.nest.x, 0, b.nest.z); b.obj.rotation.set(0, b.obj.rotation.y, 0);
     sfx.hatch('celestial'); this.effects.burst('💙', b.nest.clone().setY(1.2), 18);
     app.ui.toast(S.coop.dreamEgg, 3500);
-    const f = F(); f.bigEgg = null; f.coopStars = 0; f.lastBigEggDay = today(); f.dreamReady = true; save('family'); app.ui.refreshHud();
+    const f = F(); f.bigEgg = null; f.coopN = 0; f.coopEp = (f.coopEp || 0) + 1; f.lastBigEggDay = today(); f.dreamReady = true; save('family'); app.ui.refreshHud();
     if (open) setTimeout(() => app.ui.openDream(), 1600); // 다른 기기는 미션 판의 '상상의 알' 버튼으로 이어서 할 수 있어요
   }
 

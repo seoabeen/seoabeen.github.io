@@ -28,7 +28,7 @@ export function newProfile(id) {
 export function newFamily() {
   return {
     _t: 0, pin: RULES.defaultPin, promises: [...DEFAULT_PROMISES], limit: RULES.moreDrawDailyLimit,
-    draws: { day: null, count: {} }, coopStars: 0, coopStarDay: null,
+    draws: { day: null, count: {} }, coopN: 0, coopEp: 1, coopStarDay: null, // 협동 별 (옛 coopStars 값은 안 씀: 옛 기기가 5개로 되살려서)
     bigEgg: null, lastBigEggDay: null, dream: { pending: [], pets: [] },
     settings: { petYaw: 0, charYaw: 0, music: 0.5, sfx: 0.7 },
   };
@@ -44,8 +44,10 @@ export function mergeFamily(local, remote) {
   const newer = (remote._t || 0) >= (local._t || 0) ? remote : local;
   const out = { ...local, ...remote, ...newer }; // 비밀번호·약속·제한 같은 설정은 더 최근 것
   out._t = Math.max(local._t || 0, remote._t || 0);
-  out.coopStars = Math.max(local.coopStars || 0, remote.coopStars || 0);
-  out.coopStarDay = maxDay(local.coopStarDay, remote.coopStarDay);
+  { const le = local.coopEp || 0, re = remote.coopEp || 0; // 큰 알을 깰 때마다 회차가 올라감: 새 회차가 이김 (이전 회차 별이 되살아나지 않게)
+    if (le !== re) { const w = le > re ? local : remote; out.coopEp = w.coopEp; out.coopN = w.coopN || 0; out.coopStarDay = w.coopStarDay; }
+    else { out.coopEp = le; out.coopN = Math.max(local.coopN || 0, remote.coopN || 0); out.coopStarDay = maxDay(local.coopStarDay, remote.coopStarDay); } }
+  delete out.coopStars;
   out.lastBigEggDay = maxDay(local.lastBigEggDay, remote.lastBigEggDay);
   out.bigEgg = local.bigEgg && remote.bigEgg ? ((remote.bigEgg.taps || 0) >= (local.bigEgg.taps || 0) ? remote.bigEgg : local.bigEgg) : newer.bigEgg; // 큰 알: 둘 다 있으면 더 많이 두드린 쪽
   const ld = local.dream || {}, rd = remote.dream || {};
