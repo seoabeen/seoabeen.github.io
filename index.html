@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="UTF-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pet Adventure">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>SEOABEEN'S PET ADVENTURE</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./js/lib/three.module.min.js", "three/addons/": "./js/lib/addons/" } }
+</script>
+</head>
+<body>
+<div id="backdrop"></div>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<div id="rotate">📱↻ Please turn the screen sideways!</div>
+<div id="boot"><div class="spin">🥚</div><p>Loading...</p></div>
+<script src="js/data/manifest.js"></script>
+<script src="js/data/pets.js"></script>
+<script>
+  if (location.protocol === 'file:') {
+    document.getElementById('boot').innerHTML = '<p style="max-width:520px;line-height:1.5">이 파일을 더블클릭으로 열면 3D 파일을 못 불러와요.<br><b>START_GAME.bat</b> 을 실행해서 열어 주세요.<br><br>Please open the game with <b>START_GAME.bat</b>.</p>';
+  }
+</script>
+<script src="firebase-config.js"></script>
+<script type="module" src="js/fb.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+// 화면 그리기(렌더러), 조명, 장면 전환
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+export const engine = {
+  renderer: null, current: null, clock: new THREE.Clock(), env: null, time: 0,
+
+  init(canvas) {
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    r.setSize(innerWidth, innerHeight);
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer = r;
+    // 3D 변환 모델이 시커멓게 보이지 않도록 주변 반사광(환경광) 설정
+    const pm = new THREE.PMREMGenerator(r);
+    this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    window.addEventListener('resize', () => this.resize());
+    const loop = () => {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, this.clock.getDelta());
+      this.time += dt;
+      const c = this.current;
+      if (c && !this.paused) { c.update?.(dt, this.time); r.render(c.scene, c.camera); } // 불러오는 동안은 멈춤(로딩 화면이 가림) → 더 빨리 불러옴
+    };
+    loop();
+  },
+
+  resize() {
+    this.renderer.setSize(innerWidth, innerHeight);
+    const c = this.current?.camera;
+    if (c) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
+  },
+
+  set(sceneObj, disposeOld = true) {
+    const old = this.current;
+    this.current = sceneObj;
+    if (sceneObj?.camera) { sceneObj.camera.aspect = innerWidth / innerHeight; sceneObj.camera.updateProjectionMatrix(); }
+    if (old && old !== sceneObj) { old.onLeave?.(); if (disposeOld) old.dispose?.(); }
+    sceneObj?.onEnter?.();
+  },
+
+  makeScene({ sky = '#bfe6ff', fog = true, bgTransparent = false } = {}) {
+    const scene = new THREE.Scene();
+    if (!bgTransparent) scene.background = new THREE.Color(sky);
+    if (fog && !bgTransparent) scene.fog = new THREE.Fog(sky, 45, 95);
+    scene.environment = this.env;
+    scene.environmentIntensity = 0.55;
+    const hemi = new THREE.HemisphereLight('#ffffff', '#b9a68f', 1.1); scene.add(hemi);
+    const sun = new THREE.DirectionalLight('#fff4e0', 1.9);
+    sun.position.set(12, 20, 8); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    const s = sun.shadow.camera; s.left = -22; s.right = 22; s.top = 22; s.bottom = -22; s.near = 1; s.far = 70;
+    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+    scene.add(sun, sun.target);
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+    return { scene, camera, sun, hemi };
+  },
+
+  pick(x, y, camera, objects) {
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), camera);
+    return rc.intersectObjects(objects, true)[0] || null;
+  },
+
+  toScreen(v3, camera) {
+    const p = v3.clone().project(camera);
+    return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, visible: p.z < 1 };
+  },
+
+  snapshot(type = 'image/jpeg') { return this.renderer.domElement.toDataURL(type, 0.8); }, // 배경 그림과 합칠 때는 png (투명 부분이 검게 되지 않게)
+};
+
+export function disposeScene(scene) {
+  scene.traverse(o => {
+    if (o.isMesh || o.isSprite) {
+      if (o.userData.sharedGeo) return;
+      o.geometry?.dispose?.();
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { if (m?.map && m.map.isCanvasTexture) m.map.dispose(); });
+    }
+  });
+}

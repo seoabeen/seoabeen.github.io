@@ -1,0 +1,193 @@
+// 아이, 펫, NPC
+import * as THREE from 'three';
+import { Motion, Follower, STYLE, styleForPet } from './motion.js';
+import { petModel, kidModel, npcModel, textSprite } from './assets.js';
+import { dressPet } from './accessories.js';
+import { petInfo, me } from './game.js';
+import { WORLD, VILLAGE_BY_ID } from './config.js';
+import { attachIcon } from './effects.js';
+import { tierOf } from './game.js';
+import { P } from './save.js';
+
+const tmp = new THREE.Vector3();
+
+export class Actor {
+  constructor() {
+    this.root = new THREE.Group();     // 위치 + 방향
+    this.pivot = new THREE.Group();    // 통통/뒤뚱 움직임
+    this.root.add(this.pivot);
+    this.yaw = 0; this.radius = 0.35; this.height = 1; this.motion = null; this.moved = 0;
+    this.bubble = null; this.bubbleT = 0;
+  }
+  setModel(m, style) {
+    this.model = m; this.pivot.add(m);
+    this.height = m.userData.height || 1; this.radius = Math.max(0.25, Math.min(0.9, (m.userData.radius || 0.4) * 0.8));
+    this.motion = new Motion(this.pivot, m, style, this.height);
+    this.root.userData.actor = this;
+  }
+  get pos() { return this.root.position; }
+
+  /** 목표 지점으로 이동 (충돌 처리 포함) */
+  moveDir(dx, dz, speed, dt, world) {
+    const before = tmp.copy(this.pos);
+    const m = Math.hypot(dx, dz);
+    if (m > 0.001) {
+      this.pos.x += (dx / m) * speed * dt; this.pos.z += (dz / m) * speed * dt;
+      const want = Math.atan2(dx, dz);
+      let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.yaw += d * Math.min(1, dt * 10);
+    }
+    world?.resolve(this.pos, this.radius, before);
+    this.root.rotation.y = this.yaw;
+    this.moved = before.distanceTo(this.pos);
+    return this.moved;
+  }
+  moveTo(target, speed, dt, world, stop = 0.1) {
+    const dx = target.x - this.pos.x, dz = target.z - this.pos.z, d = Math.hypot(dx, dz);
+    if (d <= stop) { this.moved = 0; return true; }
+    this.moveDir(dx, dz, Math.min(speed, (d - stop) / dt), dt, world);
+    return false;
+  }
+  face(target, dt = 1) {
+    const want = Math.atan2(target.x - this.pos.x, target.z - this.pos.z);
+    let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.yaw += d * Math.min(1, dt * 6); this.root.rotation.y = this.yaw;
+  }
+  say(text, sec = 3) {
+    if (this.bubble) this.root.remove(this.bubble);
+    this.bubble = textSprite(text, { size: 0.55 });
+    this.bubble.position.y = this.height + 0.7; this.root.add(this.bubble); this.bubbleT = sec;
+  }
+  tick(dt) {
+    this.motion?.update(dt, this.moved);
+    this.moved = 0;
+    if (this.bubble && (this.bubbleT -= dt) <= 0) { this.root.remove(this.bubble); this.bubble = null; }
+  }
+}
+
+export class Kid extends Actor {
+  constructor(profileId, index = 0) { super(); this.profileId = profileId; this.index = index; this.follower = new Follower(0.5); }
+  async load() { this.setModel(await kidModel(this.profileId), STYLE.kid); return this; }
+}
+
+export class Pet extends Actor {
+  constructor(pid, opts = {}) { super(); this.pid = pid; this.opts = opts; this.state = 'idle'; this.stateT = 0; this.target = null; this.zzz = null; this.home = new THREE.Vector3(); }
+  async load() {
+    const m = await petModel(this.pid, this.opts);
+    this.setModel(m, styleForPet(petInfo(this.pid)));
+    const wear = this.opts.wear ?? P(this.opts.owner || me().id)?.acc?.wear?.[this.pid];
+    if (wear) await dressPet(m, wear);
+    if (this.opts.owner) this.setBond();
+    return this;
+  }
+  /** 파트너 펫의 친밀도 단계: 별명 이름표, 단짝 오라 */
+  setBond() {
+    const owner = this.opts.owner; if (!owner) return;
+    const r = P(owner)?.dex?.[this.pid] || {};
+    this.tier = tierOf(r.fr);
+    if (this.nameTag) { this.root.remove(this.nameTag); this.nameTag = null; }
+    if (r.nick && this.tier >= 2) { this.nameTag = textSprite(r.nick, { size: 0.42 }); this.nameTag.position.y = this.height + 0.55; this.root.add(this.nameTag); }
+    if (this.aura) { this.root.remove(this.aura); this.aura = null; }
+    if (this.tier >= 5 && r.aura !== 0) {
+      const col = VILLAGE_BY_ID[petInfo(this.pid)?.el]?.color || '#ffd54f';
+      this.aura = new THREE.Mesh(new THREE.RingGeometry(this.radius * 1.3, this.radius * 1.3 + 0.28, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
+      this.aura.rotation.x = -Math.PI / 2; this.aura.position.y = 0.04; this.root.add(this.aura);
+    }
+  }
+  /** 탐험 레이더: 근처에 숨은 것이 있으면 머리 위 ❗ + 그쪽을 쳐다봄 (길은 안 알려 줌) */
+  setRadar(target, dt) {
+    if (target && !this.radar) this.radar = attachIcon(this.root, '❗', this.height, 0.5);
+    if (!target && this.radar) { this.root.remove(this.radar); this.radar = null; }
+    if (target && this.state !== 'follow') this.face(target, dt * 0.6);
+  }
+  async redress(wear) { await dressPet(this.model, wear || {}); }
+  sleep(on) {
+    this.motion.setMode(on ? 'sleep' : 'idle');
+    if (on && !this.zzz) this.zzz = attachIcon(this.root, '💤', this.height, 0.4);
+    if (!on && this.zzz) { this.root.remove(this.zzz); this.zzz = null; }
+  }
+  tick(dt) {
+    super.tick(dt);
+    if (this.zzz) this.zzz.position.y = this.height + 0.3 + Math.sin(performance.now() / 400) * 0.08;
+    if (this.hopT > 0) { this.hopT -= dt; this.root.position.y = Math.max(0, Math.sin((0.45 - this.hopT) / 0.45 * Math.PI)) * 0.55; if (this.hopT <= 0) this.root.position.y = 0; }
+    if (this.radar) this.radar.position.y = this.height + 0.45 + Math.abs(Math.sin(performance.now() / 180)) * 0.15;
+    if (this.aura) { this.aura.rotation.z += dt * 0.8; this.aura.material.opacity = 0.5 + Math.sin(performance.now() / 300) * 0.2; }
+  }
+
+  /** 파트너: 아이가 지나간 길을 따라오고, 멀어지면 달려오고, 멈추면 두리번 → 10초 뒤 졸기 */
+  followUpdate(dt, kid, world, time) {
+    const goal = kid.follower.target(time, kid.pos);
+    const dist = this.pos.distanceTo(kid.pos);
+    const stopAt = WORLD.petStopDist + this.radius;
+    if (dist > 18) { // 너무 멀어지면 아이 옆으로 순간이동
+      this.pos.copy(kid.pos).add(new THREE.Vector3(-Math.sin(kid.yaw) * 1.5, 0, -Math.cos(kid.yaw) * 1.5));
+      world?.resolve(this.pos, this.radius, kid.pos);
+    }
+    // 출발/멈춤 거리를 다르게(여유 0.8m) → 멈출 듯 말 듯 매 순간 떨리지 않게
+    const going = this.state === 'follow' ? dist > stopAt : dist > stopAt + 0.8;
+    if (going) {
+      if (this.state === 'nap') this.sleep(false);
+      if (this.state !== 'follow' && (this.tier || 0) >= 1 && this.stateT > 2) this.hopT = 0.45; // 하트 2개: 아이가 출발하면 신나서 깡충 (잠깐 쉬었다 출발할 때만)
+      if (this.state !== 'follow') this.stateT = 0;
+      this.state = 'follow';
+      // 거리에 따라 부드럽게 빨라짐 (걷기 ↔ 달리기 갑자기 바뀌지 않게)
+      const want = THREE.MathUtils.lerp(WORLD.walkSpeed * 0.95, WORLD.runSpeed * 1.15, THREE.MathUtils.clamp((dist - stopAt) / 5, 0, 1));
+      this.followSpeed = (this.followSpeed ?? want) + (want - (this.followSpeed ?? want)) * Math.min(1, dt * 3);
+      const speed = this.followSpeed;
+      const g = this.pos.distanceTo(goal) > 0.3 ? goal : kid.pos;
+      this.moveTo(g, speed, dt, world, 0.05);
+    } else {
+      this.moved = 0;
+      if (this.state === 'follow') { this.state = 'idle'; this.stateT = 0; }
+      this.stateT += dt;
+      if (this.state === 'idle' && this.stateT > 1.2) this.face(kid.pos, dt * 0.5);
+      if (this.state === 'idle' && this.stateT > 10) { this.state = 'nap'; this.sleep(true); }
+    }
+  }
+
+  /** 마을 펫: 산책 / 쉬기 / 낮잠 / 간식 / 친구랑 놀기 / 나비 쫓기 */
+  wanderUpdate(dt, world, kids, effects) {
+    this.stateT += dt;
+    const near = kids.find(k => k.pos.distanceTo(this.pos) < 3.2);
+    if (near && this.state !== 'greet' && this.state !== 'nap' && !this.greeted) {
+      this.state = 'greet'; this.stateT = 0; this.greeted = true; this.motion.setMode('happy'); effects?.hearts(this.pos.clone().setY(this.height + 0.3), 2);
+    }
+    if (!near && this.greeted && this.stateT > 6) this.greeted = false;
+    switch (this.state) {
+      case 'greet': this.face(near?.pos || this.pos, dt); this.moved = 0; if (this.stateT > 2.2) this.pick(world); break;
+      case 'walk': if (this.moveTo(this.target, WORLD.walkSpeed * 0.45, dt, world, 0.3) || this.stateT > 12) this.pick(world); break;
+      case 'chase': {
+        if (this.butterfly) { this.butterfly.position.set(this.pos.x + Math.sin(this.stateT * 2.2) * 1.2, this.height + 0.6 + Math.sin(this.stateT * 5) * 0.3, this.pos.z + Math.cos(this.stateT * 1.7) * 1.2); this.moveTo(this.butterfly.position, WORLD.walkSpeed * 0.6, dt, world, 0.5); }
+        if (this.stateT > 7) { this.butterfly?.parent?.remove(this.butterfly); this.butterfly = null; this.pick(world); }
+        break;
+      }
+      case 'nap': this.moved = 0; if (this.stateT > 14 || near) { this.sleep(false); this.pick(world); } break;
+      case 'eat': this.moved = 0; if (this.stateT > 3) this.pick(world); break;
+      default: this.moved = 0; if (this.stateT > 3 + Math.random() * 2) this.pick(world);
+    }
+  }
+  pick(world) {
+    this.stateT = 0;
+    const r = Math.random();
+    if (r < 0.45) { this.state = 'walk'; this.target = world.randomSpotNear(this.home, 9); }
+    else if (r < 0.6) { this.state = 'rest'; }
+    else if (r < 0.72) { this.state = 'nap'; this.sleep(true); }
+    else if (r < 0.84) { this.state = 'eat'; this.motion.setMode('eat'); world.effects?.spawn('🍪', this.pos.clone().setY(this.height * 0.6), { size: 0.3, rise: 0.2 }); }
+    else if (r < 0.92 && world.makeButterfly) { this.state = 'chase'; this.butterfly = world.makeButterfly(); }
+    else { this.state = 'rest'; this.motion.setMode('happy'); }
+  }
+}
+
+export class Npc extends Actor {
+  constructor(kind, i = 0) { super(); this.kind = kind; this.i = i; this.state = 'idle'; this.stateT = 0; this.home = new THREE.Vector3(); this.roam = 0; }
+  async load() { this.setModel(await npcModel(this.kind, this.i), STYLE.npc); return this; }
+  update(dt, world, kids) {
+    this.stateT += dt;
+    const near = kids.find(k => k.pos.distanceTo(this.pos) < 3);
+    if (near) { this.face(near.pos, dt); this.moved = 0; return; }
+    if (!this.roam) { this.moved = 0; return; }
+    if (this.state === 'walk') {
+      if (this.moveTo(this.target, WORLD.walkSpeed * 0.4, dt, world, 0.4) || this.stateT > 15) { this.state = 'idle'; this.stateT = 0; }
+    } else { this.moved = 0; if (this.stateT > 3 + Math.random() * 3) { this.state = 'walk'; this.stateT = 0; this.target = world.randomSpotNear(this.home, this.roam); } }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "SEOABEEN'S PET ADVENTURE",
+  "short_name": "Pet Adventure",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#bfe6ff",
+  "theme_color": "#ff8fb8",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
