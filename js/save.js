@@ -39,6 +39,8 @@ const uniq = arr => { const seen = new Set(); return arr.filter(x => { const k =
 const maxDay = (a, b) => (!a ? b : !b ? a : (a > b ? a : b));
 export function mergeFamily(local, remote) {
   if (!remote) return local; if (!local) return remote;
+  // '모두 초기화'를 한 쪽이 이김: 초기화 전 진행(협동 별·상상의 알)이 다른 기기에서 되살아나지 않게
+  if ((local.resetAt || 0) !== (remote.resetAt || 0)) { const w = (local.resetAt || 0) > (remote.resetAt || 0) ? local : remote; return { ...w, settings: { ...(remote.settings || {}), ...(local.settings || {}) } }; }
   const newer = (remote._t || 0) >= (local._t || 0) ? remote : local;
   const out = { ...local, ...remote, ...newer }; // 비밀번호·약속·제한 같은 설정은 더 최근 것
   out._t = Math.max(local._t || 0, remote._t || 0);
@@ -206,7 +208,7 @@ class Store {
   /** 전체 초기화: 서아·서빈·게스트 진행과 가족 진행을 지움 (아빠 비밀번호·소리·언어 같은 설정은 남김) */
   resetAll() {
     const keep = { pin: this.data.family.pin, settings: { ...this.data.family.settings }, promises: this.data.family.promises, limit: this.data.family.limit };
-    for (const k of KEYS) this.data[k] = k === 'family' ? Object.assign(newFamily(), keep) : newProfile(k);
+    for (const k of KEYS) this.data[k] = k === 'family' ? Object.assign(newFamily(), keep, { resetAt: Date.now() }) : newProfile(k);
     this.touch(...KEYS);
   }
   reset(k) { this.data[k] = k === 'family' ? newFamily() : newProfile(k); this.touch(k); }
