@@ -61,7 +61,7 @@ function modeFor(sc) {
 function rememberReturn() {
   const sc = engine.current, from = app.cameFrom || {};
   if (sc instanceof Village) app.returnTo = { village: sc.vid, spot: from.spot };
-  else if (sc instanceof Interior) app.returnTo = sc.kind === 'myhouse' ? { house: sc.owner } : { village: sc.vid };
+  else if (sc instanceof Interior) app.returnTo = sc.kind === 'myhouse' ? { house: sc.owner } : sc.kind === 'hideout' ? { spot: 'treehouse' } : { village: sc.vid };
   else if (sc instanceof Plaza) app.returnTo = { spot: from.plazaSpot };
   else if (!(sc instanceof Hatchery || sc instanceof Playground)) app.returnTo = null;
   app.cameFrom = null;
@@ -115,6 +115,7 @@ app.go = {
   },
   plaza() { return goScene(() => new Plaza()); },
   house(owner) { return goScene(() => new Interior({ kind: 'myhouse', owner })); },
+  hideout() { return goScene(() => new Interior({ kind: 'hideout', owner: state.profile === 'guest' ? 'seoah' : state.profile })); },
   map() { ui.openMap(); },
   village(vid, spot) {
     const big = maybeDropBigEgg();
@@ -155,6 +156,7 @@ app.go = {
     if (sc instanceof Plaza) return app.go.plaza();
     if (sc instanceof Village) return app.go.village(sc.vid);
     if (sc instanceof Interior && sc.kind === 'myhouse') return app.go.house(sc.owner);
+    if (sc instanceof Interior && sc.kind === 'hideout') return app.go.hideout();
     if (sc instanceof Hatchery) return app.go.hatch();
     if (sc instanceof Playground) return app.go.playground();
     ui.refreshHud();

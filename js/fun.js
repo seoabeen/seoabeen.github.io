@@ -501,6 +501,31 @@ export async function addFunToVillage(v, { board }) {
 }
 
 /** 광장: 우체통 2개 + 우리 깃발 */
+export const TREEHOUSE_POS = new THREE.Vector3(-13, 0, 9);
+// 코드로 만든 임시 나무집: 굵은 줄기 + 나무 발판 + 오두막 + 사다리 + 둥근 잎
+function makeTreehouse() {
+  const g = new THREE.Group(), M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
+  const bark = M('#8a5a3b'), wood = M('#c98b55'), dark = M('#7a4a2a'), leaf = ['#5fbf5a', '#76cf6a', '#4fae55'];
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 4.2, 12), bark); trunk.position.y = 2.1; g.add(trunk);
+  for (const a of [0, 2.1, 4.2]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.3, 1.6, 6), bark); r.position.set(Math.cos(a) * 0.8, 0.25, Math.sin(a) * 0.8); r.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); g.add(r); }
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.22, 10), wood); deck.position.y = 3.1; g.add(deck);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; if (i === 2) continue; const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.1), dark); p.position.set(Math.cos(a) * 2.05, 3.5, Math.sin(a) * 2.05); g.add(p); }
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.06, 6, 30), dark); rail.rotation.x = Math.PI / 2; rail.position.y = 3.8; g.add(rail);
+  const hut = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.7, 1.9), M('#e9b77d')); hut.position.set(-0.2, 4.05, -0.3); g.add(hut);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.0, 0.06), dark); door.position.set(-0.2, 3.7, 0.66); g.add(door);
+  const win = new THREE.Mesh(new THREE.CircleGeometry(0.28, 16), M('#ffe9a8', { emissive: '#ffd36b', emissiveIntensity: 0.6 })); win.position.set(0.95, 4.25, -0.3); win.rotation.y = Math.PI / 2; g.add(win);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.3, 4), M('#d9584a')); roof.position.set(-0.2, 5.55, -0.3); roof.rotation.y = Math.PI / 4; g.add(roof);
+  const flagP = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), dark); flagP.position.set(-0.2, 6.6, -0.3); g.add(flagP);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.32), M('#ffd23f', { side: THREE.DoubleSide })); flag.position.set(0.05, 6.85, -0.3); g.add(flag);
+  // 사다리 (앞쪽)
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.3, 0.08), dark); r.position.set(s * 0.32, 1.55, 2.25); r.rotation.x = -0.12; g.add(r); }
+  for (let i = 0; i < 7; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.07, 0.1), wood); st.position.set(0, 0.3 + i * 0.44, 2.37 - i * 0.05); g.add(st); }
+  // 잎: 오두막 위·옆을 감싸는 둥근 덩어리
+  for (const [x, y, z, r] of [[0.6, 6.0, -1.2, 1.5], [-1.6, 5.4, -1.0, 1.3], [1.8, 5.1, 0.3, 1.1], [-0.4, 6.6, -1.8, 1.2], [-2.0, 4.4, 0.6, 0.9]]) {
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), M(leaf[(x * 7 + z * 3 & 3) % 3] || leaf[0], { flatShading: true })); b.position.set(x, y, z); g.add(b); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData.height = 7.2; g.userData.radius = 2.4; return g;
+}
 export async function addFunToPlaza(pl) {
   const upd = [];
   pl.mailFlags = {};
@@ -515,6 +540,12 @@ export async function addFunToPlaza(pl) {
   }
   pl.refreshMailFlags = () => { for (const o of ['seoah', 'seobin']) { const unread = ff().mail.some(m => m.to === o && !m.read); pl.mailFlags[o].rotation.z = unread ? 0 : -Math.PI / 2; pl.mailFlags[o].position.y = unread ? 1.55 : 1.35; } };
   pl.refreshMailFlags();
+  // 비밀기지 나무집 (광장 왼쪽 앞, 놀이터 맞은편) — 3D 파일(common/treehouse)이 오면 그걸로 바뀜
+  const TH = TREEHOUSE_POS;
+  const th = await A.fileOr('common/treehouse', 0, 6.5, makeTreehouse);
+  th.position.copy(TH); th.rotation.y = 0.55; pl.scene.add(th); pl.addCollider(TH.x, TH.z, 1.6);
+  pl.label?.('🌳 ' + L('비밀기지', 'Secret Hideout'), TH, (th.userData.height || 6.5) + 0.6, 0.6);
+  pl.addInteract({ pos: TH.clone().add(new THREE.Vector3(Math.sin(0.55) * 3, 0, Math.cos(0.55) * 3)), r: 2.6, label: '🌳 ' + L('비밀기지 들어가기', 'Enter the hideout'), use: () => app.go.hideout() });
   // 우리 깃발 (분수 옆)
   const fpos = new THREE.Vector3(-5, 0, 2.5);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6, 16, 1), new THREE.MeshStandardMaterial({ transparent: true, side: THREE.DoubleSide, alphaTest: 0.05, roughness: 0.8 }));

@@ -371,6 +371,7 @@ export class Plaza extends World {
     if (from?.village) { const i = VILLAGES.findIndex(v => v.id === from.village); const th = (i / VILLAGES.length) * Math.PI * 2 - Math.PI / 2; start = new THREE.Vector3(Math.cos(th) * (PLAZA.gateRadius - 5), 0, Math.sin(th) * (PLAZA.gateRadius - 5)); yaw = Math.atan2(-start.x, -start.z); }
     if (from?.house) { const hp = this.houseSpots[from.house]; start = hp.clone().add(new THREE.Vector3(0, 0, 6)); yaw = 0; }
     if (from?.plazaSpot === 'playground') { start = new THREE.Vector3(7, 0, 12); yaw = Math.PI; }
+    if (from?.plazaSpot === 'treehouse') { start = new THREE.Vector3(-10.5, 0, 13.5); yaw = Math.PI; }
     app.cameFrom = null;
     await this.spawnKids(start, yaw);
     if (from?.house) this.camYaw = 0; // 집에서 나오면 카메라는 남쪽에서 집을 바라봄

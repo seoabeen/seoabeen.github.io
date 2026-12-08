@@ -107,11 +107,11 @@ export class Interior {
   /** kind: 'building' | 'myhouse' */
   constructor({ kind = 'building', village = null, houseIdx = 0, owner = null } = {}) {
     this.kind = kind; this.village = village; this.houseIdx = houseIdx; this.owner = owner;
-    this.zone = kind === 'myhouse' ? '🏠 ' + (owner === 'seobin' ? S.zone.seobinHouse : S.zone.seoahHouse) : '🚪 ' + (BUILDINGS[houseIdx] || '');
+    this.zone = kind === 'hideout' ? '🌳 ' + (LANG === 'ko' ? '비밀기지' : 'Secret Hideout') : kind === 'myhouse' ? '🏠 ' + (owner === 'seobin' ? S.zone.seobinHouse : S.zone.seoahHouse) : '🚪 ' + (BUILDINGS[houseIdx] || '');
     this.vid = village?.vid || 'snack'; this.v = VILLAGE_BY_ID[this.vid];
     const sz = kind === 'myhouse' ? HOUSE_SIZES.find(z => z.id === P(owner)?.house?.size) : null;
-    ROOM_W = sz?.w || 12; ROOM_D = sz?.d || 9; this.roomScale = ROOM_W / 12;
-    this.room = A.firstImage('images/rooms/' + this.vid);
+    ROOM_W = sz?.w || (kind === 'hideout' ? 10 : 12); ROOM_D = sz?.d || (kind === 'hideout' ? 8 : 9); this.roomScale = ROOM_W / 12;
+    this.room = kind === 'hideout' ? null : A.firstImage('images/rooms/' + this.vid);
     const s = engine.makeScene({ sky: '#fdf3e7', fog: false, bgTransparent: !!this.room });
     Object.assign(this, s);
     this.effects = new Effects(this.scene);
@@ -144,6 +144,8 @@ export class Interior {
     if (this.room || !this.floor) return;
     const B = ['wood', 'stone', 'bluetile', 'brick', 'grass', 'plaid'], Wl = ['stripe', 'flower', 'cloud', 'hearts', 'candy', 'nightsky'];
     const hs = this.kind === 'myhouse' ? P(this.owner).house : null;
+    if (this.kind === 'hideout') { const ft = this.surfaceTex('hideout_floor', ROOM_W / 2.5, ROOM_D / 2.5); if (ft) this.floor.material = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9 });
+      for (const w of this.walls || []) { const wt = this.surfaceTex('hideout_wall', (w.geometry.parameters.width || ROOM_W) / 3, 4 / 3); if (wt) w.material = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.95 }); } return; }
     const fl = hs?.floor || B[(this.houseIdx || 0) % B.length], wl = hs?.wall || Wl[(this.houseIdx || 0) % Wl.length];
     const ft = this.surfaceTex(fl, ROOM_W / 2.5, ROOM_D / 2.5);
     if (ft) { this.floor.material = new THREE.MeshStandardMaterial({ map: ft, color: '#ffffff', roughness: 0.85 }); }
@@ -190,7 +192,7 @@ export class Interior {
     const sign = A.textSprite('🚪 ' + S.house.out + ' ⬇', { size: 0.5 }); sign.position.copy(exit).setY(1.6); this.scene.add(sign); this.exitSign = sign;
     this.exitPos = exit;
 
-    if (this.kind === 'building') await this.furnishBuilding(); else await this.furnishHouse();
+    if (this.kind === 'building') await this.furnishBuilding(); else if (this.kind === 'hideout') await this.furnishHideout(); else await this.furnishHouse();
     await this.spawnKids();
     // 카메라: 방 그림과 같은 대각선 시점으로 고정
     const cs = this.roomScale || 1; this.camera.fov = 42; this.camera.position.set(7.5 * cs, 9 * cs, 11 * cs); this.camera.lookAt(0, 0.6, 0); this.camera.updateProjectionMatrix();
@@ -240,6 +242,17 @@ export class Interior {
     await A.preload([...p.house.items.map(it => cat.find(x => x.id === it.f)?.file), ...team.map(pid => A.manifest.pets[pid])]); // 한꺼번에 미리 불러오기
     for (const it of p.house.items) await this.addFurniture(it, false);
     for (const pid of team) { const pet = await new Pet(pid).load(); pet.pos.copy(this.randomSpotNear(new THREE.Vector3(), 3)); pet.home.copy(pet.pos); this.scene.add(pet.root); this.pets.push(pet); pet.pick(this); }
+  }
+  // 비밀기지: 둘이 같이 쓰는 아지트 (나중에 꾸미기·비밀 상자 등을 더 넣을 자리)
+  async furnishHideout() {
+    const lamp = new THREE.PointLight('#ffcf7a', 1.4, 12); lamp.position.set(-1, 2.8, -1); this.scene.add(lamp);
+    for (const [x, z] of [[-3.6, -2.6], [3.2, -2.8]]) { // 따뜻한 등불
+      const g = new THREE.Group(), glow = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshStandardMaterial({ color: '#ffe08a', emissive: '#ffb347', emissiveIntensity: 1.2 }));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1.1, 8), new THREE.MeshStandardMaterial({ color: '#7a4a2a' })); pole.position.y = 0.55; glow.position.y = 1.2; g.add(pole, glow); g.position.set(x, 0, z); this.scene.add(g); this.colliders.push({ x, z, r: 0.3 });
+    }
+    // 쿠션 두 개 (서아·서빈 자리)
+    for (const [x, c] of [[-1.2, '#ff9ab5'], [0.4, '#8fc3ff']]) { const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.28, 20), new THREE.MeshStandardMaterial({ color: c, roughness: 1 })); cu.position.set(x + 0.6, 0.14, -2.6); cu.castShadow = true; this.scene.add(cu); }
+    const sign = A.textSprite('🌳 ' + (LANG === 'ko' ? '서아·서빈 비밀기지' : 'Our Secret Hideout'), { size: 0.55 }); sign.position.set(0, 3.2, -ROOM_D / 2 + 0.3); this.scene.add(sign);
   }
   async addFurniture(rec, persist = true) {
     if (OLD_FURN[rec.f]) rec.f = OLD_FURN[rec.f];
@@ -337,7 +350,8 @@ export class Interior {
 
   leave() {
     sfx.whoosh(); app.ui.setBackdrop(null);
-    if (this.kind === 'myhouse') { app.cameFrom = { house: this.owner }; app.go.plaza(); } else app.go.backToVillage(this.village, this.houseIdx);
+    if (this.kind === 'hideout') { app.cameFrom = { plazaSpot: 'treehouse' }; app.go.plaza(); }
+    else if (this.kind === 'myhouse') { app.cameFrom = { house: this.owner }; app.go.plaza(); } else app.go.backToVillage(this.village, this.houseIdx);
   }
 
   async tap(x, y) {
