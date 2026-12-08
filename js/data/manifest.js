@@ -676,6 +676,7 @@ window.ASSET_MANIFEST = {
    "assets/images/rides/dragon.webp",
    "assets/images/rides/moon_deer.webp",
    "assets/images/rides/strawberry_cart.webp",
+   "assets/images/rides/triceratops.webp",
    "assets/images/rides/unicorn.webp",
    "assets/images/rides/windup_duck.webp"
   ],

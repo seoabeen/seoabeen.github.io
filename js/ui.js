@@ -520,7 +520,7 @@ export const ui = {
   refreshYard() { const sc = engine.current; if (sc?.buildYard) sc.buildYard(state.profile === 'guest' ? null : state.profile); },
   openRides() {
     const p = me(), ko = LANG === 'ko'; p.rides ||= [];
-    const pic = r => { const u = rideIcon(r.id); return u ? h('img', { class: 'ride-pic', src: u, alt: '' }) : h('div', { class: 'ride-pic emo' }, r.id === 'triceratops' ? '🦕' : '🛼'); };
+    const pic = r => { const u = rideIcon(r.id); return u ? h('img', { class: 'ride-pic', src: u, alt: '' }) : h('div', { class: 'ride-pic emo' }, '🛼'); };
     const check = (ok, txt) => h('div', { class: 'rq' + (ok ? ' ok' : '') }, (ok ? '✅ ' : '⬜ ') + txt);
     const cards = RIDES.map(r => { const q = rideQuest(r.vid), v = VILLAGE_BY_ID[r.vid], vn = t(S.vname, { v: v.en }), riding = p.riding === r.id;
       return h('div', { class: 'cell ride-card' + (q.owned ? ' owned' : '') + (riding ? ' active' : '') }, pic(r), h('div', { class: 'cname' }, rideName(r)), h('small', {}, vn),
