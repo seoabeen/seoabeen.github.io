@@ -99,6 +99,7 @@ export const BUILDINGS = ['Rest House', 'Pet Cafe', 'Library', 'Accessory Shop',
 
 // ---------- 집 꾸미기 (색 · 효과 · 가구) ----------
 export const HOUSE_COLORS = [
+  { id: 'original', en: 'Original Colors', price: 0,  roof: '#d9a066', wall: '#fff6e8' },
   { id: 'pink',     en: 'Strawberry Pink', price: 0,  roof: '#ff6f91', wall: '#fff0f5' },
   { id: 'sky',      en: 'Sky Blue',        price: 0,  roof: '#4fc3f7', wall: '#e8f6ff' },
   { id: 'lemon',    en: 'Lemon Yellow',    price: 30, roof: '#ffca28', wall: '#fffde7' },

@@ -6,7 +6,7 @@ const KO = {
   villages: { fire: '불', water: '물', grass: '풀', electric: '전기', ice: '눈', earth: '땅', sky: '하늘', light: '빛', night: '밤', snack: '간식' },
   snacks: { yam: '군고구마', shellcookie: '쿠키', apple: '사과', lemondrop: '레몬 사탕', icecream: '아이스크림', potato: '감자', cottoncandy: '솜사탕', stardrop: '별사탕', mooncookie: '달 모양 쿠키', cupcake: '컵케이크' },
   shop: { party_hat: '파티 모자', beanie: '포근 비니', flower: '꽃 핀', crown: '별 왕관', tophat: '마법 실크햇', round_glasses: '동그란 안경', heart_glasses: '하트 안경', blush: '발그레 볼', scarf: '따뜻한 목도리', bowtie: '나비넥타이', bell: '황금 방울', friend_ribbon: '단짝 리본' },
-  colors: { pink: '딸기 핑크', sky: '하늘 블루', lemon: '레몬 옐로우', lavender: '라벤더 보라', mint: '민트 그린', gold: '로열 골드' },
+  colors: { original: '원래 색', pink: '딸기 핑크', sky: '하늘 블루', lemon: '레몬 옐로우', lavender: '라벤더 보라', mint: '민트 그린', gold: '로열 골드' },
   designs: { default: '기본집', fairy: '요정성', candy: '과자집', ninja: '닌자성', bunny: '토끼집', puppy: '강아지집', cat: '고양이집', dragon: '드래곤집' },
   surfaces: { wood: '나무 바닥', stripe: '버터 줄무늬', plaid: '분홍 체크', stone: '돌바닥', flower: '꽃무늬', cloud: '꿈나라 구름', grass: '클로버 잔디', brick: '빨간 벽돌', bluetile: '별 타일', hearts: '하트 하트', candy: '사탕 뿌리기', nightsky: '밤하늘' },
   effects: { none: '기본 효과', fireworks: '팡팡 폭죽', lightning: '번쩍 번개', sparkle: '반짝 별가루', bubbles: '무지개 비눗방울' },

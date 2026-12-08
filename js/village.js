@@ -8,7 +8,7 @@ import { S, t } from './strings.js';
 import * as A from './assets.js';
 import { Kid, Pet, Npc } from './actors.js';
 import { TILE_SETS, TILE_SIZE, loadTiles, loadTileSet } from './data/tiles.js';
-import { getLayout, paintGround, blockGrid, makeDeco, makePlayground, makeEdge, makeWalls, makeBridges, makeBlockMeshes, toX, toZ, MAP_W, MAP_D } from './layout.js';
+import { getLayout, paintGround, blockGrid, makeDeco, makePlayground, makeEdge, makeWalls, makeBridges, makeBlockMeshes, bridgeRails, toX, toZ, MAP_W, MAP_D } from './layout.js';
 import { sfx, playBgm } from './audio.js';
 import { app } from './app.js';
 import { store, P, F, today } from './save.js';
@@ -73,6 +73,7 @@ export class Village extends World {
       under.rotation.x = -Math.PI / 2; under.position.y = -0.05; this.scene.add(under);
     }
     this.scene.add(makeEdge(L, this.rect), makeWalls(L), makeBridges(L), makeBlockMeshes(L));
+    for (const [x, z] of bridgeRails(L)) this.addCollider(x, z, 0.28); // 다리 난간은 못 지나가게
     this.spin = [];
     // 이 마을에 쓸 3D 파일을 한꺼번에 미리 불러옴 (아래에서는 바로 꺼내 씀)
     const vf = f => A.models(`villages/${v.id}/${f}`);

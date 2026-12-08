@@ -22,7 +22,7 @@ export function newProfile(id) {
     villages: Object.fromEntries(VILLAGES.map(v => [v.id, { found: [], refillDay: null, traces: 0 }])),
     mapPieces: [], mapVillage: null, delivery: null, photoReq: null,
     babyDay: {}, rainbowDay: null, album: [], trades: [],
-    house: { design: 'default', designs: ['default'], floor: 'wood', wall: 'stripe', floors: ['wood', 'stripe'], walls: ['wood', 'stripe'], color: id === 'seobin' ? 'sky' : 'pink', effect: 'none', colors: ['pink', 'sky'], effects: ['none'], items: [], furniture: { p0: 1, p1: 1, p4: 1 } }, stats: { hatched: 0 },
+    house: { design: 'default', designs: ['default'], floor: 'wood', wall: 'stripe', floors: ['wood', 'stripe'], walls: ['wood', 'stripe'], color: 'original', effect: 'none', colors: ['original', 'pink', 'sky'], effects: ['none'], items: [], furniture: { f4: 1, f3: 1, f12: 1 } }, stats: { hatched: 0 },
   };
 }
 export function newFamily() {
@@ -89,6 +89,10 @@ class Store {
     if (k !== 'family') {
       for (const v of VILLAGES) cur.villages[v.id] ??= { found: [], refillDay: null, traces: 0 };
       for (const [hk, hv] of Object.entries(base.house)) if (cur.house[hk] === undefined) cur.house[hk] = hv;
+      // 예전 네모 가구(p0~p6) → 같은 종류의 3D 가구(f번호)
+      const OLD = { p0: 'f4', p1: 'f3', p2: 'f21', p3: 'f15', p4: 'f12', p5: 'f16', p6: 'f19' }, fu = cur.house.furniture;
+      for (const [o, n] of Object.entries(OLD)) if (fu[o] !== undefined) { fu[n] = (fu[n] || 0) + fu[o]; delete fu[o]; }
+      for (const it of cur.house.items) if (OLD[it.f]) it.f = OLD[it.f];
     }
     this.data[k] = cur;
   }

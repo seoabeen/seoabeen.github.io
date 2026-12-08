@@ -306,14 +306,39 @@ export function makeEdge(L, rect) {
 }
 
 // 절벽 벽 (땅 마을)
+// 벽(절벽): 네모 상자 대신 울퉁불퉁한 바위들을 줄지어 쌓아서 돌담·절벽처럼
+function rockGeo(seed) {
+  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+  let s = seed * 9301 + 49297; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const seen = new Map();
+  for (let i = 0; i < p.count; i++) { // 같은 꼭짓점은 같은 만큼 움직여서 틈이 안 생기게
+    const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+    if (!seen.has(key)) seen.set(key, 0.78 + rnd() * 0.4);
+    const k = seen.get(key); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.85, p.getZ(i) * k);
+  }
+  g.computeVertexNormals(); return g;
+}
 export function makeWalls(L) {
-  const grp = new THREE.Group(), mat = clay(L.theme.rock || '#b5764b', { flatShading: true });
+  const grp = new THREE.Group(), base = new THREE.Color(L.theme.rock || '#b5764b');
+  const geos = [0, 1, 2, 3, 4].map(rockGeo);
+  const mats = [-0.08, -0.03, 0.02, 0.06].map(d => clay(base.clone().offsetHSL(0, -0.05, d).getStyle(), { flatShading: true }));
+  let n = 0;
   for (const w of L.walls || []) {
+    const W = uw(w.w);
     for (let i = 0; i < w.pts.length - 1; i++) {
       const ax = toX(w.pts[i][0]), az = toZ(w.pts[i][1]), bx = toX(w.pts[i + 1][0]), bz = toZ(w.pts[i + 1][1]);
-      const len = Math.hypot(bx - ax, bz - az);
-      const box = mesh(new THREE.BoxGeometry(len + 0.6, 1.6, uw(w.w)), mat, (ax + bx) / 2, 0.8, (az + bz) / 2);
-      box.rotation.y = -Math.atan2(bz - az, bx - ax); grp.add(box);
+      const len = Math.hypot(bx - ax, bz - az), steps = Math.max(1, Math.round(len / (W * 0.75)));
+      const nx = -(bz - az) / (len || 1), nz = (bx - ax) / (len || 1);
+      for (let k = 0; k <= steps; k++, n++) {
+        const t = k / steps, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+        const r = W * (0.55 + ((n * 37) % 10) / 30), off = (((n * 53) % 7) - 3) / 3 * W * 0.15;
+        const m = mesh(geos[n % 5], mats[n % 4], x + nx * off, r * 0.6, z + nz * off);
+        m.scale.set(r, r * (1.05 + ((n * 17) % 5) / 10), r); m.rotation.y = n * 1.7; m.receiveShadow = true; grp.add(m);
+        if (n % 3 === 0) { // 작은 돌을 위에 하나 더 얹어서 들쭉날쭉하게
+          const m2 = mesh(geos[(n + 2) % 5], mats[(n + 1) % 4], x - nx * off, r * 1.35, z - nz * off);
+          m2.scale.setScalar(r * 0.5); m2.rotation.y = n; grp.add(m2);
+        }
+      }
     }
   }
   return grp;
@@ -325,6 +350,11 @@ export function makeBridges(L) {
   for (const b of L.bridges || []) {
     const ax = toX(b.a[0]), az = toZ(b.a[1]), bx = toX(b.b[0]), bz = toZ(b.b[1]), len = Math.hypot(bx - ax, bz - az), w = uw(b.w);
     const g = new THREE.Group(); g.position.set((ax + bx) / 2, 0, (az + bz) / 2); g.rotation.y = -Math.atan2(bz - az, bx - ax);
+    const nPl = Math.max(3, Math.round(len / 0.55)); // 발판 (나무 판자 / 무지개)
+    for (let i = 0; i < nPl; i++) {
+      const col = rainbow ? ['#ff8a8a', '#ffc27a', '#fff07a', '#8fe08f', '#8ac8ff', '#c49bff'][i % 6] : (i % 2 ? '#c08a55' : '#ad7845');
+      const pl = mesh(new THREE.BoxGeometry(len / nPl * 0.9, 0.1, w), clay(col), -len / 2 + (i + 0.5) * len / nPl, 0.05, 0); pl.receiveShadow = true; g.add(pl);
+    }
     for (const s of [-1, 1]) {
       g.add(mesh(new THREE.BoxGeometry(len, 0.12, 0.12), clay(rainbow ? '#ffffff' : '#7a4f2a'), 0, 0.75, s * w / 2));
       for (let x = -len / 2; x <= len / 2 + 0.01; x += Math.max(1.2, len / 5)) g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 6), clay(rainbow ? '#ffd1e6' : '#6a4322'), x, 0.4, s * w / 2));
@@ -332,6 +362,17 @@ export function makeBridges(L) {
     grp.add(g);
   }
   return grp;
+}
+
+/** 다리 난간 자리 (아이가 난간을 뚫고 나가지 않게 막을 점들) */
+export function bridgeRails(L) {
+  const out = [];
+  for (const b of L.bridges || []) {
+    const ax = toX(b.a[0]), az = toZ(b.a[1]), bx = toX(b.b[0]), bz = toZ(b.b[1]), len = Math.hypot(bx - ax, bz - az), w = uw(b.w);
+    const dx = (bx - ax) / len, dz = (bz - az) / len, nx = -dz, nz = dx;
+    for (let d = 0.4; d <= len - 0.4; d += 0.5) for (const s of [-1, 1]) out.push([ax + dx * d + nx * s * (w / 2 + 0.15), az + dz * d + nz * s * (w / 2 + 0.15)]);
+  }
+  return out;
 }
 
 // 막힌 면 위의 입체 (언덕은 볼록하게, 물은 반짝이게)

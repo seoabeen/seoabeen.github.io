@@ -19,8 +19,22 @@ export async function houseModel(owner) {
   const h = P(owner).house;
   const design = h.design || 'default';
   const file = A.designFile(design);
-  if (file) { const g = await A.loadFile(file, SIZES.house * 1.25); if (g) return g; } // 회전 없이 정면 고정
   const c = HOUSE_COLORS.find(x => x.id === h.color) || HOUSE_COLORS[0];
+  if (file) { // 회전 없이 정면 고정 + 고른 집 색을 살짝 입힘
+    const g = await A.loadFile(file, SIZES.house * 1.25);
+    if (g) {
+      if (c.id !== 'original') { // 집 전체를 고른 색으로: 원래 무늬의 밝고 어두움은 살리고 색만 바꿈
+        const tint = new THREE.Color(c.roof), wall = new THREE.Color(c.wall);
+        g.traverse(o => { if (!o.isMesh) return; o.material = [].concat(o.material).map(m => { const n = m.clone(); n.onBeforeCompile = sh => {
+          sh.uniforms.uTint = { value: tint }; sh.uniforms.uWall = { value: wall };
+          sh.fragmentShader = 'uniform vec3 uTint; uniform vec3 uWall;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 recol = mix(uTint * (0.35 + lum * 1.6), uWall, smoothstep(0.55, 0.95, lum)); // 어두운 곳은 집 색, 아주 밝은 곳은 벽 색
+            diffuseColor.rgb = mix(diffuseColor.rgb, recol, 0.85);`); };
+          n.customProgramCacheKey = () => 'housetint'; return n; }); if (o.material.length === 1) o.material = o.material[0]; }); }
+      return g;
+    }
+  }
   const g = A.placeholderDesign(design, c.roof, c.wall);
   g.scale.setScalar(1.2);
   g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g);
@@ -28,25 +42,127 @@ export async function houseModel(owner) {
   return g;
 }
 
-// 집 효과: 지붕 주위를 도는 작은 반짝이들
+// 집 효과: 그림 글자(이모지) 대신 빛나는 입자로 — 별 반짝이 · 불꽃놀이 · 전기 스파크 · 무지개 비눗방울
+const fxTex = {};
+function glowTex(kind) {
+  if (fxTex[kind]) return fxTex[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  if (kind === 'star') { // 네 갈래 반짝 별
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.15, 'rgba(255,255,255,.9)'); gr.addColorStop(0.4, 'rgba(255,255,255,.15)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = 'rgba(255,255,255,.95)'; for (const r of [0, Math.PI / 2]) { g.save(); g.translate(64, 64); g.rotate(r); g.beginPath(); g.moveTo(-60, 0); g.quadraticCurveTo(0, 6, 60, 0); g.quadraticCurveTo(0, -6, -60, 0); g.fill(); g.restore(); }
+  } else if (kind === 'bubble') { // 비눗방울: 가장자리만 빛나는 동그라미 + 하이라이트
+    const gr = g.createRadialGradient(64, 64, 30, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,0.05)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.25)'); gr.addColorStop(0.92, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(44, 40, 14, 8, -0.7, 0, 7); g.fill();
+  } else { // 둥근 빛
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (fxTex[kind] = t);
+}
+function fxSprite(kind, color, size, additive = true) {
+  const m = new THREE.SpriteMaterial({ map: glowTex(kind), color, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+  const s = new THREE.Sprite(m); s.scale.setScalar(size); return s;
+}
 export function houseEffect(scene, pos, effectId, height) {
   const ef = HOUSE_EFFECTS.find(e => e.id === effectId);
   if (!ef || ef.id === 'none') return null;
   const g = new THREE.Group(); g.position.copy(pos); scene.add(g);
-  const parts = [];
-  for (let i = 0; i < 14; i++) {
-    const s = A.textSprite(ef.emoji, { bg: null, emoji: true, font: '64px sans-serif' }); s.scale.set(0.6, 0.6, 1);
-    g.add(s); parts.push({ s, a: (i / 14) * Math.PI * 2, r: 3 + (i % 3) * 0.6, y: height * 0.5 + (i % 4) * 0.9, ph: i });
+  const e = { g, id: ef.id, parts: [], h: height, rnd: Math.random };
+  const R = 3.2, top = height * 0.95;
+  if (ef.id === 'sparkle') for (let i = 0; i < 26; i++) {
+    const s = fxSprite('star', ['#fff6c0', '#ffffff', '#ffe27a', '#ffd1f0'][i % 4], 0.5 + Math.random() * 0.5); g.add(s);
+    e.parts.push({ s, a: Math.random() * 7, r: R * (0.6 + Math.random() * 0.7), y: height * (0.3 + Math.random() * 0.85), ph: Math.random() * 7, sp: 0.2 + Math.random() * 0.4, base: s.scale.x });
   }
-  return { g, parts, id: ef.id };
+  if (ef.id === 'bubbles') for (let i = 0; i < 18; i++) {
+    const s = fxSprite('bubble', new THREE.Color().setHSL(i / 18, 0.7, 0.8), 0.5 + Math.random() * 0.6, false); g.add(s);
+    e.parts.push({ s, a: Math.random() * 7, r: R * (0.5 + Math.random() * 0.8), ph: Math.random() * 10, sp: 0.5 + Math.random() * 0.5, base: s.scale.x, hue: i / 18 });
+  }
+  if (ef.id === 'fireworks') { // 불꽃 3개가 번갈아 터짐
+    for (let k = 0; k < 3; k++) {
+      const burst = { t: -k * 0.9, sparks: [], c: new THREE.Vector3() };
+      for (let i = 0; i < 40; i++) { const s = fxSprite('glow', '#ffffff', 0.32, false); s.visible = false; g.add(s); burst.sparks.push({ s, v: new THREE.Vector3() }); }
+      burst.rocket = fxSprite('glow', '#ffb300', 0.5, false); burst.rocket.visible = false; g.add(burst.rocket);
+      burst.trail = []; for (let i = 0; i < 8; i++) { const s = fxSprite('glow', '#ff9800', 0.28, false); s.visible = false; g.add(s); burst.trail.push(s); }
+      burst.flash = new THREE.PointLight('#ffffff', 0, 18); g.add(burst.flash);
+      e.parts.push(burst);
+    }
+  }
+  if (ef.id === 'lightning') { // 하늘에서 지붕으로 번쩍! 내리치는 번개 + 번쩍 빛 + 지붕 위 전기 불꽃
+    e.lines = [];
+    for (let k = 0; k < 3; k++) {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+      const core = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#fffde7', transparent: true, depthWrite: false }));
+      const glow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#ffe23a', transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
+      g.add(core, glow); e.lines.push({ core, glow, life: 0 });
+    }
+    for (let i = 0; i < 16; i++) { const s = fxSprite('glow', i % 2 ? '#29b6f6' : '#ffd600', 0.35 + Math.random() * 0.3, false); g.add(s); e.parts.push({ s, a: Math.random() * 7, r: 1 + Math.random() * 2.2, y: top * (0.85 + Math.random() * 0.3), ph: Math.random() * 7 }); }
+    e.cloud = []; for (let i = 0; i < 7; i++) { const c = fxSprite('glow', '#5a6a8a', 2.6 + Math.random() * 1.4, false); c.material.opacity = 0.55; c.position.set((i - 3) * 1.0, top + 1.5 + Math.random() * 0.3, (Math.random() - 0.5) * 1.5); g.add(c); e.cloud.push(c); }
+    e.boom = fxSprite('glow', '#fff59d', 2.2); g.add(e.boom);
+    e.flash = new THREE.PointLight('#cfe9ff', 0, 25); e.flash.position.set(0, top + 2, 0); g.add(e.flash);
+    e.top = top;
+  }
+  return e;
 }
 export function animateEffect(e, t) {
   if (!e) return;
-  for (const p of e.parts) {
-    const a = p.a + t * (e.id === 'lightning' ? 2.2 : 0.9);
-    p.s.position.set(Math.cos(a) * p.r, p.y + Math.sin(t * 2.5 + p.ph) * 0.5 + (e.id === 'bubbles' ? ((t * 0.8 + p.ph * 0.3) % 3) : 0), Math.sin(a) * p.r);
-    if (e.id === 'fireworks') p.s.material.opacity = 0.4 + 0.6 * Math.abs(Math.sin(t * 3 + p.ph));
-    if (e.id === 'lightning') p.s.visible = Math.sin(t * 9 + p.ph * 2) > 0.2;
+  if (e.id === 'sparkle') for (const p of e.parts) {
+    const a = p.a + t * p.sp, tw = Math.max(0, Math.sin(t * 3 + p.ph));
+    p.s.position.set(Math.cos(a) * p.r, p.y + Math.sin(t * 0.8 + p.ph) * 0.3, Math.sin(a) * p.r);
+    p.s.scale.setScalar(p.base * (0.3 + tw)); p.s.material.opacity = 0.2 + tw * 0.8;
+  }
+  if (e.id === 'bubbles') for (const p of e.parts) {
+    const k = ((t * p.sp * 0.25 + p.ph) % 1); // 0→1 올라가다 톡
+    const a = p.a + t * 0.3;
+    p.s.position.set(Math.cos(a) * p.r + Math.sin(t * 1.3 + p.ph) * 0.3, 0.5 + k * (e.h + 3), Math.sin(a) * p.r);
+    p.s.scale.setScalar(p.base * (k > 0.93 ? 1 + (k - 0.93) * 12 : 1)); p.s.material.opacity = k > 0.93 ? Math.max(0, 1 - (k - 0.93) * 14) : 0.9;
+    p.s.material.color.setHSL((p.hue + t * 0.05) % 1, 0.7, 0.82);
+  }
+  if (e.id === 'fireworks') { // 지붕에서 슝 올라가서 → 펑! 터지고 → 반짝이며 떨어짐
+    const dt = e.last ? Math.min(0.1, t - e.last) : 0; e.last = t;
+    const UPT = 0.7, BOOM = 1.6, CYCLE = 2.7;
+    for (const b of e.parts) {
+      b.t += dt;
+      if (b.t >= CYCLE || (b.t >= 0 && !b.c.lengthSq())) {
+        b.t = 0; b.from = new THREE.Vector3((Math.random() - 0.5) * 2, e.h * 0.9, (Math.random() - 0.5) * 2);
+        b.c.set(b.from.x + (Math.random() - 0.5) * 4, e.h + 1.8 + Math.random() * 1.6, b.from.z + (Math.random() - 0.5) * 3);
+        const hue = Math.random(), two = Math.random() < 0.5;
+        b.sparks.forEach((sp, i) => { sp.v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(2.4 + Math.random() * 0.8); sp.s.material.color.setHSL(two && i % 2 ? (hue + 0.5) % 1 : hue, 1, 0.55); });
+      }
+      const up = b.t >= 0 && b.t < UPT, k = Math.min(1, Math.max(0, b.t / UPT));
+      b.rocket.visible = up;
+      if (b.from) {
+        const rp = b.from.clone().lerp(b.c, 1 - (1 - k) * (1 - k)); b.rocket.position.copy(rp);
+        b.trail.forEach((s, i) => { s.visible = up; const kk = Math.max(0, k - (i + 1) * 0.04); s.position.copy(b.from.clone().lerp(b.c, 1 - (1 - kk) * (1 - kk))); s.material.opacity = 0.7 * (1 - i / b.trail.length); });
+      }
+      const bt = b.t - UPT;
+      for (const sp of b.sparks) {
+        const on = bt > 0 && bt < BOOM; sp.s.visible = on; if (!on) continue;
+        const ease = 1 - Math.exp(-bt * 3); // 처음엔 빠르게 퍼지고 점점 느려짐
+        sp.s.position.copy(b.c).addScaledVector(sp.v, ease * 1.1).add(new THREE.Vector3(0, -0.9 * bt * bt, 0));
+        const f = 1 - bt / BOOM; sp.s.material.opacity = f * (bt > BOOM * 0.6 ? (Math.sin(t * 40 + sp.v.x * 9) > 0 ? 1 : 0.3) : 1); sp.s.scale.setScalar(0.35 + 0.35 * f);
+      }
+      if (b.flash) { b.flash.intensity = bt > 0 && bt < 0.25 ? 30 * (1 - bt / 0.25) : 0; b.flash.position.copy(b.c); }
+    }
+  }
+  if (e.id === 'lightning') {
+    const dt = e.last ? Math.min(0.1, t - e.last) : 0; e.last = t;
+    for (const p of e.parts) { const a = p.a + t * 2.2; p.s.position.set(Math.cos(a) * p.r, p.y + Math.abs(Math.sin(t * 9 + p.ph)) * 0.3, Math.sin(a) * p.r); p.s.visible = Math.sin(t * 17 + p.ph * 3) > -0.2; }
+    for (const c of e.cloud) c.position.x += Math.sin(t * 0.5 + c.position.z) * dt * 0.2;
+    if (!e.nextStrike || t > e.nextStrike) { // 번개 한 번 (가끔 두 번 연달아)
+      e.nextStrike = t + (Math.random() < 0.35 ? 0.16 : 0.7 + Math.random() * 1.1);
+      const L = e.lines.find(l => l.life <= 0) || e.lines[0]; L.life = 0.35;
+      const start = new THREE.Vector3((Math.random() - 0.5) * 3, e.top + 1.4, (Math.random() - 0.5) * 2), side = Math.random() < 0.5 ? -1 : 1, end = new THREE.Vector3(side * (2.6 + Math.random() * 1.2), 0.1, 1 + Math.random() * 1.5); // 집 옆 땅으로 꽝!
+      const pts = []; for (let i = 0; i < 16; i++) { const q = start.clone().lerp(end, i / 15); if (i && i < 15) q.add(new THREE.Vector3((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.8)); pts.push(q); }
+      L.core.geometry.attributes.position.array.set(pts.flatMap(q => [q.x, q.y, q.z])); L.core.geometry.attributes.position.needsUpdate = true; L.core.geometry.computeBoundingSphere();
+      const v = [], w = 0.24; for (let i = 0; i < 15; i++) { const a = pts[i], b2 = pts[i + 1]; v.push(a.x - w, a.y, a.z, a.x + w, a.y, a.z, b2.x - w, b2.y, b2.z, a.x + w, a.y, a.z, b2.x + w, b2.y, b2.z, b2.x - w, b2.y, b2.z); }
+      L.glow.geometry.dispose(); L.glow.geometry = new THREE.BufferGeometry(); L.glow.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      e.flashT = 0.22; e.flash.position.copy(end).setY(end.y + 1.5); e.boom.position.copy(end).setY(0.4);
+    }
+    for (const L of e.lines) { L.life -= dt; const on = L.life > 0; L.core.visible = L.glow.visible = on && (L.life > 0.2 || Math.sin(t * 60) > 0); L.glow.material.opacity = Math.min(1, L.life / 0.15); }
+    e.flashT = (e.flashT || 0) - dt; e.flash.intensity = e.flashT > 0 ? 40 * e.flashT / 0.22 : 0; e.boom.visible = e.flashT > 0; e.boom.material.opacity = Math.max(0, e.flashT / 0.22);
+    for (const c of e.cloud) c.material.color.set(e.flashT > 0 ? '#c8d6f5' : '#4a5672');
   }
 }
 

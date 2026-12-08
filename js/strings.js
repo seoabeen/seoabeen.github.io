@@ -80,7 +80,7 @@ const EN = {
   menu: { map: 'Map', dex: 'Pet Book', team: 'My Team', album: 'Album', shop: 'Shop', bag: 'Bag',
           hatch: 'Hatch', promise: 'Promises', bedtime: 'Bedtime', parent: 'Grown-ups', house: 'My House' },
 
-  map: { title: 'Where shall we go?', progress: '{n}/20', bigEgg: 'A big egg fell here!', playground: 'Playground', myHouse: 'My House', village: '{v} map', world: '🌍 World map', you: 'You' },
+  map: { bigEggHere: 'Big egg!', title: 'Where shall we go?', progress: '{n}/20', bigEgg: 'A big egg fell here!', playground: 'Playground', myHouse: 'My House', village: '{v} map', world: '🌍 World map', you: 'You' },
 
   village: {
     enter: 'Welcome to {v} Village!',
@@ -226,7 +226,7 @@ const KO = {
   whoIsPlaying: '오늘은 누가 놀까요?', playTogether: '같이 놀기', playTogetherSub: '서아 + 서빈 한 화면에서',
   welcomeBack: '{name}, 어서 와!', missedYou: '{pet}이(가) 엄청 보고 싶었대요!', loginGift: '선물이에요! 알을 {n}개 받았어요.',
   menu: { map: '지도', dex: '도감', team: '우리 팀', album: '사진첩', shop: '상점', bag: '가방', hatch: '알 부화', promise: '약속', bedtime: '잘 시간', parent: '어른 메뉴', house: '내 집' },
-  map: { title: '어디로 갈까요?', progress: '{n}/20', bigEgg: '여기에 큰 알이 떨어졌어요!', playground: '놀이터', myHouse: '내 집', village: '{v} 지도', world: '🌍 세계 지도', you: '나' },
+  map: { bigEggHere: '큰 알!', title: '어디로 갈까요?', progress: '{n}/20', bigEgg: '여기에 큰 알이 떨어졌어요!', playground: '놀이터', myHouse: '내 집', village: '{v} 지도', world: '🌍 세계 지도', you: '나' },
   village: { enter: '{v}마을에 온 걸 환영해!', eggFound: '숨어 있던 {v} 알을 찾았어요!', allEggsFound: '여기 숨은 알을 모두 찾았어요! 내일 또 숨어 있을 거예요.',
              exit: '지도로 돌아갈까요?', door: '들어가기', talk: '말 걸기', pick: '줍기', dig: '파기!' },
   hatch: { title: '알 둥지', noEggs: '아직 알이 없어요. 마을을 둘러봐요!', tap: '알을 톡톡 5번 두드려요!', tapsLeft: '{n}번 더!',

@@ -25,14 +25,32 @@ const PH_FURNITURE = [
 ];
 
 const PH_EMOJI = ['🪑', '🍵', '🪴', '📚', '🛏️', '💡', '🛋️'];
+// 아빠가 만든 3D 가구 30종 (assets/myhouse/furniture/f01~f30.glb, 그림: images/furniture/fNN.webp)
+// [영어 이름, 한글 이름, 값, 돌리는 각도]
+const FURN_INFO = [
+  ['Kitchen Sink', '싱크대', 30], ['Stove', '가스레인지', 30], ['Fridge', '냉장고', 35, Math.PI / 2], ['Dining Table', '식탁', 30], ['Chair', '의자', 20],
+  ['Kitchen Shelf', '주방 선반', 30, Math.PI / 2], ['Cat Tower', '캣타워', 35], ['Pet House', '펫 하우스', 40], ['Slide', '미끄럼틀', 45], ['Toy Box', '장난감 정리함', 30],
+  ['Play Desk', '놀이 책상', 30], ['Teddy Bear', '곰 인형', 25], ['Bed', '침대', 40], ['Sofa', '소파', 40], ['Tea Table', '티 테이블', 30],
+  ['Bookshelf', '책장', 35], ['Floor Lamp', '스탠드 조명', 25], ['Wardrobe', '옷장', 40], ['Piano', '피아노', 50], ['Bean Bag', '빈백 쿠션', 25],
+  ['Vanity Table', '화장대', 35], ['Flower Pot', '화분', 20], ['Bathtub', '욕조', 45], ['TV', '텔레비전', 40, -Math.PI / 2], ['Fountain', '분수', 60],
+  ['Flower Stand', '꽃 가판대', 40], ['Flower Bed', '꽃밭', 35], ['Rose Arch', '장미 아치', 45], ['Street Lamp', '가로등', 30], ['Wishing Well', '소원 우물', 55],
+];
+// 예전 기본 가구(네모 모양) → 같은 종류의 3D 가구로
+export const OLD_FURN = { p0: 'f4', p1: 'f3', p2: 'f21', p3: 'f15', p4: 'f12', p5: 'f16', p6: 'f19' };
 export function furnitureCatalog() {
-  const files = A.models('myhouse/furniture');
-  return [...files.map((f, i) => ({ id: 'f' + i, file: f, en: t(S.ui.furnFile, { n: i + 1 }), emoji: '🎁', price: FURNITURE_PRICE.file })),
-    ...PH_FURNITURE.map(([en], i) => ({ id: 'p' + i, en: S.ui.furniture[i] || en, emoji: PH_EMOJI[i], price: FURNITURE_PRICE.placeholder }))];
+  const files = A.models('myhouse/furniture'), pics = window.ASSET_MANIFEST?.files?.['images/furniture'] || [];
+  const ko = document.documentElement.lang === 'ko' || /[가-힣]/.test(S.house?.title || '');
+  return files.map((f, i) => {
+    const inf = FURN_INFO[i] || [t(S.ui.furnFile, { n: i + 1 }), t(S.ui.furnFile, { n: i + 1 }), FURNITURE_PRICE.file];
+    const num = String(i + 1).padStart(2, '0');
+    return { id: 'f' + i, file: f, en: ko ? inf[1] : inf[0], emoji: '🎁', price: inf[2], yaw: inf[3] || 0, img: pics.find(u => u.includes('/f' + num + '.')) || null };
+  });
 }
 async function makeFurniture(item, color) {
   if (item.file) {
-    const g = await A.loadFile(item.file, SIZES.furniture * 1.3);
+    const g0 = await A.loadFile(item.file, SIZES.furniture * 1.3);
+    let g = g0;
+    if (g0 && item.yaw) { g = new THREE.Group(); g0.rotation.y += item.yaw; g.add(g0); g.userData = { ...g0.userData }; } // 옆을 보는 가구는 앞으로 돌림
     if (g) { // 납작한 가구(밥그릇·둥지·러그)가 너무 커지지 않게: 바닥 크기를 2m 안쪽으로 맞춤
       g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), MAXW = 2.0;
       if (w > MAXW) { const k = MAXW / w; g.scale.multiplyScalar(k); g.userData.radius = (g.userData.radius || w / 2) * k; g.userData.height = (g.userData.height || b.max.y) * k; }
@@ -212,6 +230,7 @@ export class Interior {
     for (const pid of team) { const pet = await new Pet(pid).load(); pet.pos.copy(this.randomSpotNear(new THREE.Vector3(), 3)); pet.home.copy(pet.pos); this.scene.add(pet.root); this.pets.push(pet); pet.pick(this); }
   }
   async addFurniture(rec, persist = true) {
+    if (OLD_FURN[rec.f]) rec.f = OLD_FURN[rec.f];
     const item = furnitureCatalog().find(x => x.id === rec.f) || { id: rec.f };
     const f = await makeFurniture(item, '#ffb3c7');
     f.position.set(rec.x, 0, rec.z); f.rotation.y = rec.r || 0; f.userData.rec = rec; this.scene.add(f); this.furn.push(f);
