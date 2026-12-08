@@ -4,7 +4,7 @@
 //  3) 마을 축제 준비: 오늘의 축제 마을에서 등불 3개 켜기 + 마을 펫 3마리에게 초대장 → 하루 종일 폭죽과 꽃가루
 import * as THREE from 'three';
 import * as A from './assets.js';
-import { VILLAGE_BY_ID, VILLAGES } from './config.js';
+import { VILLAGE_BY_ID, VILLAGES, SNACKS } from './config.js';
 import { P, F, today } from './save.js';
 import { state, me, save, ownedIds, giveEgg, addSnack, friendship, PETS } from './game.js';
 import { LANG, S, t } from './strings.js';
@@ -19,6 +19,12 @@ const vname = vid => t(S.vname, { v: VILLAGE_BY_ID[vid]?.en || '' });
 
 // ---------- 상태 ----------
 export function tmap() { const f = ff(); if (!f.tmap || (f.tmap.dug && f.tmap.dug !== today())) f.tmap = { day: today(), left: null, right: null, dug: null }; return f.tmap; }
+// 오늘의 케이크 재료 2가지: 날마다 바뀜 (두 기기 모두 같은 재료)
+export function cakeIngredients(d = today()) {
+  const ks = Object.keys(SNACKS).filter(k => !SNACKS[k].special), r = seeded('cake' + d);
+  const a = ks[Math.floor(r() * ks.length)]; let b = a; while (b === a) b = ks[Math.floor(r() * ks.length)];
+  return { seoah: a, seobin: b };
+}
 export function cake() { const f = ff(); if (!f.cake || f.cake.day !== today()) f.cake = { day: today(), apple: null, ice: null }; return f.cake; }
 export function fest() {
   const f = ff(), d = today();
@@ -148,7 +154,7 @@ export async function addCoopToPlaza(pl) {
 }
 
 function openCake(pl, showCake) {
-  const ck = cake(), ui = app.ui, ko = LANG === 'ko';
+  const ck = cake(), ui = app.ui, ko = LANG === 'ko', ci = cakeIngredients(), ING = { seoah: SNACKS[ci.seoah], seobin: SNACKS[ci.seobin] };
   const slot = (key, who, snack, emoji, label) => {
     const done = ck[key], can = !done && localKids().includes(who), have = (P(who)?.snacks?.[snack] || 0) > 0;
     return h('div', { class: 'cake-slot' + (done ? ' done' : '') }, h('div', { class: 'cs-emo' }, emoji), h('b', {}, label), h('small', {}, t(L('{n}이(가) 넣어요', '{n} adds it'), { n: pname(who) })),
@@ -161,8 +167,8 @@ function openCake(pl, showCake) {
   };
   if (ck.apple && ck.ice) { ui.open('🎂 ' + L('거대 파티 케이크', 'Giant Party Cake'), h('div', { class: 'center' }, h('div', { style: 'font-size:70px' }, '🎂'), h('p', { class: 'big' }, L('오늘의 축하 케이크가 완성됐어요! 내일 또 만들 수 있어요.', "Today's cake is done! Make another tomorrow.")))); return; }
   ui.open('🎂 ' + L('거대 파티 케이크 만들기', 'Make the Giant Party Cake'), h('div', { class: 'center' },
-    h('p', {}, L('서아는 🍎 사과, 서빈이는 🍦 아이스크림을 넣으면 거대한 케이크가 완성돼요! 완성되면 두 사람 펫 모두 친밀도가 쑥 올라요.', 'Seoah adds an apple, Seobin adds ice cream — then a giant cake appears and all pets get friendlier!')),
-    h('div', { class: 'cake-slots' }, slot('apple', 'seoah', 'apple', '🍎', ko ? '사과' : 'Apple'), h('div', { class: 'cs-plus' }, '+'), slot('ice', 'seobin', 'icecream', '🍦', ko ? '아이스크림' : 'Ice cream'))), { color: 'pink' });
+    h('p', {}, t(L('오늘의 재료: 서아는 {a}, 서빈이는 {b}! 둘 다 넣으면 거대한 케이크가 완성돼요. 완성되면 두 사람 펫 모두 친밀도가 쑥 올라요. (재료는 날마다 바뀌어요)', "Today: Seoah adds {a}, Seobin adds {b}! Then a giant cake appears and all pets get friendlier. (New ingredients every day)"), { a: ING.seoah.emoji + ' ' + ING.seoah.en, b: ING.seobin.emoji + ' ' + ING.seobin.en })),
+    h('div', { class: 'cake-slots' }, slot('apple', 'seoah', ci.seoah, ING.seoah.emoji, ING.seoah.en), h('div', { class: 'cs-plus' }, '+'), slot('ice', 'seobin', ci.seobin, ING.seobin.emoji, ING.seobin.en))), { color: 'pink' });
 }
 function finishCake(pl, showCake) {
   let n = 0;
@@ -179,7 +185,7 @@ export function coopSummary() {
   const tm = tmap(), ck = cake(), fs = fest();
   return [
     '🗺️ ' + (tm.left && tm.right ? (tm.dug ? L('보물 찾기 완료!', 'Treasure found!') : L('광장의 황금 X를 함께 파요!', 'Dig the golden X together!')) : t(L('보물지도: 서아(불마을 왼쪽 조각) {a} · 서빈(물마을 오른쪽 조각) {b}', 'Map: Seoah (Fire, left) {a} · Seobin (Water, right) {b}'), { a: tm.left ? '✅' : '⬜', b: tm.right ? '✅' : '⬜' })),
-    '🎂 ' + (ck.apple && ck.ice ? L('오늘의 파티 케이크 완성!', "Today's cake is done!") : t(L('파티 케이크: 서아 🍎 {a} · 서빈 🍦 {b} (광장 케이크 받침대)', 'Cake: Seoah 🍎 {a} · Seobin 🍦 {b}'), { a: ck.apple ? '✅' : '⬜', b: ck.ice ? '✅' : '⬜' })),
+    '🎂 ' + (ck.apple && ck.ice ? L('오늘의 파티 케이크 완성!', "Today's cake is done!") : t(L('파티 케이크: 서아 {ea} {a} · 서빈 {eb} {b} (광장 케이크 받침대)', 'Cake: Seoah {ea} {a} · Seobin {eb} {b}'), { ea: SNACKS[cakeIngredients().seoah].emoji, eb: SNACKS[cakeIngredients().seobin].emoji, a: ck.apple ? '✅' : '⬜', b: ck.ice ? '✅' : '⬜' })),
     '🎉 ' + (festDone(fs) ? t(L('{v} 축제 중! 🎆', '{v} festival is on! 🎆'), { v: vname(fs.vid) }) : t(L('오늘의 축제 마을: {v} · 등불 {a}/3 · 초대장 {b}/3', "Today's festival: {v} · lanterns {a}/3 · invitations {b}/3"), { v: vname(fs.vid), a: fs.lamps.length, b: fs.invites.length })),
   ];
 }
