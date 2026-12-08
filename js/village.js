@@ -143,10 +143,9 @@ export class Village extends World {
     const board = await A.fileOr('common/board', 0, SIZES.board, A.placeholderBoard);
     await this.place(board, bdp.x, bdp.z, { collide: 0.7 });
     this.addInteract({ pos: bdp.clone().add(new THREE.Vector3(0, 0, 1.3)), r: 2, label: '📋 ' + S.board.title, use: () => app.ui.openBoard(this) });
-    await this.spawnNpcs();
     const from = app.cameFrom; app.cameFrom = null;
     const start = from?.spot === 'playground' && this.playgroundPos ? this.playgroundPos.clone().add(new THREE.Vector3(0, 0, 4)) : ep.clone().add(new THREE.Vector3(0, 0, -5));
-    await this.spawnKids(start, Math.PI);
+    await Promise.all([this.spawnNpcs(), this.spawnKids(start, Math.PI)]); // 동시에 불러와서 조금 더 빨리
     this.autoCooldown = 2;
     await this.spawnVillagePets();
     await this.spawnMissions();
@@ -196,7 +195,7 @@ export class Village extends World {
     const busy = new Set(this.kids.flatMap(k => [P(k.profileId).partner, ...P(k.profileId).team]));
     const home = ownedIds(main).filter(id => petInfo(id)?.el === this.vid && !busy.has(id));
     const shown = home.sort(() => Math.random() - 0.5).slice(0, RULES.villagePetsShown);
-    for (const pid of shown) await this.addVillagePet(pid);
+    await Promise.all(shown.map(pid => this.addVillagePet(pid)));
   }
   async addVillagePet(pid, opts = {}) {
     const pet = await new Pet(pid, { owner: state.profile, ...opts }).load();

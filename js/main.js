@@ -37,6 +37,8 @@ async function goScene(make, { keepVillage = false } = {}) {
     const sc = make();
     // 3D 파일 하나가 멈춰도 게임 전체가 멈추지 않도록 25초 제한
     await Promise.race([sc.build(), new Promise((_, no) => setTimeout(() => no(new Error('loading took too long')), 90000))]);
+    // 처음 그릴 때 멈칫하지 않게: 로딩 화면이 떠 있는 동안 그림 준비(셰이더)를 미리 해 둠 (최대 2.5초)
+    try { if (sc.scene && sc.camera && engine.renderer?.compileAsync) await Promise.race([engine.renderer.compileAsync(sc.scene, sc.camera), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
     const old = engine.current;
     engine.set(sc, !(keepVillage && old === app.village));
     if (!keepVillage) {

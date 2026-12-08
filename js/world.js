@@ -24,6 +24,14 @@ export function camMode() { try { return Math.max(0, Math.min(2, +localStorage.g
 export function setCamMode(i) { try { localStorage.setItem('seoabeen.cam', String(i)); } catch { /* */ } }
 const camPreset = () => CAM_PRESETS[camMode()];
 
+// 몇 개 안 되는 튀어나온 점 때문에 건물이 떠 보이지 않게: 아래쪽 대부분이 닿는 높이에 맞춰 내림
+export function groundFix(obj) {
+  obj.updateMatrixWorld(true); const ys = [], v = new THREE.Vector3();
+  obj.traverse(o => { if (!o.isMesh || !o.geometry?.attributes?.position) return; const pa = o.geometry.attributes.position, st = Math.max(1, Math.floor(pa.count / 4000)); for (let i = 0; i < pa.count; i += st) ys.push(v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).y); });
+  if (ys.length < 50) return; ys.sort((a, b) => a - b);
+  const lo = ys[Math.floor(ys.length * 0.01)] - ys[0], hgt = ys[ys.length - 1] - ys[0];
+  if (lo > 0.08 && lo < hgt * 0.3) obj.position.y -= lo - 0.03;
+}
 export class World {
   constructor({ sky = '#bfe6ff', half = WORLD.half, round = false } = {}) {
     Object.assign(this, engine.makeScene({ sky }));
@@ -80,6 +88,7 @@ export class World {
   }
   async place(obj, x, z, { rotY = 0, collide = 0.9, tag, occlude = true } = {}) {
     obj.position.set(x, 0, z); obj.rotation.y = rotY; this.scene.add(obj);
+    if (tag === 'house') groundFix(obj);
     if (collide) this.addCollider(x, z, (obj.userData.radius || 1) * collide, tag);
     if (occlude && (obj.userData.height || 0) > 1.2) this.occluders.push(obj);
     return obj;
