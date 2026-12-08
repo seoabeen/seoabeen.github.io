@@ -640,7 +640,7 @@ export async function addFunToVillage(v, { board }) {
 }
 
 // ---------- 간식마을: 하루 8개 떨어진 간식 줍기 + 별가루로 사는 간식 가게 ----------
-const SNACK_PICKS = 8, SNACK_PRICE = 8;
+const SNACK_PICKS = 8, SNACK_PRICE = 8, SHOP_YAW = 0;
 const snackSrc3d = k => { const s = (window.ASSET_MANIFEST?.files?.['images/snacks'] || []).find(n => n.split('#')[0].split('/').pop().replace(/\.[^.]+$/, '') === k); return s ? (s.startsWith('blob:') ? s : encodeURI(s)) : null; };
 async function addSnackFun(v) {
   const upd = [], f = pf(), d = today(); if (f.snackDay !== d) { f.snackDay = d; f.snackPicked = []; }
@@ -672,13 +672,12 @@ async function addSnackFun(v) {
   });
   // 간식 가게: 아빠가 만든 3D(가판대 + 도넛·마카롱 소품) 위에 간식 그림을 진열
   const sp = v.randomFreeSpot(seeded('snackshop'), 9), stall = new THREE.Group();
-  const standFile = A.models('myhouse/furniture').find(f => /f26\./.test(f));
-  const stand = standFile ? await A.loadFile(standFile, 3) : null;
-  if (stand) { stand.rotation.y = Math.PI / 2; stall.add(stand); }
-  else { const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 1.1), new THREE.MeshStandardMaterial({ color: '#ffd9a8' })); counter.position.y = 0.5; stall.add(counter); }
-  for (const [kind, x] of [['macaron', -1.9], ['macaron', 1.9]]) { const d = await A.decoModel(kind, 'snack', 0, 0.45); if (d) { d.position.set(x, 0, 0.4); stall.add(d); } }
-  kinds.slice(0, 6).forEach((k, i) => { const src = snackSrc3d(k); if (!src) return; const tx = new THREE.TextureLoader().load(src); tx.colorSpace = THREE.SRGBColorSpace;
-    const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, toneMapped: false, fog: false })); s2.scale.set(0.7, 0.7, 1); s2.position.set(-1.2 + (i % 3) * 1.2, i < 3 ? 1.3 : 2.0, 1.1); stall.add(s2); });
+  const shop = await A.fileOr('common/snack_shop', 0, 3.4, () => null); // 아빠가 만든 곰돌이 간식 가판대 3D
+  if (shop) { shop.rotation.y = SHOP_YAW; stall.add(shop); }
+  else {
+    const standFile = A.models('myhouse/furniture').find(f => /f26\./.test(f)), stand = standFile ? await A.loadFile(standFile, 3) : null;
+    if (stand) { stand.rotation.y = Math.PI / 2; stall.add(stand); }
+  }
   stall.position.copy(sp); v.snackShopPos = sp; v.scene.add(stall); v.addCollider(sp.x, sp.z, 1.3);
   v.label?.('🍭 ' + L('간식 가게', 'Snack Shop'), sp, 3.4, 0.65);
   const front = sp.clone().add(new THREE.Vector3(0, 0, 2));

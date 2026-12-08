@@ -482,6 +482,9 @@ window.ASSET_MANIFEST = {
    "assets/common/rugs/rug1.glb",
    "assets/common/rugs/rug2.glb"
   ],
+  "common/snack_shop": [
+   "assets/common/snack_shop/shop.glb"
+  ],
   "common/snowball": [
    "assets/common/snowball/snowball.glb"
   ],
