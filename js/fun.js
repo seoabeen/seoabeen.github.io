@@ -593,8 +593,6 @@ export async function addFunToVillage(v, { board }) {
   }
   // 5) 땅마을 화석 캐기: 반짝이는 흙더미 3곳 (하루에 한 번씩)
   if (vid === 'earth') {
-    { const fo = await A.fileOr('common/fossil', 0, 1.6, () => null); // 땅마을 큰 화석 (구경거리)
-      if (fo) { const sp = v.randomFreeSpot(seeded('fossil-earth'), 10); fo.position.copy(sp); fo.rotation.y = 0.8; v.scene.add(fo); v.addCollider(sp.x, sp.z, 1); v.label?.('🦴 ' + L('공룡 화석', 'Dino fossil'), sp, (fo.userData.height || 1.6) + 0.5, 0.5); } }
     const f = pf(), d = today(); if (f.dug.day !== d) f.dug = { day: d, list: [] };
     const rnd = seeded('dig' + d);
     for (let i = 0; i < 3; i++) {
@@ -602,9 +600,15 @@ export async function addFunToVillage(v, { board }) {
       const mound = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 10), new THREE.MeshStandardMaterial({ color: '#9b6a3f', roughness: 1, flatShading: true }));
       mound.scale.set(1.3, 0.45, 1.1); mound.position.copy(sp).setY(0.05); mound.receiveShadow = true; v.scene.add(mound);
       const spark = billboard('fossil1', 0.55); spark.position.copy(sp).setY(0.9); v.scene.add(spark);
+      // 흙더미 속에 화석(3D)이 살짝 삐져나와 있음 → 캐면 쑥 올라옴
+      const fo = await A.fileOr('common/fossil', 0, 1.1, () => null);
+      if (fo) { fo.position.copy(sp).setY(-0.15); fo.rotation.set(0.45, i * 2.1, 0.2); v.scene.add(fo); }
       const it = v.addInteract({ pos: sp, r: 2, label: '⛏️ ' + L('화석 캐기', 'Dig for fossils'), use: () => app.ui.digFossil(() => {
         const ff3 = pf(); if (ff3.dug.day !== today()) ff3.dug = { day: today(), list: [] }; ff3.dug.list.push(i); save();
         v.removeInteract(it); v.scene.remove(spark); mound.scale.y = 0.15; v.effects.burst('💨', sp.clone().setY(0.6), 10, 0.4);
+        if (fo) { let k = 0; fo.rotation.x = 0; const iv = setInterval(() => { k++; // 쑥 올라와서 빙글 돌고 사라짐
+          fo.position.y = Math.min(0.45, -0.15 + k * 0.05); fo.rotation.y += 0.12; if (k > 40) fo.scale.multiplyScalar(0.85);
+          if (k > 60) { clearInterval(iv); v.scene.remove(fo); } }, 30); }
       }) });
       upd.push((dt, time) => { spark.position.y = 0.95 + Math.sin(time * 3 + i) * 0.12; spark.material.opacity = 0.6 + Math.sin(time * 5 + i) * 0.4; });
     }
