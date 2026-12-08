@@ -309,6 +309,7 @@ export const ui = {
     const dot = (x, z, cls, txt) => box.append(h('div', { class: 'vdot ' + cls, style: `left:${toU(x)}%;top:${toV(z)}%` }, txt));
     if (sc.entry) dot(sc.entry.x, sc.entry.z, 'gate', '🚪');
     if (sc.bigEgg && !sc.bigEgg.done) { dot(sc.bigEgg.nest.x, sc.bigEgg.nest.z, 'nest', '🪺'); dot(sc.bigEgg.obj.position.x, sc.bigEgg.obj.position.z, 'big', '🥚'); }
+    if (sc.dadBoxPos) dot(sc.dadBoxPos.x, sc.dadBoxPos.z, 'dadbox', '🎁'); // 아빠의 깜짝 상자
     sc.kids.forEach(k => dot(k.pos.x, k.pos.z, 'kid k' + k.index, PROFILES.find(p => p.id === k.profileId)?.emoji || '⭐'));
     const found = sc.eggSpots ? sc.eggSpots.filter(s => s.found).length : 0;
     this.open('🗺️ ' + t(S.map.village, { v: t(S.vname, { v: sc.v.en }) }), h('div', {}, box,

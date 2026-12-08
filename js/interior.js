@@ -172,7 +172,7 @@ export class Interior {
       this.addInteract({ pos: new THREE.Vector3(1.5, 0, -ROOM_D / 2 + 1.4), r: 1.8, label: '🪟 ' + S.house.window, use: () => { win.userData.open = !win.userData.open; sfx.whoosh?.(); } });
       if (this.kind === 'myhouse') { // 사진 액자: 사진첩 사진을 벽에
         await this.refreshFrames();
-        this.addInteract({ pos: new THREE.Vector3(-3.1, 0, -ROOM_D / 2 + 1.4), r: 1.8, label: '🖼️ ' + (LANG === 'ko' ? '사진 액자' : 'Photo frames'), use: () => app.ui.openFrames(this.owner) });
+        for (const fx of [-3.1, 4.2]) this.addInteract({ pos: new THREE.Vector3(fx, 0, -ROOM_D / 2 + 1.4), r: 1.9, label: '🖼️ ' + (LANG === 'ko' ? '사진 액자' : 'Photo frames'), use: () => app.ui.openFrames(this.owner) });
       }
     }
     // 러그: 아빠가 만든 러그 3D (없으면 무늬 러그)

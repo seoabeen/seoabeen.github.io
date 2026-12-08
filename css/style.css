@@ -418,3 +418,6 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .quiz-end .qe-big { font-size: 80px; line-height: 1; }
 .quiz-end .qe-title { font-size: 28px; font-weight: 900; color: #2e8a4a; margin: 8px 0; }
 .snack-info .si-pic { display: flex; justify-content: center; } .snack-info .si-pic img, .snack-info .si-pic .egg-pic { width: 110px !important; height: 110px !important; position: static !important; }
+
+.vdot.dadbox, .vdot.dadpin { font-size: 26px; background: #fff3c4; border-radius: 50%; padding: 5px; border: 4px solid #ffb300; animation: vpulse 1.4s infinite; }
+.dad-map { width: 100%; max-width: 560px; cursor: crosshair; margin: 8px auto; }

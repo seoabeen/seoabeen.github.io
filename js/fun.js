@@ -10,7 +10,7 @@ import { sfx } from './audio.js';
 import { app } from './app.js';
 import { Pet } from './actors.js';
 import { Follower } from './motion.js';
-import { makeDeco, toX, toZ, MAP_W, MAP_D } from './layout.js';
+import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js';
 import { petThumb } from './ui.js';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
@@ -393,11 +393,19 @@ export const funUI = {
     const sel = h('select', { class: 'inp' }, ...VILLAGES.map(v => h('option', { value: v.id }, t(S.vname, { v: v.en }))));
     const rw = h('select', { class: 'inp' }, h('option', { value: 'dust' }, '✨ ' + L('별가루 100', 'Stardust 100')), h('option', { value: 'egg' }, '🥚 ' + L('알 1개', '1 egg')), h('option', { value: 'snack' }, '🌈 ' + L('무지개 간식 3개', '3 Rainbow Treats')));
     const ta = h('textarea', { class: 'inp', rows: 3, maxlength: 120, placeholder: L('예: 불마을 큰 나무 뒤를 찾아봐!', 'e.g. Look behind the big tree!') });
+    // 지도를 눌러 숨길 자리 정하기 (안 누르면 마을 아무 곳)
+    const pos = { u: null, v: null };
+    const pin = h('div', { class: 'vdot dadpin', style: 'display:none' }, '🎁');
+    const map = h('div', { class: 'vmap dad-map', style: `background-image:url("${villageMapImage(sel.value)}")`, onclick: e => {
+      const r = map.getBoundingClientRect(); pos.u = +((e.clientX - r.left) / r.width * 100).toFixed(1); pos.v = +((e.clientY - r.top) / r.height * 100).toFixed(1);
+      pin.style.display = ''; pin.style.left = pos.u + '%'; pin.style.top = pos.v + '%'; hint.textContent = '🎁 ' + L('여기에 숨겨요! (다른 곳을 누르면 옮겨져요)', 'Hiding here! (tap elsewhere to move)'); } }, pin);
+    const hint = h('p', { class: 'small center' }, '👆 ' + L('지도를 눌러 상자를 숨길 자리를 정해요. 안 누르면 마을 아무 곳에 숨겨져요.', 'Tap the map to choose the spot. If you skip, it goes somewhere random.'));
+    sel.onchange = () => { map.style.backgroundImage = `url("${villageMapImage(sel.value)}")`; pos.u = pos.v = null; pin.style.display = 'none'; };
     return h('div', { class: 'box' }, h('h3', {}, '🎁 ' + L('아빠의 깜짝 상자', "Dad's surprise box")),
       cur ? h('p', {}, (cur.found ? '✅ ' + t(L('{n}이(가) 찾았어요!', '{n} found it!'), { n: pname(cur.found.by) }) : '⏳ ' + t(L('{v}에 숨겨져 있어요 (아직 못 찾음)', 'Hidden in {v} (not found yet)'), { v: t(S.vname, { v: VILLAGE_BY_ID[cur.vid]?.en }) })) + ' — “' + (cur.note || '') + '”') : null,
-      h('div', { class: 'row wrap' }, sel, rw), ta,
+      h('div', { class: 'row wrap' }, sel, rw), map, hint, ta,
       h('div', { class: 'row' }, h('button', { class: 'btn pink', onclick: () => {
-        ff().dadBox = { id: Date.now().toString(36), vid: sel.value, note: ta.value.trim().slice(0, 120), reward: rw.value, found: null };
+        ff().dadBox = { id: Date.now().toString(36), vid: sel.value, u: pos.u, v: pos.v, note: ta.value.trim().slice(0, 120), reward: rw.value, found: null };
         save('family'); this.toast('🎁 ' + L('상자를 숨겼어요! 아이들 놀이판에 쪽지가 보여요.', 'Box hidden! The note shows in the Fun menu.'), 3500); this.parentPanel?.('give');
       } }, '🎁 ' + L('숨기기', 'Hide it')), cur ? h('button', { class: 'btn gray', onclick: () => { ff().dadBox = null; save('family'); this.parentPanel?.('give'); } }, L('치우기', 'Remove')) : null));
   },
@@ -501,7 +509,13 @@ export async function addFunToVillage(v, { board }) {
   // 3) 아빠 깜짝 상자
   const box = ff().dadBox;
   if (box && !box.found && box.vid === vid) {
-    const sp = v.randomFreeSpot(seeded('dad' + box.id), 10);
+    let sp = null;
+    if (box.u != null) { // 아빠가 지도에서 고른 자리 (막혀 있으면 가까운 빈자리로)
+      const x0 = toX(box.u), z0 = toZ(box.v);
+      for (let r = 0; r < 8 && !sp; r += 0.5) for (let k = 0; k < (r ? 12 : 1) && !sp; k++) { const a = k / 12 * Math.PI * 2, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (v.free(x, z, 0.8)) sp = new THREE.Vector3(x, 0, z); }
+    }
+    sp ||= v.randomFreeSpot(seeded('dad' + box.id), 10);
+    v.dadBoxPos = sp;
     const chest = (await A.decoModel('chest', vid, 2, 1.25, true)) || makeDeco('chest', v.L?.theme || {}, 1.25);
     chest.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.emissive?.set('#ffcc33'); if (o.material.emissive) o.material.emissiveIntensity = 0.25; } });
     chest.position.copy(sp); v.scene.add(chest); v.addCollider(sp.x, sp.z, 0.7);
@@ -515,8 +529,11 @@ export async function addFunToVillage(v, { board }) {
         else if (box.reward === 'snack') { addSnack('rainbow', 3, id); what = '🌈 ×3'; }
         else { P(id).dust += 100; what = '✨ 100'; }
       }
-      fam.dadBox.found = { by, t: Date.now() }; save('family', ...localKids()); app.ui.refreshHud();
+      v.dadBoxPos = null; fam.dadBox.found = { by, t: Date.now() }; save('family', ...localKids()); app.ui.refreshHud();
       v.effects.burst('🎁', sp.clone().setY(1.5), 20, 0.6); sfx.coin();
+      // 찾은 상자는 반짝이며 작아져서 사라짐
+      v.colliders = v.colliders.filter(c => !(Math.abs(c.x - sp.x) < 0.01 && Math.abs(c.z - sp.z) < 0.01));
+      let k = 0; const s0 = chest.scale.x; const iv = setInterval(() => { k++; const q = Math.max(0, 1 - k / 14); chest.scale.setScalar(s0 * q); chest.rotation.y += 0.35; if (q <= 0) { clearInterval(iv); v.scene.remove(chest); } }, 40);
       app.ui.openDadNote(box, what);
     } });
     upd.push((dt, time) => { glow.position.y = (chest.userData.height || 1) + 0.9 + Math.sin(time * 3) * 0.15; });
@@ -666,12 +683,16 @@ export async function makeFrames(owner) {
   const g = new THREE.Group(), fr = P(owner).house.frames || [];
   const slots = [[-4.1, 2.2], [-2.1, 2.3], [4.2, 2.2]];
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
-  for (let i = 0; i < Math.min(3, fr.length); i++) {
-    const x = fr[i]; if (!x) continue;
-    const frameSrc = funImg(['frame_wood', 'frame_gold', 'frame_pink'][x.style || 0]);
-    const [ph, fi] = await Promise.all([load(x.img), frameSrc ? load(frameSrc) : null]);
+  for (let i = 0; i < 3; i++) {
+    const x = fr[i] || null, empty = !x; // 빈 액자도 걸어 둠 (아이들이 찾기 쉽게)
+    const frameSrc = funImg(['frame_wood', 'frame_gold', 'frame_pink'][x?.style || 0]);
+    const [ph, fi] = await Promise.all([x ? load(x.img) : null, frameSrc ? load(frameSrc) : null]);
     const W = 300, H = fi ? Math.round(300 * fi.height / fi.width) : 380;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d');
+    if (empty) { const rx = W * 0.16, ry = H * 0.24, rw = W * 0.68, rh = H * 0.64;
+      cx.fillStyle = '#fff8ec'; cx.fillRect(rx, ry, rw, rh); cx.setLineDash([10, 8]); cx.lineWidth = 5; cx.strokeStyle = '#d9b98f'; cx.strokeRect(rx + 12, ry + 12, rw - 24, rh - 24);
+      cx.textAlign = 'center'; cx.fillStyle = '#c79a66'; cx.font = 'bold 64px sans-serif'; cx.fillText('📷', W / 2, ry + rh * 0.5); cx.font = 'bold 30px sans-serif'; cx.fillText(LANG === 'ko' ? '사진 걸기' : 'Add photo', W / 2, ry + rh * 0.78);
+      if (!fi) { cx.setLineDash([]); cx.lineWidth = 22; cx.strokeStyle = '#a8754a'; cx.strokeRect(11, 11, W - 22, H - 22); } }
     if (ph) { const rx = W * 0.16, ry = H * 0.24, rw = W * 0.68, rh = H * 0.64, s = Math.max(rw / ph.width, rh / ph.height); cx.save(); cx.beginPath(); cx.rect(rx, ry, rw, rh); cx.clip(); cx.drawImage(ph, rx + (rw - ph.width * s) / 2, ry + (rh - ph.height * s) / 2, ph.width * s, ph.height * s); cx.restore(); }
     if (fi) cx.drawImage(fi, 0, 0, W, H);
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
