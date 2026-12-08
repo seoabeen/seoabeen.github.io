@@ -14,7 +14,8 @@ export function unlockAudio() {
 export function playBgm(name) {
   if (curName === name) return;
   curName = name;
-  const url = manifest.bgm[name] || (name !== 'title' && /^(fire|water|grass|electric|ice|earth|sky|light|night|snack)$/.test(name) ? null : null);
+  const en = document.documentElement.lang === 'en' && manifest.bgm[name + '_en']; // 영어 모드: 영어 노래가 있으면 그걸로
+  const url = en || manifest.bgm[name] || (name !== 'title' && /^(fire|water|grass|electric|ice|earth|sky|light|night|snack)$/.test(name) ? null : null);
   const old = cur;
   if (old) fade(old, old.volume, 0, 600, () => old.pause());
   cur = null;

@@ -496,7 +496,7 @@ function disc(texName, r, color = '#ffffff') {
 }
 export function billboard(texName, size) {
   const tx = funTex(texName); if (!tx) return new THREE.Group();
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); s.scale.set(size, size, 1); return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false, fog: false })); s.scale.set(size, size, 1); return s; // 또렷하게: 안개·밝기 보정 안 받음
 }
 export const seeded = str => { let h2 = 2166136261; for (const c of str) h2 = Math.imul(h2 ^ c.charCodeAt(0), 16777619); return () => { h2 = Math.imul(h2 ^ (h2 >>> 15), 2246822507); h2 = Math.imul(h2 ^ (h2 >>> 13), 3266489909); return ((h2 ^= h2 >>> 16) >>> 0) / 4294967296; }; };
 
@@ -510,10 +510,10 @@ export async function addFunToVillage(v, { board }) {
     const g = new THREE.Group(); g.position.copy(sp);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.1, 10), new THREE.MeshStandardMaterial({ color: '#9a6a3f', roughness: 0.8 })); post.position.y = 0.55;
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.16, 18), new THREE.MeshStandardMaterial({ color: '#c98a52', roughness: 0.7 })); top.position.y = 1.15;
-    const st = billboard('stamp_' + vid, 1.1); st.position.y = 1.85;
+    const st = billboard('stamp_' + vid, 1.7); st.position.y = 2.3; st.renderOrder = 5;
     g.add(post, top, st); g.traverse(o => o.isMesh && (o.castShadow = true)); v.scene.add(g); v.addCollider(sp.x, sp.z, 0.4);
     const it = v.addInteract({ pos: sp.clone().add(new THREE.Vector3(0, 0, 1.1)), r: 2, label: '📒 ' + (pf().stamps[vid] ? L('여권 보기', 'Passport') : L('도장 찍기', 'Get stamp')), use: () => { app.ui.stampVillage(vid); it.label = '📒 ' + L('여권 보기', 'Passport'); } });
-    upd.push((dt, time) => { st.position.y = 1.85 + Math.sin(time * 2) * 0.08; st.material.rotation = Math.sin(time * 1.2) * 0.12; });
+    upd.push((dt, time) => { st.position.y = 2.3 + Math.sin(time * 2) * 0.1; st.material.rotation = Math.sin(time * 1.2) * 0.12; });
   }
   // 2) 쌍둥이 발판 상자 (하루 한 번, 마을마다): 분홍·파랑 발판에 동시에 올라가면 열림
   if (ff().twin[vid] !== today()) {
@@ -650,18 +650,18 @@ async function addSnackFun(v) {
     const sp = v.randomFreeSpot(rnd, 6), k = kinds[Math.floor(rnd() * kinds.length)];
     if (f.snackPicked.includes(i)) continue;
     const src = snackSrc3d(k); let spr;
-    if (src) { const tx = new THREE.TextureLoader().load(src); tx.colorSpace = THREE.SRGBColorSpace; spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); spr.scale.set(0.9, 0.9, 1); }
-    else { spr = A.textSprite(SNACKS[k].emoji, { bg: null, emoji: true, font: '64px sans-serif' }); spr.scale.set(0.8, 0.8, 1); }
-    spr.position.copy(sp).setY(0.7); v.scene.add(spr);
-    const glow = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), new THREE.MeshBasicMaterial({ color: '#ffd1e8', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+    if (src) { const tx = new THREE.TextureLoader().load(src); tx.colorSpace = THREE.SRGBColorSpace; spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false, fog: false })); spr.scale.set(1.5, 1.5, 1); }
+    else { spr = A.textSprite(SNACKS[k].emoji, { bg: null, emoji: true, font: '64px sans-serif' }); spr.scale.set(1.3, 1.3, 1); }
+    spr.position.copy(sp).setY(1); v.scene.add(spr);
+    const glow = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 28), new THREE.MeshBasicMaterial({ color: '#ff5fa8', transparent: true, opacity: 0.9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.copy(sp).setY(0.04); v.scene.add(glow);
     items.push({ i, k, sp, spr, glow, got: false });
   }
   upd.push((dt, time) => {
     for (const it of items) {
       if (it.got) continue;
-      it.spr.position.y = 0.7 + Math.sin(time * 3 + it.i) * 0.15;
-      const kid = v.kids.find(kk => kk.pos.distanceTo(it.sp) < 1.1); if (!kid) continue;
+      it.spr.position.y = 1 + Math.sin(time * 3 + it.i) * 0.18; it.glow.scale.setScalar(1 + Math.sin(time * 4 + it.i) * 0.12);
+      const kid = v.kids.find(kk => kk.pos.distanceTo(it.sp) < 1.3); if (!kid) continue;
       it.got = true; v.scene.remove(it.spr); v.scene.remove(it.glow);
       const f2 = pf(); if (f2.snackDay !== today()) { f2.snackDay = today(); f2.snackPicked = []; } f2.snackPicked.push(it.i);
       addSnack(it.k, 1, kid.profileId); sfx.pop?.(); v.effects.spawn?.(SNACKS[it.k].emoji, it.sp.clone().setY(1), { n: 3, size: 0.4, rise: 0.6 });
@@ -670,15 +670,18 @@ async function addSnackFun(v) {
       app.ui.refreshHud();
     }
   });
-  // 간식 가게: 줄무늬 지붕 가판대
+  // 간식 가게: 아빠가 만든 3D(가판대 + 도넛·마카롱 소품) 위에 간식 그림을 진열
   const sp = v.randomFreeSpot(seeded('snackshop'), 9), stall = new THREE.Group();
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 1.1), new THREE.MeshStandardMaterial({ color: '#ffd9a8', roughness: 0.8 })); counter.position.y = 0.5; stall.add(counter);
-  for (const s of [-1.15, 1.15]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8), new THREE.MeshStandardMaterial({ color: '#ffffff' })); pole.position.set(s, 1.2, -0.4); stall.add(pole); }
-  for (let i = 0; i < 6; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 1.4), new THREE.MeshStandardMaterial({ color: i % 2 ? '#ffffff' : '#ff7aa8' })); st.position.set(-1.15 + i * 0.46, 2.4, -0.1); st.rotation.x = 0.25; stall.add(st); }
-  kinds.slice(0, 5).forEach((k, i) => { const src = snackSrc3d(k); if (!src) return; const tx = new THREE.TextureLoader().load(src); tx.colorSpace = THREE.SRGBColorSpace; const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); s2.scale.set(0.45, 0.45, 1); s2.position.set(-1 + i * 0.5, 1.25, 0.1); stall.add(s2); });
-  stall.position.copy(sp); stall.lookAt(v.center.x, 0, v.center.z); v.scene.add(stall); v.addCollider(sp.x, sp.z, 1.3);
-  v.label?.('🍭 ' + L('간식 가게', 'Snack Shop'), sp, 3.2, 0.6);
-  const front = sp.clone().add(new THREE.Vector3(v.center.x - sp.x, 0, v.center.z - sp.z).normalize().multiplyScalar(1.9));
+  const standFile = A.models('myhouse/furniture').find(f => /f26\./.test(f));
+  const stand = standFile ? await A.loadFile(standFile, 3) : null;
+  if (stand) { stand.rotation.y = Math.PI / 2; stall.add(stand); }
+  else { const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 1.1), new THREE.MeshStandardMaterial({ color: '#ffd9a8' })); counter.position.y = 0.5; stall.add(counter); }
+  for (const [kind, x] of [['macaron', -1.9], ['macaron', 1.9]]) { const d = await A.decoModel(kind, 'snack', 0, 0.45); if (d) { d.position.set(x, 0, 0.4); stall.add(d); } }
+  kinds.slice(0, 6).forEach((k, i) => { const src = snackSrc3d(k); if (!src) return; const tx = new THREE.TextureLoader().load(src); tx.colorSpace = THREE.SRGBColorSpace;
+    const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, toneMapped: false, fog: false })); s2.scale.set(0.7, 0.7, 1); s2.position.set(-1.2 + (i % 3) * 1.2, i < 3 ? 1.3 : 2.0, 1.1); stall.add(s2); });
+  stall.position.copy(sp); v.snackShopPos = sp; v.scene.add(stall); v.addCollider(sp.x, sp.z, 1.3);
+  v.label?.('🍭 ' + L('간식 가게', 'Snack Shop'), sp, 3.4, 0.65);
+  const front = sp.clone().add(new THREE.Vector3(0, 0, 2));
   v.addInteract({ pos: front, r: 2.2, label: '🍭 ' + L('간식 사기', 'Buy snacks'), use: () => app.ui.openSnackShop() });
   return (dt, time) => upd.forEach(u => u(dt, time));
 }
