@@ -2,7 +2,7 @@
 // 새 소품을 넣으면 여기에 "파일이름: 종류"만 추가하면 마을 장식에 자동으로 쓰임
 // 종류: tree bush lamp bench fence crystal rock chest sign nest + 특별 장식(robot windmill balloon umbrella snowman sled firepit stove boat rainbow kite donut macaron jelly coral starfish arch battery vending flower)
 export const PROP_KINDS = {
-  earth: { p01: 'tree', p02: 'tree', p03: 'fence' },
+  earth: { p01: 'tree', p02: 'tree', p03: 'fence', p04: 'cart', p05: 'crystal' },
   electric: { p01: 'lamp', p02: 'battery', p03: 'windmill', p04: 'sign', p05: 'vending', p06: 'robot', p07: 'bench', p08: 'chest', p09: 'fence' },
   fire: { p01: 'tree', p02: 'crystal', p03: 'fence', p04: 'rock', p05: 'crystal', p06: 'bush', p07: 'lamp', p08: 'sign', p09: 'chest', p10: 'firepit', p11: 'stove', p12: 'nest' },
   grass: { p01: 'tree', p02: 'tree', p03: 'fence', p04: 'chest', p05: 'nest', p06: 'sign', p07: 'bush', p08: 'tree', p09: 'mushroom' },
@@ -18,11 +18,11 @@ export const DECO_TO_KIND = {
   tree: ['tree'], palm: ['tree'], lollipop: ['tree', 'donut'], mushroom: ['mushroom', 'bush', 'jelly'], bush: ['bush', 'coral', 'flower'], flowers: ['flower', 'bush'],
   coral: ['coral', 'bush'], lamp: ['lamp'], crystal: ['crystal'], rock: ['rock', 'crystal', 'jelly', 'starfish'], mound: ['rock'], logs: ['rock', 'fence'],
   chest: ['chest'], balloon: ['balloon'], windmill: ['windmill'], robot: ['robot', 'vending', 'battery'], gear: ['battery', 'vending'], coil: ['battery'],
-  umbrella: ['umbrella'], snowman: ['snowman'], cart: ['sled', 'boat'], firepit: ['firepit'], flame: ['firepit', 'stove', 'crystal'], volcano: ['rock', 'crystal'],
+  umbrella: ['umbrella'], snowman: ['snowman'], cart: ['cart', 'sled', 'boat'], firepit: ['firepit'], flame: ['firepit', 'stove', 'crystal'], volcano: ['rock', 'crystal'],
 };
 // 높이(m): 3D 파일을 이 키에 맞춰 크기 조절
 export const KIND_HEIGHT = {
-  tree: 4.6, bush: 1.5, mushroom: 1.7, flower: 1.6, lamp: 3.3, bench: 1.15, fence: 1.1, crystal: 2.3, rock: 1.3, chest: 1.1, sign: 2.2, nest: 0.8,
+  tree: 4.6, bush: 1.5, mushroom: 1.7, flower: 1.6, lamp: 3.3, bench: 1.15, fence: 1.1, crystal: 2.3, cart: 1.5, rock: 1.3, chest: 1.1, sign: 2.2, nest: 0.8,
   robot: 1.8, windmill: 4.5, balloon: 4.2, umbrella: 2.6, snowman: 2.0, sled: 1.2, firepit: 1.0, stove: 1.8, boat: 1.0, rainbow: 2.6, kite: 3.2,
   donut: 2.6, macaron: 1.4, jelly: 1.3, coral: 1.6, starfish: 0.6, battery: 2.0, vending: 2.4,
 };

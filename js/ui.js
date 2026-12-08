@@ -13,6 +13,7 @@ import { applyLang, otherName } from './i18n.js';
 import { openLayoutEditor } from './editor.js';
 import { villageMapImage, toU, toV } from './layout.js';
 import { camMode, setCamMode, CAM_PRESETS } from './world.js';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js';
 import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC } from './fun.js';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
@@ -64,7 +65,7 @@ function eggPic(k, emoji, cls = 'big-emoji') {
 function trainerWithSwaps(i) { const base = trainers()[i], sw = me().met?.swaps?.[i]; return sw ? Object.assign(Object.create(Object.getPrototypeOf(base)), base, { petIds: [...sw] }) : base; }
 // 부화 화면에서 '돌아가기' 버튼 글자: 온 곳에 맞게
 const backLabel = () => { const r = app.returnTo || {}; return r.village ? '🔙 ' + t(S.hatch.goVillage, { v: t(S.vname, { v: VILLAGE_BY_ID[r.village]?.en || '' }) }) : r.house ? '🔙 ' + S.hatch.goHouse : '🏡 ' + S.hatch.goPlaza; };
-const ICON_EMOJI = { stardust: '⭐', dex: '📖', bag: '🎒', settings: '⚙️', house: '🏠', accessory: '🎀', pet: '🐾', food: '🍪', map: '🗺️', playground: '🎠', camera: '📸', shop: '🎁', board: '📋', trade: '🔄', nest: '🥚', lock: '🔒', fun: '🎪' };
+const ICON_EMOJI = { stardust: '⭐', dex: '📖', bag: '🎒', settings: '⚙️', house: '🏠', accessory: '🎀', pet: '🐾', food: '🍪', map: '🗺️', playground: '🎠', camera: '📸', shop: '🎁', board: '📋', trade: '🔄', nest: '🥚', lock: '🔒', fun: '🎪', ride: '🛼' };
 function ico(name, cls = 'ico') { const src = A.icon(name); return src ? h('img', { class: cls, src: encodeURI(src), alt: name }) : h('span', { class: cls + ' emoji' }, ICON_EMOJI[name] || '•'); }
 export const ELEMENT_EMOJI = { fire: '🔥', water: '💧', grass: '🌿', electric: '⚡', ice: '❄️', earth: '🪨', sky: '☁️', light: '✨', night: '🌙', snack: '🍰' };
 const pname = id => PROFILES.find(x => x.id === id)?.en || id;
@@ -182,7 +183,8 @@ export const ui = {
         dock('board', S.dock.missions, 'c-orange', () => this.openMissions()),
         dock('map', S.dock.map, 'c-blue', () => this.openMap()),
         dock('camera', S.dock.album, 'c-red', () => this.openAlbum()),
-        dock('fun', LANG === 'ko' ? '놀이' : 'Fun', 'c-pink', () => this.openFun(), funBadge())),
+        dock('fun', LANG === 'ko' ? '놀이' : 'Fun', 'c-pink', () => this.openFun(), funBadge()),
+        dock('ride', LANG === 'ko' ? '탈것' : 'Rides', 'c-blue', () => this.openRides(), RIDES.filter(r => { const q = rideQuest(r.vid); return q.done && !q.owned; }).length)),
       h('div', { class: 'side-dock', id: 'right-dock' },
         dock('dex', S.dock.dex, 'c-coral', () => this.openDex()),
         dock('pet', S.dock.team, 'c-green', () => this.openTeam()),
@@ -516,6 +518,19 @@ export const ui = {
       body), { wide: true, color: 'purple' });
   },
   refreshYard() { const sc = engine.current; if (sc?.buildYard) sc.buildYard(state.profile === 'guest' ? null : state.profile); },
+  openRides() {
+    const p = me(), ko = LANG === 'ko'; p.rides ||= [];
+    const pic = r => { const u = rideIcon(r.id); return u ? h('img', { class: 'ride-pic', src: u, alt: '' }) : h('div', { class: 'ride-pic emo' }, r.id === 'mine_cart' ? '⛏️' : '🛼'); };
+    const check = (ok, txt) => h('div', { class: 'rq' + (ok ? ' ok' : '') }, (ok ? '✅ ' : '⬜ ') + txt);
+    const cards = RIDES.map(r => { const q = rideQuest(r.vid), v = VILLAGE_BY_ID[r.vid], vn = t(S.vname, { v: v.en }), riding = p.riding === r.id;
+      return h('div', { class: 'cell ride-card' + (q.owned ? ' owned' : '') + (riding ? ' active' : '') }, pic(r), h('div', { class: 'cname' }, rideName(r)), h('small', {}, vn),
+        q.owned ? h('button', { class: 'btn tiny ' + (riding ? 'gray' : 'green'), onclick: () => { p.riding = riding ? null : r.id; save(); const sc = engine.current; sc?.kids?.filter(k => k.profileId === state.profile).forEach(k => applyRide(k)); this.close(); this.toast(riding ? (ko ? '내렸어요!' : 'Got off!') : '🛼 ' + rideName(r) + (ko ? ' 타고 출발!' : ' — let\'s go!')); } }, riding ? (ko ? '내리기' : 'Get off') : (ko ? '타기' : 'Ride'))
+          : h('div', { class: 'rq-box' }, check(q.stamp, ko ? `${vn} 도장 찍기` : `Stamp in ${vn}`), check(q.pets >= NEED.pets, (ko ? `${vn} 펫 모으기 ` : `${vn} pets `) + `${q.pets}/${NEED.pets}`), check(q.eggs >= NEED.eggs, (ko ? '숨은 알 찾기 ' : 'Hidden eggs ') + `${q.eggs}/${NEED.eggs}`),
+            q.done ? h('button', { class: 'btn tiny gold', onclick: () => { const got = claimRide(r.vid); if (got) { sfx.coin?.(); this.toast('🎉 ' + rideName(got) + (ko ? '을(를) 얻었어요!' : ' is yours!'), 3000); this.openRides(); this.refreshHud(); } } }, '🎁 ' + (ko ? '받기' : 'Claim')) : null)); });
+    this.open('🛼 ' + (ko ? '탈것' : 'Rides') + ` (${p.rides.length}/${RIDES.length})`, h('div', {},
+      h('p', { class: 'small center' }, ko ? '마을마다 미션 3개를 모두 하면 그 마을 탈것을 받아요. 타면 더 빨리 달릴 수 있어요!' : 'Finish 3 missions in a village to get its ride. Rides are faster!'),
+      h('div', { class: 'grid ride-grid' }, ...cards)), { wide: true, color: 'blue' });
+  },
   openWearItem(item) { this.openPicker(S.shop.choosePet, ownedIds(), pid => this.setWear(pid, item.slot, item.id)); },
   openWear(pid) {
     const p = me(), wear = p.acc.wear[pid] || {};

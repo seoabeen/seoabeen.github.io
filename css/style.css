@@ -421,3 +421,14 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 
 .vdot.dadbox, .vdot.dadpin { font-size: 26px; background: #fff3c4; border-radius: 50%; padding: 5px; border: 4px solid #ffb300; animation: vpulse 1.4s infinite; }
 .dad-map { width: 100%; max-width: 560px; cursor: crosshair; margin: 8px auto; }
+
+.ride-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.ride-card { align-items: center; } .ride-card.owned { border-color: #7fd49a; } .ride-card.active { background: #e9fbef; box-shadow: 0 0 0 3px #3fbf7f inset; }
+.ride-pic { width: 110px; height: 110px; object-fit: contain; } .ride-pic.emo { font-size: 70px; display: flex; align-items: center; justify-content: center; }
+.ride-card:not(.owned) .ride-pic { filter: grayscale(.7) opacity(.75); }
+.rq-box { text-align: left; font-size: 13px; margin-top: 4px; } .rq { color: #8a8a8a; } .rq.ok { color: #2e8a4a; font-weight: 700; }
+
+.ft-cols { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+.ft-col { background: #f3fbe9; border: 3px solid #9fd47f; border-radius: 18px; padding: 12px 18px; min-width: 220px; }
+.ft-name { font-size: 22px; font-weight: 900; color: #3f7f2a; margin-bottom: 6px; }
+.ft-row { display: flex; justify-content: space-between; gap: 18px; padding: 3px 0; font-size: 16px; }

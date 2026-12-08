@@ -250,12 +250,17 @@ export class Interior {
   // 비밀기지: 둘이 같이 쓰는 아지트 (나중에 꾸미기·비밀 상자 등을 더 넣을 자리)
   async furnishHideout() {
     const lamp = new THREE.PointLight('#ffcf7a', 1.4, 12); lamp.position.set(-1, 2.8, -1); this.scene.add(lamp);
-    for (const [x, z] of [[-3.6, -2.6], [3.2, -2.8]]) { // 따뜻한 등불
+    for (const [x, z] of [[-3.6, -2.6], [3.2, -2.8]]) { // 따뜻한 등불 (아빠가 만든 3D 가로등이 있으면 그걸로)
+      const lm = await A.fileOr('common/lantern', 0, 2.1, () => null);
+      if (lm) { lm.position.set(x, 0, z); this.scene.add(lm); this.colliders.push({ x, z, r: 0.35 }); const pl = new THREE.PointLight('#ffcf7a', 0.8, 6); pl.position.set(x, 1.9, z + 0.3); this.scene.add(pl); continue; }
       const g = new THREE.Group(), glow = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshStandardMaterial({ color: '#ffe08a', emissive: '#ffb347', emissiveIntensity: 1.2 }));
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1.1, 8), new THREE.MeshStandardMaterial({ color: '#7a4a2a' })); pole.position.y = 0.55; glow.position.y = 1.2; g.add(pole, glow); g.position.set(x, 0, z); this.scene.add(g); this.colliders.push({ x, z, r: 0.3 });
     }
     // 쿠션 두 개 (서아·서빈 자리)
     for (const [x, c] of [[-1.2, '#ff9ab5'], [0.4, '#8fc3ff']]) { const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.28, 20), new THREE.MeshStandardMaterial({ color: c, roughness: 1 })); cu.position.set(x + 0.6, 0.14, -2.6); cu.castShadow = true; this.scene.add(cu); }
+    // 가운데 파티 케이크 (둘이 함께 쓰는 아지트 기념)
+    const cake = await A.fileOr('common/cake', 0, 0.9, () => null);
+    if (cake) { cake.position.set(0.3, 0, -1.2); this.scene.add(cake); this.colliders.push({ x: 0.3, z: -1.2, r: 0.55 }); }
     const sign = A.textSprite('🌳 ' + (LANG === 'ko' ? '서아·서빈 비밀기지' : 'Our Secret Hideout'), { size: 0.55 }); sign.position.set(0, 3.2, -ROOM_D / 2 + 0.3); this.scene.add(sign);
   }
   async addFurniture(rec, persist = true) {

@@ -433,8 +433,23 @@ window.ASSET_MANIFEST = {
   "common/board": [
    "assets/common/board/board.glb"
   ],
+  "common/cake": [
+   "assets/common/cake/cake.glb"
+  ],
+  "common/family_tree": [
+   "assets/common/family_tree/family_tree.glb"
+  ],
+  "common/fossil": [
+   "assets/common/fossil/fossil.glb"
+  ],
   "common/golden_nest": [
    "assets/common/golden_nest/nest.glb"
+  ],
+  "common/lantern": [
+   "assets/common/lantern/lantern.glb"
+  ],
+  "common/mailbox": [
+   "assets/common/mailbox/mailbox.glb"
   ],
   "common/playground": [
    "assets/common/playground/playground.glb"
@@ -442,9 +457,29 @@ window.ASSET_MANIFEST = {
   "common/plaza_fountain": [
    "assets/common/plaza_fountain/fountain.glb"
   ],
+  "common/rides": [
+   "assets/common/rides/acorn_buggy.glb",
+   "assets/common/rides/cloud_board.glb",
+   "assets/common/rides/cloud_pony.glb",
+   "assets/common/rides/crown_turtle.glb",
+   "assets/common/rides/dragon.glb",
+   "assets/common/rides/moon_deer.glb",
+   "assets/common/rides/strawberry_cart.glb",
+   "assets/common/rides/unicorn.glb",
+   "assets/common/rides/windup_duck.glb"
+  ],
   "common/rugs": [
    "assets/common/rugs/rug1.glb",
    "assets/common/rugs/rug2.glb"
+  ],
+  "common/snowball": [
+   "assets/common/snowball/snowball.glb"
+  ],
+  "common/treehouse": [
+   "assets/common/treehouse/treehouse.glb"
+  ],
+  "common/watermelon": [
+   "assets/common/watermelon/watermelon.glb"
   ],
   "eggs/celestial": [
    "assets/eggs/celestial/celestial.glb"
@@ -831,7 +866,9 @@ window.ASSET_MANIFEST = {
   "villages/earth/props": [
    "assets/villages/earth/props/p01.glb",
    "assets/villages/earth/props/p02.glb",
-   "assets/villages/earth/props/p03.glb"
+   "assets/villages/earth/props/p03.glb",
+   "assets/villages/earth/props/p04.glb",
+   "assets/villages/earth/props/p05.glb"
   ],
   "villages/electric/fountain": [
    "assets/villages/electric/fountain/fountain.glb"

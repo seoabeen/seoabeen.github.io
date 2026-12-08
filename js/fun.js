@@ -410,6 +410,22 @@ export const funUI = {
       } }, '🎁 ' + L('숨기기', 'Hide it')), cur ? h('button', { class: 'btn gray', onclick: () => { ff().dadBox = null; save('family'); this.parentPanel?.('give'); } }, L('치우기', 'Remove')) : null));
   },
 
+  // ---------- 우리 가족 나무 ----------
+  openFamilyTree() {
+    const kids = ['seoah', 'seobin'], fam = ff();
+    const col = pid => { const p = P(pid), f = p.fun || {}, owned = ownedIds(pid);
+      const best = Object.values(p.dex || {}).filter(r => r?.bestie).length;
+      const row = (e, a, b) => h('div', { class: 'ft-row' }, h('span', {}, e + ' ' + a), h('b', {}, b));
+      return h('div', { class: 'ft-col' }, h('div', { class: 'ft-name' }, pname(pid)),
+        row('🐾', L('모은 펫', 'Pets'), owned.length), row('💗', L('단짝 펫', 'Besties'), best), row('📒', L('여권 도장', 'Stamps'), Object.keys(f.stamps || {}).length + '/10'),
+        row('🐟', L('잡은 물고기', 'Fish'), Object.values(f.fish || {}).reduce((a, b) => a + b, 0)), row('🦴', L('캔 화석', 'Fossils'), Object.values(f.fossil || {}).reduce((a, b) => a + b, 0)),
+        row('🛼', L('탈것', 'Rides'), (p.rides || []).length), row('✨', L('별가루', 'Stardust'), p.dust || 0)); };
+    this.open('🌳 ' + L('우리 가족 나무', 'Our Family Tree'), h('div', { class: 'center' },
+      h('p', {}, L('서아와 서빈이가 함께 키워 가는 나무예요. 모을수록 나무가 자라요!', 'A tree that grows with everything Seoah and Seobin collect!')),
+      h('div', { class: 'ft-cols' }, ...kids.map(col)),
+      h('p', { class: 'small' }, '🌟 ' + t(L('가족 별 {n}/5 · 함께 보낸 편지 {m}통', 'Family stars {n}/5 · letters {m}'), { n: F().coopN || 0, m: (fam.mail || []).length }))), { wide: true, color: 'green' });
+  },
+
   // ---------- 사진 액자 (집) ----------
   openFrames(owner = state.profile) {
     const p = P(owner); p.house.frames ||= [];
@@ -577,6 +593,8 @@ export async function addFunToVillage(v, { board }) {
   }
   // 5) 땅마을 화석 캐기: 반짝이는 흙더미 3곳 (하루에 한 번씩)
   if (vid === 'earth') {
+    { const fo = await A.fileOr('common/fossil', 0, 1.6, () => null); // 땅마을 큰 화석 (구경거리)
+      if (fo) { const sp = v.randomFreeSpot(seeded('fossil-earth'), 10); fo.position.copy(sp); fo.rotation.y = 0.8; v.scene.add(fo); v.addCollider(sp.x, sp.z, 1); v.label?.('🦴 ' + L('공룡 화석', 'Dino fossil'), sp, (fo.userData.height || 1.6) + 0.5, 0.5); } }
     const f = pf(), d = today(); if (f.dug.day !== d) f.dug = { day: d, list: [] };
     const rnd = seeded('dig' + d);
     for (let i = 0; i < 3; i++) {
@@ -591,7 +609,67 @@ export async function addFunToVillage(v, { board }) {
       upd.push((dt, time) => { spark.position.y = 0.95 + Math.sin(time * 3 + i) * 0.12; spark.material.opacity = 0.6 + Math.sin(time * 5 + i) * 0.4; });
     }
   }
+  if (vid === 'ice' || vid === 'grass') upd.push(await addRollGame(v, vid === 'ice' ? 'snowball' : 'watermelon'));
   return (dt, time) => upd.forEach(u => u(dt, time));
+}
+
+// ---------- 굴리기 놀이: 얼음마을 눈덩이 · 풀마을 수박 (밀어서 골인 지점까지) ----------
+const ROLL_PER_DAY = 3;
+async function addRollGame(v, kind) {
+  const snow = kind === 'snowball', key = 'roll_' + kind;
+  const rnd = seeded(key + v.vid);
+  // 출발점과 골인 지점: 12~20m 떨어진 빈자리
+  let start = null, goal = null;
+  for (let k = 0; k < 60 && !goal; k++) { const a = v.randomFreeSpot(rnd, 8), b = v.randomFreeSpot(rnd, 8); const d = a.distanceTo(b); if (d > 12 && d < 20) { start = a; goal = b; } }
+  if (!goal) { start = v.randomFreeSpot(rnd, 8); goal = start.clone().add(new THREE.Vector3(10, 0, 0)); }
+  const R0 = snow ? 0.55 : 0.6;
+  const ball = await A.fileOr('common/' + kind, 0, R0 * 2, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(R0, 20, 14), new THREE.MeshStandardMaterial({ color: snow ? '#ffffff' : '#3f9b4a' })); m.position.y = R0; const g = new THREE.Group(); g.add(m); return g; });
+  const holder = new THREE.Group(), spin = new THREE.Group(); spin.add(ball); ball.position.y -= R0; spin.position.y = R0; holder.add(spin); v.scene.add(holder);
+  // 골인 지점: 빛나는 원 + 깃발
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 40), new THREE.MeshBasicMaterial({ color: snow ? '#7fd4ff' : '#ffd23f', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.copy(goal).setY(0.05); v.scene.add(ring);
+  const flag = billboard(snow ? 'stamp_ice' : 'stamp_grass', 0.9); flag.position.copy(goal).setY(2.2); v.scene.add(flag);
+  v.label?.((snow ? '⛄ ' : '🍉 ') + L('여기로 굴려요!', 'Roll it here!'), goal, 2.9, 0.5);
+  const st = { pos: start.clone(), vel: new THREE.Vector3(), size: 1, done: false, cool: 0 };
+  holder.position.copy(st.pos);
+  v.label?.((snow ? '⛄ ' : '🍉 ') + L('밀어서 굴리기', 'Push to roll'), start, R0 * 2 + 1, 0.45);
+  const reset = () => { st.pos.copy(start); st.vel.set(0, 0, 0); st.size = 1; st.done = false; holder.position.copy(st.pos); holder.scale.setScalar(1); };
+  const win = kid => {
+    const f = pf(), d = today(); if (f.rollDay !== d) { f.rollDay = d; f.rollN = 0; }
+    v.effects.burst(snow ? '❄️' : '🍉', goal.clone().setY(1.2), 24, 0.8); sfx.coin();
+    if (f.rollN >= ROLL_PER_DAY) { app.ui.toast((snow ? '⛄ ' : '🍉 ') + L('골인! 오늘 선물은 다 받았어요. 내일 또 해요!', 'Goal! No more prizes today.'), 3000); return; }
+    f.rollN++;
+    let what;
+    if (snow) { addSnack('icecream', 2); me().dust += 20; what = '🍦 ×2 · ✨ 20'; }
+    else { const a = randomSnack(), b = randomSnack(); addSnack(a, 2); addSnack(b, 1); what = `${SNACKS[a].emoji}×2 ${SNACKS[b].emoji}×1`; }
+    save(); app.ui.refreshHud();
+    app.ui.toast(`🎉 ${L('골인!', 'Goal!')} ${what}  (${L('오늘', 'today')} ${f.rollN}/${ROLL_PER_DAY})`, 3500);
+  };
+  return (dt, time) => {
+    ring.material.opacity = 0.55 + Math.sin(time * 4) * 0.3; flag.position.y = 2.2 + Math.sin(time * 2) * 0.15;
+    if (st.done) { st.cool -= dt; if (st.cool <= 0) reset(); return; }
+    const r = R0 * st.size;
+    for (const kid of v.kids) { // 아이가 부딪히면 그 방향으로 밀림
+      const dx = st.pos.x - kid.pos.x, dz = st.pos.z - kid.pos.z, dist = Math.hypot(dx, dz);
+      if (dist < r + kid.radius + 0.15 && (kid.stepMoved || 0) > 0.001) {
+        const push = Math.min(9, (kid.stepMoved / Math.max(dt, 0.001)) * 1.25);
+        st.vel.set(dx / (dist || 1), 0, dz / (dist || 1)).multiplyScalar(push);
+        kid.pos.x = st.pos.x - (dx / (dist || 1)) * (r + kid.radius + 0.15); kid.pos.z = st.pos.z - (dz / (dist || 1)) * (r + kid.radius + 0.15);
+      }
+    }
+    const sp = st.vel.length();
+    if (sp > 0.02) {
+      const nx = st.pos.x + st.vel.x * dt, nz = st.pos.z + st.vel.z * dt;
+      if (v.inside(nx, nz, r) && !v.isBlocked(nx, nz, r * 0.8) && v.colliders.every(c => Math.hypot(nx - c.x, nz - c.z) > c.r + r * 0.7)) { st.pos.x = nx; st.pos.z = nz; }
+      else { st.vel.multiplyScalar(-0.4); } // 벽에 부딪히면 튕김
+      const axis = new THREE.Vector3(st.vel.z, 0, -st.vel.x).normalize();
+      spin.rotateOnWorldAxis(axis, (sp * dt) / r);
+      st.vel.multiplyScalar(Math.max(0, 1 - dt * 1.6)); // 천천히 멈춤
+      if (snow) { st.size = Math.min(1.8, st.size + sp * dt * 0.03); holder.scale.setScalar(st.size); } // 눈덩이는 굴릴수록 커짐
+      holder.position.copy(st.pos);
+    }
+    if (Math.hypot(st.pos.x - goal.x, st.pos.z - goal.z) < 1.4) { st.done = true; st.cool = 2.5; win(); }
+  };
 }
 
 /** 광장: 우체통 2개 + 우리 깃발 */
@@ -640,6 +718,16 @@ export async function addFunToPlaza(pl) {
   th.position.copy(TH); th.rotation.y = 0.55; pl.scene.add(th); pl.addCollider(TH.x, TH.z, 1.6);
   pl.label?.('🌳 ' + L('비밀기지', 'Secret Hideout'), TH, (th.userData.height || 6.5) + 0.6, 0.6);
   pl.addInteract({ pos: TH.clone().add(new THREE.Vector3(Math.sin(0.55) * 3, 0, Math.cos(0.55) * 3)), r: 2.6, label: '🌳 ' + L('비밀기지 들어가기', 'Enter the hideout'), use: () => app.go.hideout() });
+  for (const s of [-1, 1]) { // 나무집 앞 가로등 두 개
+    const lp = await A.fileOr('common/lantern', 0, 3, () => null); if (!lp) break;
+    const p = TH.clone().add(new THREE.Vector3(Math.sin(0.55) * 3.4 + Math.cos(0.55) * s * 1.9, 0, Math.cos(0.55) * 3.4 - Math.sin(0.55) * s * 1.9));
+    lp.position.copy(p); lp.rotation.y = 0.55; pl.scene.add(lp); pl.addCollider(p.x, p.z, 0.35);
+  }
+  // 우리 가족 나무: 둘이 모은 것들을 한눈에
+  { const FT = new THREE.Vector3(0, 0, -15);
+    const tr = await A.fileOr('common/family_tree', 0, 6, () => null);
+    if (tr) { tr.position.copy(FT); pl.scene.add(tr); pl.addCollider(FT.x, FT.z, 1.4); pl.label?.('🌳 ' + L('우리 가족 나무', 'Family Tree'), FT, (tr.userData.height || 6) + 0.5, 0.6);
+      pl.addInteract({ pos: FT.clone().add(new THREE.Vector3(0, 0, 2.6)), r: 2.6, label: '🌳 ' + L('우리 가족 나무 보기', 'Look at the Family Tree'), use: () => app.ui.openFamilyTree() }); } }
   // 우리 깃발 (분수 옆)
   const fpos = new THREE.Vector3(-5, 0, 2.5);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6, 16, 1), new THREE.MeshStandardMaterial({ transparent: true, side: THREE.DoubleSide, alphaTest: 0.05, roughness: 0.8 }));

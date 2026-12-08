@@ -1,5 +1,6 @@
 // 걸어 다니는 3D 장소(광장·마을)의 공통 기능: 충돌, 아이 이동·점프, 카메라(회전·줌), 가림 처리
 import * as THREE from 'three';
+import { applyRide, RIDE_SPEED } from './rides.js';
 import { engine, disposeScene } from './engine.js';
 import { WORLD, VILLAGE_BY_ID } from './config.js';
 import * as A from './assets.js';
@@ -98,7 +99,7 @@ export class World {
       const side = new THREE.Vector3((i - (ids.length - 1) / 2) * 2, 0, 0).applyAxisAngle(UP, yaw);
       kid.pos.copy(start).add(side); kid.yaw = yaw; kid.root.rotation.y = yaw;
       kid.jumpY = 0; kid.vy = 0;
-      this.scene.add(kid.root); this.kids.push(kid);
+      this.scene.add(kid.root); this.kids.push(kid); applyRide(kid);
       const pid = P(ids[i]).partner;
       if (pid) {
         const pet = await new Pet(pid, { owner: ids[i] }).load();
@@ -121,6 +122,7 @@ export class World {
       const wx = (ax.x * cs + ax.z * sn) * stop, wz = (-ax.x * sn + ax.z * cs) * stop;
       let speed = (ax.run ? WORLD.runSpeed : WORLD.walkSpeed) * ax.mag;
       if ((kid.partner?.tier || 0) >= 2) speed *= 1.12; // 하트 4개: 단짝과 함께면 조금 더 빨라짐
+      if (kid.rideObj) speed *= RIDE_SPEED; // 탈것을 타면 빨라짐
       kid.lastMove = new THREE.Vector3(wx, 0, wz);
       if (state.together && this.kids.length === 2) {
         const other = this.kids[1 - kid.index];

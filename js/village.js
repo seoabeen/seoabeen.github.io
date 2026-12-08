@@ -311,7 +311,7 @@ export class Village extends World {
   }
   foundEgg(sp, kid) {
     if (sp.found) return; sp.found = true; // 한 번만 (눌림이 두 번 들어와도 알은 1개)
-    for (const k of this.kids) { const vs = P(k.profileId).villages[this.vid]; if (!vs.found.includes(sp.idx)) vs.found.push(sp.idx); }
+    for (const k of this.kids) { const vs = P(k.profileId).villages[this.vid]; if (!vs.found.includes(sp.idx)) vs.found.push(sp.idx); vs.eggTotal = (vs.eggTotal || 0) + 1; } // eggTotal: 탈것 미션용 누적
     giveEgg({ el: this.vid }, kid.profileId);
     sp.found = true; if (sp.obj) this.scene.remove(sp.obj); if (sp.it) this.removeInteract(sp.it);
     save(...this.kids.map(k => k.profileId));
