@@ -8,7 +8,7 @@ import { input } from './input.js';
 import { sfx, unlockAudio, setMusicVolume } from './audio.js';
 import { app } from './app.js';
 import { shopList, itemById } from './accessories.js';
-import { furnitureCatalog } from './interior.js';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js';
 import { applyLang, otherName } from './i18n.js';
 import { openLayoutEditor } from './editor.js';
 import { villageMapImage, toU, toV } from './layout.js';
@@ -481,7 +481,7 @@ export const ui = {
       body = h('div', {}, h('div', { class: 'grid' }, ...Object.entries(SNACKS).map(([k, s]) => h('button', { class: 'cell', onclick: () => this.openSnackInfo(k) }, snackPic(k), h('div', { class: 'cname' }, s.en), h('div', { class: 'cname' }, '×' + (p.snacks[k] || 0))))),
         h('p', { class: 'small' }, LANG === 'ko' ? '👆 간식을 누르면 설명이 나와요' : '👆 Tap a snack to learn about it'));
     } else if (tab === 'furniture') {
-      body = h('div', {}, h('div', { class: 'grid' }, ...furnitureCatalog().filter(f => p.house.furniture[f.id]).map(f => h('div', { class: 'cell' }, furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname' }, '×' + p.house.furniture[f.id])))),
+      body = h('div', {}, h('div', { class: 'grid' }, ...furnitureCatalog().filter(f => !f.yard && p.house.furniture[f.id]).map(f => h('div', { class: 'cell' }, furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname' }, '×' + p.house.furniture[f.id])))),
         h('p', { class: 'small' }, S.ui.houseHint));
     } else {
       body = h('div', { class: 'grid' }, ...p.acc.owned.map(id => itemById(id)).filter(Boolean).map(it => h('div', { class: 'cell' }, accPic(it, SHAPE_EMOJI[it.shape] || '🎁'), h('div', { class: 'cname' }, it.en), h('button', { class: 'btn tiny', onclick: () => this.openWearItem(it) }, S.shop.wear))));
@@ -502,13 +502,20 @@ export const ui = {
             : h('button', { class: 'btn tiny gold', onclick: () => buy(it.price, () => { p.acc.owned.push(it.id); this.toast(t(S.shop.bought, { item: it.en })); this.openShop('acc'); }) }, '⭐ ' + it.price));
       }));
     } else {
-      body = h('div', { class: 'grid' }, ...furnitureCatalog().map(f => h('div', { class: 'cell shop' }, furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname small' }, t(S.ui.have, { n: p.house.furniture[f.id] || 0 })),
-        h('button', { class: 'btn tiny gold', onclick: () => buy(f.price, () => { p.house.furniture[f.id] = (p.house.furniture[f.id] || 0) + 1; this.toast(t(S.shop.bought, { item: f.en })); this.openShop('furn'); }) }, '⭐ ' + f.price))));
+      const ko = LANG === 'ko', yard = (p.house.yard ||= []);
+      body = h('div', {}, h('div', { class: 'grid' }, ...furnitureCatalog().filter(f => !f.yard).map(f => h('div', { class: 'cell shop' }, furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname small' }, t(S.ui.have, { n: p.house.furniture[f.id] || 0 })),
+        h('button', { class: 'btn tiny gold', onclick: () => buy(f.price, () => { p.house.furniture[f.id] = (p.house.furniture[f.id] || 0) + 1; this.toast(t(S.shop.bought, { item: f.en })); this.openShop('furn'); }) }, '⭐ ' + f.price)))),
+        h('h3', {}, '🌷 ' + (ko ? '마당 꾸미기' : 'Yard')), h('p', { class: 'small' }, ko ? `사면 광장에 있는 내 집 마당에 바로 놓여요. (최대 ${YARD_SLOTS.length}개 · 다시 누르면 치우기/놓기)` : `Placed in your yard at the plaza right away (up to ${YARD_SLOTS.length}).`),
+        h('div', { class: 'grid' }, ...furnitureCatalog().filter(f => f.yard).map(f => { const owned = (p.house.yardOwned ||= []).includes(f.id), placed = yard.includes(f.id);
+          return h('div', { class: 'cell shop' + (placed ? ' active' : '') }, furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname small' }, placed ? (ko ? '🌷 마당에 있어요' : '🌷 In your yard') : owned ? (ko ? '치워 둠' : 'Stored') : ''),
+            owned ? h('button', { class: 'btn tiny ' + (placed ? 'gray' : 'green'), onclick: () => { if (placed) yard.splice(yard.indexOf(f.id), 1); else if (yard.length >= YARD_SLOTS.length) return this.toast(ko ? '마당이 꽉 찼어요!' : 'Your yard is full!'); else yard.push(f.id); save(); this.refreshYard?.(); this.openShop('furn'); } }, placed ? (ko ? '치우기' : 'Remove') : (ko ? '마당에 놓기' : 'Place'))
+              : h('button', { class: 'btn tiny gold', onclick: () => { if (yard.length >= YARD_SLOTS.length) return this.toast(ko ? '마당이 꽉 찼어요! 하나 치우고 사요.' : 'Yard is full!'); buy(f.price, () => { p.house.yardOwned.push(f.id); yard.push(f.id); this.toast('🌷 ' + (ko ? '마당에 놓았어요!' : 'Placed in your yard!')); this.refreshYard?.(); this.openShop('furn'); }); } }, '⭐ ' + f.price)); })));
     }
     this.open('🎁 ' + S.shop.title + ` (⭐ ${p.dust})`, h('div', {},
       h('div', { class: 'tabs' }, h('button', { class: 'tab' + (tab === 'acc' ? ' on' : ''), onclick: () => this.openShop('acc') }, S.ui.shopAcc), h('button', { class: 'tab' + (tab === 'furn' ? ' on' : ''), onclick: () => this.openShop('furn') }, S.ui.shopFurn)),
       body), { wide: true, color: 'purple' });
   },
+  refreshYard() { const sc = engine.current; if (sc?.buildYard) sc.buildYard(state.profile === 'guest' ? null : state.profile); },
   openWearItem(item) { this.openPicker(S.shop.choosePet, ownedIds(), pid => this.setWear(pid, item.slot, item.id)); },
   openWear(pid) {
     const p = me(), wear = p.acc.wear[pid] || {};
@@ -556,7 +563,7 @@ export const ui = {
           h('button', { class: 'rot-btn wide put', onclick: () => sc.putAwaySelected() }, '🎒 ' + S.house.putAway),
           h('button', { class: 'rot-btn wide ok', onclick: () => sc.selectFurniture(null) }, '✔ ' + S.common.ok))) : null,
       h('div', { class: 'deco-head' }, h('span', {}, '🛋️ ' + S.house.place + ' · ' + S.house.remove), h('button', { class: 'btn small gold', onclick: () => this.openShop('furn') }, '🎁 ' + S.menu.shop)),
-      h('div', { class: 'deco-row' }, ...furnitureCatalog().map(f => h('button', { class: 'deco-item' + (sc.decorating.item?.id === f.id ? ' selected' : '') + (have[f.id] ? '' : ' empty'), onclick: () => { sc.decorating.item = f; this.renderDecoTray(); } },
+      h('div', { class: 'deco-row' }, ...furnitureCatalog().filter(f => !f.yard || have[f.id]).map(f => h('button', { class: 'deco-item' + (sc.decorating.item?.id === f.id ? ' selected' : '') + (have[f.id] ? '' : ' empty'), onclick: () => { sc.decorating.item = f; this.renderDecoTray(); } },
         furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname' }, '×' + (have[f.id] || 0))))));
     this.root.append(tray);
   },
@@ -663,7 +670,7 @@ export const ui = {
       snackPic(k), h('div', { class: 'cname' }, s.en + ' ×' + (p.snacks[k] || 0))))),
       fishHave.length ? h('h3', {}, '🐟 ' + (LANG === 'ko' ? '잡은 물고기 (친밀도 쑥!)' : 'Fish you caught (big friendship!)')) : null,
       fishHave.length ? h('div', { class: 'grid' }, ...fishHave.map(x => h('button', { class: 'cell', onclick: () => { this.close(); this.pg.feedFish(pet, x); } },
-        h('img', { class: 'coll-pic', src: encodeURI(funImg(x.id) || ''), alt: '' }), h('div', { class: 'cname' }, (LANG === 'ko' ? x.ko : x.en) + ' ×' + pf().fish[x.id]), h('small', {}, '💗 +' + fishLove(x))))) : null));
+        h('img', { class: 'coll-pic', src: encodeURI(funImg(x.id) || ''), alt: '' }), h('div', { class: 'cname' }, (LANG === 'ko' ? x.ko : x.en) + ' ×' + pf().fish[x.id]), h('small', {}, '💗 ' + (LANG === 'ko' ? '친밀도 +' + fishLove(x) + '점' : '+' + fishLove(x)))))) : null));
   },
   closePlayPanel(owner) { if (owner && this.pg && this.pg !== owner) return; this.playPanel?.remove(); this.playPanel = null; this.pg = null; },
   goodnight() {

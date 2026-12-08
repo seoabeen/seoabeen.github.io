@@ -5,6 +5,7 @@ import { VILLAGES, PLAZA, SIZES, HOUSE_COLORS, HOUSE_EFFECTS, WEATHER } from './
 import { S, t } from './strings.js';
 import * as A from './assets.js';
 import { makeDeco } from './layout.js';
+import { furnitureCatalog, YARD_SLOTS, FURN_EN } from './interior.js';
 import { PLAZA_PROPS } from './data/propkinds.js';
 import { TILE_SETS, loadTiles } from './data/tiles.js';
 import { World } from './world.js';
@@ -264,7 +265,27 @@ function makeSignpost() {
   return g;
 }
 
+const YARD_SIZE = { Fountain: 2.4, 'Wishing Well': 2.3, 'Rose Arch': 2.6, 'Street Lamp': 2.8, 'Flower Stand': 1.9, 'Flower Bed': 1.7 };
 export class Plaza extends World {
+  // 내 집 마당: 상점에서 산 마당 소품 (빈자리엔 꽃·덤불)
+  async buildYard(owner) {
+    if (!owner || !this.houseSpots?.[owner]) return;
+    this.yards ||= {}; const old = this.yards[owner]; if (old) this.scene.remove(old);
+    this.colliders = this.colliders.filter(c => c.tag !== 'yard-' + owner);
+    const g = new THREE.Group(); this.yards[owner] = g; this.scene.add(g);
+    const base = this.houseSpots[owner], ids = P(owner).house.yard || [], cat = furnitureCatalog();
+    for (let i = 0; i < YARD_SLOTS.length; i++) {
+      const [dx, dz] = YARD_SLOTS[i], x = base.x + dx, z = base.z + dz, item = cat.find(f => f.id === ids[i]);
+      if (item) {
+        const name = FURN_EN[item.id] || '', m = await A.loadFile(item.file, YARD_SIZE[name] || 2);
+        if (this.yards[owner] !== g) return; // 그 사이에 다시 그렸으면 그만
+        if (m) { m.position.set(x, 0, z); m.rotation.y = (dx < 0 ? 0.5 : -0.5) + (item.yaw || 0); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(m); this.addCollider(x, z, Math.min(1.2, (m.userData.radius || 0.8) * 0.8), 'yard-' + owner); }
+      } else if (i < 4) {
+        const fl = (await A.namedProp(i % 2 ? PLAZA_PROPS.flower : PLAZA_PROPS.bush, i % 2 ? 'flower' : 'bush', 0.8)) || makeDeco('flowers', {}, 1.6);
+        if (this.yards[owner] !== g) return; fl.rotation.y = i * 1.7; fl.position.set(x, 0, z); g.add(fl);
+      }
+    }
+  }
   constructor() {
     super({ sky: '#bce8ff', half: PLAZA.radius, round: true });
     this.zone = '🏡 ' + S.zone.plaza;
@@ -299,11 +320,6 @@ export class Plaza extends World {
     for (const sx of [-1, 1]) {
       const fence = await fenceLine(9, sx < 0 ? '#ffd1e1' : '#cfe8ff'); fence.position.set(sx * 12, 0, -15.6); this.scene.add(fence);
       for (const fx of [-4.2, 4.2]) { const f = await fenceLine(4.4, sx < 0 ? '#ffd1e1' : '#cfe8ff'); f.rotation.y = Math.PI / 2; f.position.set(sx * 12 + fx, 0, -13.4); this.scene.add(f); }
-      let k = 0;
-      for (const [dx, dz] of [[-3.2, -6.8], [3.2, -6.8], [-3.6, -9], [3.6, -9]]) {
-        const fl = (await A.namedProp(k++ % 2 ? PLAZA_PROPS.flower : PLAZA_PROPS.bush, k % 2 ? 'flower' : 'bush', 0.8)) || makeDeco('flowers', {}, 1.6);
-        fl.rotation.y = k * 1.7; fl.position.set(sx * 12 + dx, 0, dz); this.scene.add(fl);
-      }
     }
     // 광장 벤치·가로등·나무 표지판·화분 덤불
     for (let i = 0; i < 10; i++) {
@@ -334,6 +350,7 @@ export class Plaza extends World {
       this.label('🏠 ' + name, pos, house.userData.height + 1);
       this.addInteract({ pos: door, r: 2.6, label: '🏠 ' + name, use: () => app.go.house(owner) });
       this.effectsList.push(houseEffect(this.scene, pos, P(owner).house.effect, house.userData.height));
+      await this.buildYard(owner);
     }
     // 10개 마을 게이트 (가까이 가면 바로 이동)
     await Promise.all(VILLAGES.map(async (v, i) => {

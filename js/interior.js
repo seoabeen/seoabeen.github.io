@@ -36,7 +36,11 @@ const FURN_INFO = [
   ['Vanity Table', '화장대', 35], ['Flower Pot', '화분', 20], ['Bathtub', '욕조', 45], ['TV', '텔레비전', 40, -Math.PI / 2], ['Fountain', '분수', 60],
   ['Flower Stand', '꽃 가판대', 40], ['Flower Bed', '꽃밭', 35], ['Rose Arch', '장미 아치', 45], ['Street Lamp', '가로등', 30], ['Wishing Well', '소원 우물', 55],
 ];
+// 집 안이 아니라 마당에 놓는 것들 (분수·꽃밭·가로등…)
+const YARD_ITEMS = new Set(['Fountain', 'Flower Stand', 'Flower Bed', 'Rose Arch', 'Street Lamp', 'Wishing Well']);
+export const YARD_SLOTS = [[-3.2, 4.2], [3.2, 4.2], [-3.6, 2], [3.6, 2], [-6, -0.8], [6, -0.8]]; // 집 가운데 기준 마당 자리 (앞쪽 가운데는 현관길)
 // 예전 기본 가구(네모 모양) → 같은 종류의 3D 가구로
+export const FURN_EN = Object.fromEntries(FURN_INFO.map((x, i) => ['f' + i, x[0]]));
 export const OLD_FURN = { p0: 'f4', p1: 'f3', p2: 'f21', p3: 'f15', p4: 'f12', p5: 'f16', p6: 'f19' };
 export function furnitureCatalog() {
   const files = A.models('myhouse/furniture'), pics = window.ASSET_MANIFEST?.files?.['images/furniture'] || [];
@@ -44,7 +48,7 @@ export function furnitureCatalog() {
   return files.map((f, i) => {
     const inf = FURN_INFO[i] || [t(S.ui.furnFile, { n: i + 1 }), t(S.ui.furnFile, { n: i + 1 }), FURNITURE_PRICE.file];
     const num = String(i + 1).padStart(2, '0');
-    return { id: 'f' + i, file: f, en: ko ? inf[1] : inf[0], emoji: '🎁', price: inf[2], yaw: inf[3] || 0, img: pics.find(u => u.includes('/f' + num + '.')) || null };
+    return { id: 'f' + i, file: f, en: ko ? inf[1] : inf[0], emoji: '🎁', price: inf[2], yaw: inf[3] || 0, yard: YARD_ITEMS.has(inf[0]), img: pics.find(u => u.includes('/f' + num + '.')) || null };
   });
 }
 async function makeFurniture(item, color) {

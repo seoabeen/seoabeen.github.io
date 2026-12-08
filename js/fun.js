@@ -82,7 +82,7 @@ export const SNACK_DESC = {
   stardrop: ['반짝반짝 별사탕. 빛나는 펫들이 좋아해요.', 'Sparkly star candy.'],
   mooncookie: ['달 모양 쿠키. 밤에 먹으면 더 맛있대요.', 'A moon-shaped cookie.'],
   cupcake: ['폭신한 컵케이크. 누구나 좋아해요.', 'A fluffy cupcake everyone likes.'],
-  rainbow: ['간식 2개를 섞어 만든 특제 간식! 어떤 펫이든 하트가 듬뿍(친밀도 +12).', 'A special treat made from 2 snacks. Big hearts for any pet (+12).'],
+  rainbow: ['간식 2개를 섞어 만든 특제 간식! 어떤 펫이든 친밀도가 12점 올라요. (보통 간식 3점, 좋아하는 간식 6점 · 20점마다 하트가 1칸 차요)', 'A special treat made from 2 snacks. +12 friendship for any pet (normal snack 3, favorite 6 · every 20 points fills one heart).'],
 };
 // 귀한 것일수록 비싸게: 흔함 5 … 무지개·호박 60
 export const itemPrice = x => ({ 30: 5, 25: 8, 20: 12, 12: 20, 8: 35, 5: 60 })[x.w] || 10;
