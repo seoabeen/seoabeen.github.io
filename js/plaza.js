@@ -337,8 +337,7 @@ export class Plaza extends World {
       const sign = (await A.namedProp(PLAZA_PROPS.sign, 'sign')) || makeSignpost(); sign.position.set(x, 0, z); sign.rotation.y = Math.PI; this.scene.add(sign); this.addCollider(x, z, 0.3);
     }
     // 분수
-    const fountain = await A.fileOr('common/plaza_fountain', 0, SIZES.fountain * 1.25, () => { const f = A.placeholderFountain('#6fc8ff'); f.userData.radius = 2.6; f.userData.height = 2.8; return f; });
-    await this.place(fountain, 0, 0, { collide: 1 }); this.fountain = fountain;
+    this.fountain = new THREE.Group(); // 가운데 분수 자리는 이제 거대 파티 케이크 받침대 (서아·서빈 집 사이 한가운데)
 
     // 서아·서빈의 집
     this.houseSpots = { seoah: new THREE.Vector3(-12, 0, -11), seobin: new THREE.Vector3(12, 0, -11) };
@@ -398,7 +397,7 @@ export class Plaza extends World {
   }
 
   tick(dt, t) {
-    if (this.fountain.userData.water) this.fountain.userData.water.position.y = 2.5 + Math.sin(t * 3) * 0.08;
+    if (this.fountain?.userData.water) this.fountain.userData.water.position.y = 2.5 + Math.sin(t * 3) * 0.08;
     this.gates?.forEach(g => { if (g.userData.swirl) g.userData.swirl.rotation.z += dt; });
     this.effectsList.forEach(e => animateEffect(e, t));
   }

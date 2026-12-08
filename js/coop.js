@@ -135,15 +135,15 @@ export async function addCoopToPlaza(pl) {
     upd.push((dt, time) => { g.children.slice(1).forEach(b => b.material.emissiveIntensity = 0.5 + Math.sin(time * 4) * 0.35); });
   }
   // 2) 거대 파티 케이크 받침대
-  const CP = new THREE.Vector3(-5.5, 0, -5.5);
-  const stand = new THREE.Group(); stand.position.copy(CP); pl.scene.add(stand); pl.addCollider(CP.x, CP.z, 1.3);
-  const table = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.1, 0.7, 32), new THREE.MeshStandardMaterial({ color: '#ffd9e6', roughness: 0.6 })); table.position.y = 0.35; stand.add(table);
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.06, 32), new THREE.MeshStandardMaterial({ color: '#ffffff' })); plate.position.y = 0.73; stand.add(plate);
+  const CP = new THREE.Vector3(0, 0, 0); // 광장 한가운데 (서아·서빈 집 사이)
+  const stand = new THREE.Group(); stand.position.copy(CP); pl.scene.add(stand); pl.addCollider(CP.x, CP.z, 1.9);
+  const table = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.6, 0.7, 40), new THREE.MeshStandardMaterial({ color: '#ffd9e6', roughness: 0.6 })); table.position.y = 0.35; stand.add(table);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.06, 40), new THREE.MeshStandardMaterial({ color: '#ffffff' })); plate.position.y = 0.73; stand.add(plate);
   let bigCake = null;
-  const showCake = async () => { if (bigCake) return; bigCake = await A.fileOr('common/cake', 0, 2.2, () => null); if (bigCake) { bigCake.position.y = 0.75; stand.add(bigCake); } };
+  const showCake = async () => { if (bigCake) return; bigCake = await A.fileOr('common/cake', 0, 3.4, () => null); if (bigCake) { bigCake.position.y = 0.75; stand.add(bigCake); } };
   if (cake().apple && cake().ice) showCake();
-  pl.label?.('🎂 ' + L('거대 파티 케이크', 'Giant Party Cake'), CP, 3.4, 0.55);
-  pl.addInteract({ pos: CP.clone().add(new THREE.Vector3(0, 0, 2)), r: 2.4, label: '🎂 ' + L('파티 케이크 만들기', 'Make the party cake'), use: () => openCake(pl, showCake) });
+  pl.label?.('🎂 ' + L('거대 파티 케이크', 'Giant Party Cake'), CP, 4, 0.6);
+  pl.addInteract({ pos: CP.clone().add(new THREE.Vector3(0, 0, 2.6)), r: 2.6, label: '🎂 ' + L('파티 케이크 만들기', 'Make the party cake'), use: () => openCake(pl, showCake) });
   return (dt, time) => upd.forEach(u => u(dt, time));
 }
 
@@ -168,7 +168,7 @@ function finishCake(pl, showCake) {
   let n = 0;
   for (const id of ['seoah', 'seobin']) { if (!P(id)) continue; for (const pid of ownedIds(id)) { friendship(pid, 5, id); n++; } }
   save('seoah', 'seobin'); showCake(); sfx.coin();
-  pl.effects.burst('🎉', new THREE.Vector3(-5.5, 2.5, -5.5), 30, 1);
+  pl.effects.burst('🎉', new THREE.Vector3(0, 2.5, 0), 30, 1);
   app.ui.open('🎂 ' + L('거대 파티 케이크 완성!', 'Giant cake complete!'), h('div', { class: 'center' }, h('div', { style: 'font-size:80px' }, '🎂🎉'),
     h('p', { class: 'big' }, t(L('서아와 서빈이 펫 {n}마리 모두 친밀도가 5점씩 올랐어요!', 'All {n} pets got +5 friendship!'), { n })),
     h('button', { class: 'btn pink', onclick: () => app.ui.close() }, L('축하해!', 'Hooray!'))), { color: 'pink' });

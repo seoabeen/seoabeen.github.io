@@ -16,7 +16,7 @@ export function daysBetween(a, b) {
 export function newProfile(id) {
   return {
     _t: 0, id, dex: {}, eggs: [], dust: 0, partner: null, team: [],
-    snacks: Object.fromEntries(Object.keys(SNACKS).map(k => [k, SNACKS[k].special ? 0 : 2])),
+    snacks: (() => { const ks = Object.keys(SNACKS).filter(k => !SNACKS[k].special), pick = ks[Math.floor(Math.random() * ks.length)]; return Object.fromEntries(Object.keys(SNACKS).map(k => [k, k === pick ? 1 : 0])); })(), // 처음엔 아무 간식 1개만 (간식마을에서 모아요)
     acc: { owned: [], wear: {} },
     sinceLegend: 0, lastLogin: null, lastSeen: null,
     villages: Object.fromEntries(VILLAGES.map(v => [v.id, { found: [], refillDay: null, traces: 0 }])),

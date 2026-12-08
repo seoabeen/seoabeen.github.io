@@ -386,7 +386,7 @@ export const funUI = {
       h('div', { class: 'sticker-row' }, ...[1, 2, 3, 4, 5, 6].map(i => h('button', { class: 'stk' + (fl.bg === i ? ' on' : ''), disabled: canBg ? null : '', onclick: () => set('bg', i) }, img('flag' + i, 'stk-pic')))),
       h('h3', {}, '👦 ' + L('서빈: 가운데 스티커', 'Seobin: sticker') + (canEm ? '' : ' 🔒')),
       h('div', { class: 'sticker-row' }, ...[1, 2, 3, 4, 5, 6].map(i => h('button', { class: 'stk' + (fl.emblem === i ? ' on' : ''), disabled: canEm ? null : '', onclick: () => set('emblem', i) }, img('emblem' + i, 'stk-pic')))),
-      h('p', { class: 'small' }, L('둘이 고른 깃발이 광장 분수 옆에 펄럭여요!', 'Your flag waves next to the plaza fountain!'))), { wide: true, color: 'green' });
+      h('p', { class: 'small' }, L('둘이 고른 깃발이 광장 케이크 받침대 옆에 펄럭여요!', 'Your flag waves next to the plaza cake stand!'))), { wide: true, color: 'green' });
   },
 
   // ---------- 아빠 깜짝 상자 ----------
@@ -416,6 +416,15 @@ export const funUI = {
         ff().dadBox = { id: Date.now().toString(36), vid: sel.value, u: pos.u, v: pos.v, note: ta.value.trim().slice(0, 120), reward: rw.value, found: null };
         save('family'); this.toast('🎁 ' + L('상자를 숨겼어요! 아이들 놀이판에 쪽지가 보여요.', 'Box hidden! The note shows in the Fun menu.'), 3500); this.parentPanel?.('give');
       } }, '🎁 ' + L('숨기기', 'Hide it')), cur ? h('button', { class: 'btn gray', onclick: () => { ff().dadBox = null; save('family'); this.parentPanel?.('give'); } }, L('치우기', 'Remove')) : null));
+  },
+
+  // ---------- 간식 가게 (간식마을) ----------
+  openSnackShop() {
+    const p = me(), f = pf(), d = today(), left = f.snackDay === d ? SNACK_PICKS - (f.snackPicked || []).length : SNACK_PICKS;
+    this.open('🍭 ' + L('간식 가게', 'Snack Shop') + ` (⭐ ${p.dust})`, h('div', {},
+      h('p', { class: 'center' }, t(L('간식 하나에 ⭐{n}이에요. 간식마을 곳곳에 떨어진 간식은 공짜! (오늘 남은 간식 {m}개)', 'Each snack costs ⭐{n}. Snacks lying around the village are free! ({m} left today)'), { n: SNACK_PRICE, m: left })),
+      h('div', { class: 'grid' }, ...Object.entries(SNACKS).filter(([k, s]) => !s.special).map(([k, s]) => h('div', { class: 'cell shop' }, snackImg(k), h('div', { class: 'cname' }, s.en), h('div', { class: 'cname small' }, t(S.ui.have, { n: p.snacks[k] || 0 })),
+        h('button', { class: 'btn tiny gold', onclick: () => { if (p.dust < SNACK_PRICE) return this.toast(L('별가루가 모자라요!', 'Not enough stardust!')); p.dust -= SNACK_PRICE; addSnack(k, 1); sfx.coin(); this.refreshHud(); this.openSnackShop(); } }, '⭐ ' + SNACK_PRICE))))), { wide: true, color: 'pink' });
   },
 
   // ---------- 우리 가족 나무 ----------
@@ -626,6 +635,51 @@ export async function addFunToVillage(v, { board }) {
     }
   }
   if (vid === 'ice' || vid === 'grass') upd.push(await addRollGame(v, vid === 'ice' ? 'snowball' : 'watermelon'));
+  if (vid === 'snack') upd.push(await addSnackFun(v));
+  return (dt, time) => upd.forEach(u => u(dt, time));
+}
+
+// ---------- 간식마을: 하루 8개 떨어진 간식 줍기 + 별가루로 사는 간식 가게 ----------
+const SNACK_PICKS = 8, SNACK_PRICE = 8;
+const snackSrc3d = k => { const s = (window.ASSET_MANIFEST?.files?.['images/snacks'] || []).find(n => n.split('#')[0].split('/').pop().replace(/\.[^.]+$/, '') === k); return s ? (s.startsWith('blob:') ? s : encodeURI(s)) : null; };
+async function addSnackFun(v) {
+  const upd = [], f = pf(), d = today(); if (f.snackDay !== d) { f.snackDay = d; f.snackPicked = []; }
+  const rnd = seeded('snackpick' + d), kinds = Object.keys(SNACKS).filter(k => !SNACKS[k].special);
+  const items = [];
+  for (let i = 0; i < SNACK_PICKS; i++) {
+    const sp = v.randomFreeSpot(rnd, 6), k = kinds[Math.floor(rnd() * kinds.length)];
+    if (f.snackPicked.includes(i)) continue;
+    const src = snackSrc3d(k); let spr;
+    if (src) { const tx = new THREE.TextureLoader().load(src); tx.colorSpace = THREE.SRGBColorSpace; spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); spr.scale.set(0.9, 0.9, 1); }
+    else { spr = A.textSprite(SNACKS[k].emoji, { bg: null, emoji: true, font: '64px sans-serif' }); spr.scale.set(0.8, 0.8, 1); }
+    spr.position.copy(sp).setY(0.7); v.scene.add(spr);
+    const glow = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), new THREE.MeshBasicMaterial({ color: '#ffd1e8', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+    glow.rotation.x = -Math.PI / 2; glow.position.copy(sp).setY(0.04); v.scene.add(glow);
+    items.push({ i, k, sp, spr, glow, got: false });
+  }
+  upd.push((dt, time) => {
+    for (const it of items) {
+      if (it.got) continue;
+      it.spr.position.y = 0.7 + Math.sin(time * 3 + it.i) * 0.15;
+      const kid = v.kids.find(kk => kk.pos.distanceTo(it.sp) < 1.1); if (!kid) continue;
+      it.got = true; v.scene.remove(it.spr); v.scene.remove(it.glow);
+      const f2 = pf(); if (f2.snackDay !== today()) { f2.snackDay = today(); f2.snackPicked = []; } f2.snackPicked.push(it.i);
+      addSnack(it.k, 1, kid.profileId); sfx.pop?.(); v.effects.spawn?.(SNACKS[it.k].emoji, it.sp.clone().setY(1), { n: 3, size: 0.4, rise: 0.6 });
+      const left = items.filter(x => !x.got).length;
+      app.ui.toast(`${SNACKS[it.k].emoji} ${SNACKS[it.k].en} +1` + (left ? '  ' + t(L('(남은 간식 {n}개)', '({n} left)'), { n: left }) : '  ' + L('오늘 간식을 다 주웠어요! 🎉', 'All snacks found today! 🎉')), 2200);
+      app.ui.refreshHud();
+    }
+  });
+  // 간식 가게: 줄무늬 지붕 가판대
+  const sp = v.randomFreeSpot(seeded('snackshop'), 9), stall = new THREE.Group();
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 1.1), new THREE.MeshStandardMaterial({ color: '#ffd9a8', roughness: 0.8 })); counter.position.y = 0.5; stall.add(counter);
+  for (const s of [-1.15, 1.15]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8), new THREE.MeshStandardMaterial({ color: '#ffffff' })); pole.position.set(s, 1.2, -0.4); stall.add(pole); }
+  for (let i = 0; i < 6; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 1.4), new THREE.MeshStandardMaterial({ color: i % 2 ? '#ffffff' : '#ff7aa8' })); st.position.set(-1.15 + i * 0.46, 2.4, -0.1); st.rotation.x = 0.25; stall.add(st); }
+  kinds.slice(0, 5).forEach((k, i) => { const src = snackSrc3d(k); if (!src) return; const tx = new THREE.TextureLoader().load(src); tx.colorSpace = THREE.SRGBColorSpace; const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); s2.scale.set(0.45, 0.45, 1); s2.position.set(-1 + i * 0.5, 1.25, 0.1); stall.add(s2); });
+  stall.position.copy(sp); stall.lookAt(v.center.x, 0, v.center.z); v.scene.add(stall); v.addCollider(sp.x, sp.z, 1.3);
+  v.label?.('🍭 ' + L('간식 가게', 'Snack Shop'), sp, 3.2, 0.6);
+  const front = sp.clone().add(new THREE.Vector3(v.center.x - sp.x, 0, v.center.z - sp.z).normalize().multiplyScalar(1.9));
+  v.addInteract({ pos: front, r: 2.2, label: '🍭 ' + L('간식 사기', 'Buy snacks'), use: () => app.ui.openSnackShop() });
   return (dt, time) => upd.forEach(u => u(dt, time));
 }
 

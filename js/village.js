@@ -161,14 +161,17 @@ export class Village extends World {
     if (vs.chests.includes(key)) { this.chestOpened(obj); return; }
     const it = this.addInteract({ pos: p.clone().add(new THREE.Vector3(0, 0, 1.2)), r: 2.2, label: '💎 ' + S.chest.open, use: () => this.openChest(obj, p, key, it) });
   }
-  chestOpened(obj) { obj.traverse(o => { if (o.isMesh && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.6); } }); }
+  chestOpened(obj) { // 연 상자는 사라짐 (내일 다시 나타남)
+    this.scene.remove(obj); obj.parent?.remove(obj); this.occluders = this.occluders.filter(o => o !== obj);
+    const p = obj.position; this.colliders = this.colliders.filter(c => Math.hypot(c.x - p.x, c.z - p.z) > 0.3);
+  }
   openChest(obj, p, key, it) {
     const prof = me(), vs = prof.villages[this.vid];
     if (vs.chests.includes(key)) return;
     vs.chests.push(key); this.removeInteract(it);
     // 상자가 들썩 → 반짝 → 보상
     const s0 = obj.scale.clone(); let tt = 0;
-    const iv = setInterval(() => { tt += 0.05; obj.scale.copy(s0).multiplyScalar(1 + Math.sin(tt * 18) * 0.06 * (1 - tt)); if (tt >= 1) { clearInterval(iv); obj.scale.copy(s0); this.chestOpened(obj); } }, 16);
+    const iv = setInterval(() => { tt += 0.05; obj.scale.copy(s0).multiplyScalar(1 + Math.sin(tt * 18) * 0.06 * (1 - tt)); if (tt >= 1) { clearInterval(iv); let k = 0; const iv2 = setInterval(() => { k++; obj.scale.copy(s0).multiplyScalar(Math.max(0, 1 - k / 12)); obj.rotation.y += 0.25; if (k >= 12) { clearInterval(iv2); this.chestOpened(obj); } }, 30); } }, 16);
     const at = p.clone().setY(obj.userData.height || 1);
     this.effects.burst('✨', at, 16, 0.6); sfx.pop(); setTimeout(() => sfx.coin(), 250);
     const r = Math.random(); let what;
