@@ -2,6 +2,7 @@
 // 마을/광장에 놓이는 것: 도장대 · 쌍둥이 발판 상자 · 아빠 깜짝 상자 · 낚시터(물마을) · 화석 캐기(땅마을) · 우체통 · 깃발
 import * as THREE from 'three';
 import { LANG, S, t } from './strings.js';
+import { coopSummary } from './coop.js';
 import { P, F, today } from './save.js';
 import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js';
 import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js';
@@ -14,7 +15,7 @@ import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js';
 import { petThumb } from './ui.js';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
-const pname = id => PROFILES.find(p => p.id === id)?.en || id;
+export const pname = id => PROFILES.find(p => p.id === id)?.en || id;
 function h(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -54,7 +55,7 @@ export function ff() {
   return f;
 }
 const dustTo = (pid, n) => { P(pid).dust += n; save(pid); };
-const localKids = () => (state.together ? [state.profile, state.p2] : [state.profile]);
+export const localKids = () => (state.together ? [state.profile, state.p2] : [state.profile]);
 
 // ---------- 낚시·화석 목록 ----------
 export const FISH = [
@@ -153,6 +154,7 @@ export const funUI = {
     const fishN = Object.keys(f.fish).length + Object.keys(f.fossil).length;
     const body = h('div', {},
       dad ? h('button', { class: 'dad-banner', onclick: () => this.openDadNote(dad, false) }, '🎁 ' + t(L('아빠의 깜짝 상자가 {v}에 숨어 있어요! (쪽지 보기)', 'Dad hid a surprise box in {v}! (read note)'), { v: t(S.vname, { v: VILLAGE_BY_ID[dad.vid]?.en || '' }) })) : null,
+      h('div', { class: 'coop-box' }, h('b', {}, '👫 ' + L('서아·서빈 함께 하는 놀이', 'Play together')), ...coopSummary().map(x => h('div', {}, x))),
       h('div', { class: 'fun-grid' },
         card(img('wheel', 'fun-pic'), L('행운 돌림판', 'Lucky Wheel'), f.spinDay === d ? L('내일 또 돌려요', 'Come back tomorrow') : L('오늘 한 번 무료!', 'One free spin today!'), () => this.openWheel(), f.spinDay !== d),
         card(img('quiz_bg', 'fun-pic wide'), L('실루엣 퀴즈', 'Shadow Quiz'), (f.quizDay === d && (f.quizQ ?? f.quizN) >= QUIZ_REWARD_PER_DAY ? L('오늘 끝! 내일 또', 'Done for today') : t(L('오늘 {n}/{m}문제', 'Today {n}/{m}'), { n: f.quizDay === d ? (f.quizQ ?? f.quizN) : 0, m: QUIZ_REWARD_PER_DAY })), () => this.openQuiz()),
@@ -477,11 +479,11 @@ function disc(texName, r, color = '#ffffff') {
   const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshStandardMaterial({ map: tx, color, transparent: true, roughness: 0.6, emissive: '#000000' }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.receiveShadow = true; return m;
 }
-function billboard(texName, size) {
+export function billboard(texName, size) {
   const tx = funTex(texName); if (!tx) return new THREE.Group();
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); s.scale.set(size, size, 1); return s;
 }
-const seeded = str => { let h2 = 2166136261; for (const c of str) h2 = Math.imul(h2 ^ c.charCodeAt(0), 16777619); return () => { h2 = Math.imul(h2 ^ (h2 >>> 15), 2246822507); h2 = Math.imul(h2 ^ (h2 >>> 13), 3266489909); return ((h2 ^= h2 >>> 16) >>> 0) / 4294967296; }; };
+export const seeded = str => { let h2 = 2166136261; for (const c of str) h2 = Math.imul(h2 ^ c.charCodeAt(0), 16777619); return () => { h2 = Math.imul(h2 ^ (h2 >>> 15), 2246822507); h2 = Math.imul(h2 ^ (h2 >>> 13), 3266489909); return ((h2 ^= h2 >>> 16) >>> 0) / 4294967296; }; };
 
 /** 마을에 놀이 거리 놓기 (village.build 끝에서 부름) */
 export async function addFunToVillage(v, { board }) {

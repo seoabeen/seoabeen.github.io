@@ -437,3 +437,10 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .ft-level b { font-size: 20px; color: #3f7f2a; }
 .ft-bar { height: 16px; background: #e4f2d9; border-radius: 10px; overflow: hidden; margin: 6px 0 4px; border: 2px solid #9fd47f; }
 .ft-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8fdc6a, #3fbf5f); }
+
+.coop-box { background: #fff7e6; border: 3px solid #ffcf7a; border-radius: 16px; padding: 8px 14px; margin: 0 0 10px; text-align: left; font-size: 14px; line-height: 1.7; }
+.coop-box b { font-size: 16px; color: #c0761a; }
+.cake-slots { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0; }
+.cake-slot { background: #fff0f6; border: 3px dashed #ffb3d1; border-radius: 18px; padding: 10px 18px; min-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cake-slot.done { border-style: solid; border-color: #7fd49a; background: #effbf2; }
+.cs-emo { font-size: 50px; } .cs-plus { font-size: 36px; font-weight: 900; color: #ff7aa8; } .cs-ok { color: #2e8a4a; font-weight: 800; }

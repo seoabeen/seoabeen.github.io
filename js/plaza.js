@@ -1,5 +1,6 @@
 // 중앙 광장: 서아·서빈의 집 + 10개 마을 게이트 + 놀이터 + 미션 게시판
 import { addFunToPlaza } from './fun.js';
+import { addCoopToPlaza } from './coop.js';
 import * as THREE from 'three';
 import { VILLAGES, PLAZA, SIZES, HOUSE_COLORS, HOUSE_EFFECTS, WEATHER } from './config.js';
 import { S, t } from './strings.js';
@@ -294,7 +295,7 @@ export class Plaza extends World {
   }
 
   async build() {
-    playBgm('title');
+    playBgm('plaza');
     const R = PLAZA.radius;
     await A.preload([...A.models('common/plaza_fountain'), ...Object.values(PLAZA_PROPS).flat().map(A.namedPropFile), ...A.models('common/bench'), ...A.models('common/playground'), ...VILLAGES.map(v => A.models(`villages/${v.id}/portal`)[0])]);
     // 바닥: 잔디 + 돌바닥 광장 + 관문·집·놀이터로 이어지는 흙길 (캔버스 한 장에 그림)
@@ -381,7 +382,7 @@ export class Plaza extends World {
     const board = await A.fileOr('common/board', 0, SIZES.board, A.placeholderBoard);
     await this.place(board, 0, -6, { collide: 0.7 });
     this.addInteract({ pos: new THREE.Vector3(0, 0, -4.8), r: 2.2, label: '📋 ' + S.board.title, use: () => app.ui.openMissions() });
-    this.funUpd = await addFunToPlaza(this);
+    { const f1 = await addFunToPlaza(this), f2 = await addCoopToPlaza(this); this.funUpd = (dt, tm) => { f1(dt, tm); f2(dt, tm); }; }
 
     const from = app.cameFrom;
     let start = new THREE.Vector3(...[PLAZA.spawn[0], 0, PLAZA.spawn[1]]), yaw = Math.PI;

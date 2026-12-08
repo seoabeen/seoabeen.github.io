@@ -13,7 +13,7 @@ export const RIDES = [
   { id: 'acorn_buggy', vid: 'grass', ko: '도토리 자동차', en: 'Acorn Buggy' },
   { id: 'windup_duck', vid: 'electric', ko: '태엽 오리', en: 'Wind-up Duck' },
   { id: 'cloud_board', vid: 'ice', ko: '구름 스케이트보드', en: 'Cloud Board' },
-  { id: 'mine_cart', vid: 'earth', ko: '광산 수레', en: 'Mine Cart', file: () => A.models('villages/earth/props').find(f => /p04\./.test(f)) },
+  { id: 'triceratops', vid: 'earth', ko: '꼬마 트리케라톱스', en: 'Little Triceratops' },
   { id: 'unicorn', vid: 'light', ko: '무지개 유니콘', en: 'Rainbow Unicorn' },
   { id: 'moon_deer', vid: 'night', ko: '달빛 사슴', en: 'Moon Deer' },
   { id: 'cloud_pony', vid: 'sky', ko: '구름 페가수스', en: 'Cloud Pegasus' },
@@ -42,7 +42,7 @@ export function claimRide(vid, pid = state.profile) {
 // ---- 타기 ----
 async function rideModel(r) {
   const f = rideFile(r); if (!f) return null;
-  return A.loadFile(f, r.id === 'cloud_board' ? 0.7 : r.id === 'mine_cart' ? 1.2 : 1.5);
+  return A.loadFile(f, r.id === 'cloud_board' ? 0.7 : 1.5);
 }
 /** 아이에게 탈것을 태우거나 내림 (P(kid).riding 기준) */
 export async function applyRide(kid) {
@@ -54,7 +54,7 @@ export async function applyRide(kid) {
   m.traverse(o => { if (o.isMesh) o.castShadow = true; });
   kid.root.add(m); kid.rideObj = m;
   const hgt = m.userData.height || 1.4;
-  if (kid.model) kid.model.position.y = r.id === 'cloud_board' ? hgt * 0.8 : r.id === 'mine_cart' ? hgt * 0.45 : hgt * 0.55; // 안장 높이
+  if (kid.model) kid.model.position.y = r.id === 'cloud_board' ? hgt * 0.8 : hgt * 0.55; // 안장 높이
 }
 export const RIDE_SPEED = 1.5;
 export { VILLAGES };

@@ -62,7 +62,10 @@ export function mergeFamily(local, remote) {
     const twin = { ...(lf.twin || {}) }; for (const [k, v] of Object.entries(rf.twin || {})) twin[k] = maxDay(twin[k], v);
     const nf = newer === remote ? rf : lf;
     const db = lf.dadBox && rf.dadBox && lf.dadBox.id === rf.dadBox.id ? { ...nf.dadBox, found: lf.dadBox.found || rf.dadBox.found } : nf.dadBox;
-    out.fun = { ...lf, ...rf, ...nf, mail: [...byId.values()].sort((a, b) => a.t - b.t).slice(-60), twin, dadBox: db ?? null };
+    // 함께하는 놀이(보물지도·케이크·축제): 같은 날이면 양쪽 진행을 합침, 날이 다르면 새 날 것
+    const day = (a, b) => { if (!a) return b || null; if (!b) return a; if (a.day !== b.day) return a.day > b.day ? a : b;
+      const o = { ...a, ...b }; for (const k of Object.keys(o)) { if (Array.isArray(a[k]) || Array.isArray(b[k])) o[k] = [...new Set([...(a[k] || []), ...(b[k] || [])])]; else if (typeof a[k] !== 'object') o[k] = a[k] || b[k]; } return o; };
+    out.fun = { ...lf, ...rf, ...nf, mail: [...byId.values()].sort((a, b) => a.t - b.t).slice(-60), twin, dadBox: db ?? null, tmap: day(lf.tmap, rf.tmap), cake: day(lf.cake, rf.cake), fest: day(lf.fest, rf.fest) };
   }
   for (const k of Object.keys(local)) if (out[k] === undefined) out[k] = local[k];
   return out;

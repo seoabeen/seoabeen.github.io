@@ -465,6 +465,7 @@ window.ASSET_MANIFEST = {
    "assets/common/rides/dragon.glb",
    "assets/common/rides/moon_deer.glb",
    "assets/common/rides/strawberry_cart.glb",
+   "assets/common/rides/triceratops.glb",
    "assets/common/rides/unicorn.glb",
    "assets/common/rides/windup_duck.glb"
   ],

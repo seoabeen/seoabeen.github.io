@@ -1,5 +1,6 @@
 // 속성 마을: 중앙 분수 광장 + 동(집 6채 거리) 서(숲속 쉼터) 남(언덕·연못·관문) 북(숨은 알 풀숲)
 import * as THREE from 'three';
+import { addCoopToVillage } from './coop.js';
 import { engine } from './engine.js';
 import { VILLAGE_BY_ID, VILLAGES, WORLD, RULES, SIZES, BUILDINGS, FRIEND_NAMES, WEATHER, SNACKS } from './config.js';
 import { World } from './world.js';
@@ -149,7 +150,7 @@ export class Village extends World {
     this.autoCooldown = 2;
     await this.spawnVillagePets();
     await this.spawnMissions();
-    this.funUpd = await addFunToVillage(this, { board: bdp });
+    { const f1 = await addFunToVillage(this, { board: bdp }), f2 = await addCoopToVillage(this); this.funUpd = (dt, tm) => { f1(dt, tm); f2(dt, tm); }; }
     this.ready = true;
     app.ui.toast(t(S.village.enter, { v: v.en }), 2500);
   }
