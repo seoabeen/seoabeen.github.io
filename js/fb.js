@@ -6,12 +6,12 @@ const CFG = window.FIREBASE_CONFIG;
 // 가족 비밀 코드: 파일에 넣지 않고 기기마다 한 번만 받아서 기억 (아빠가 보내 준 '#fam=코드' 링크로 열면 자동)
 const FAM = (() => {
   try {
-    const m = location.hash.match(/fam=([A-Za-z0-9]{20,64})/);
+    const m = location.hash.match(/fam=([A-Za-z0-9]{4,64})/);
     if (m) localStorage.setItem('seoabeen.fam', m[1]); // 링크의 코드는 그대로 둠 → 아이패드 '홈 화면에 추가' 아이콘에도 코드가 같이 저장돼요
     let c = localStorage.getItem('seoabeen.fam');
     if (!c && CFG?.apiKey && !window.claude) {
-      c = (prompt('가족 비밀 코드를 넣어 주세요 (아빠가 알려 준 코드)\n그냥 닫으면 이 기기에만 저장돼요.') || '').trim();
-      if (/^[A-Za-z0-9]{20,64}$/.test(c)) localStorage.setItem('seoabeen.fam', c); else c = null;
+      c = (prompt('가족 비밀 코드를 넣어 주세요 (아빠가 알려 준 숫자)\n그냥 닫으면 이 기기에만 저장돼요.') || '').trim();
+      if (/^[A-Za-z0-9]{4,64}$/.test(c)) localStorage.setItem('seoabeen.fam', c); else c = null;
     }
     return c || window.FAMILY_CODE || null;
   } catch { return null; }
@@ -24,10 +24,14 @@ if (CFG?.apiKey && CFG?.databaseURL && FAM && !window.claude) {
       import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-database.js')]);
     const app = initializeApp(CFG);
     await signInAnonymously(getAuth(app));
-    return { D, db: D.getDatabase(app) };
+    // 짧은 코드(예: 4173)는 그대로 쓰지 않고 긴 이름으로 바꿔서 저장 위치로 씀
+    let fam = FAM;
+    if (FAM.length < 20) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('seoabeen-pet:' + FAM)); fam = 'h' + [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+    return { D, db: D.getDatabase(app), fam };
   })();
   ready.catch(e => console.warn('firebase 연결 실패 → 이 기기에만 저장', e));
-  const base = p => `families/${FAM}/${p}`;
+  let FAMP = null; ready.then(r => { FAMP = r.fam; }).catch(() => {});
+  const base = p => `families/${FAMP}/${p}`;
 
   // ---- 저장: db.doc('saves/seoah') 처럼 씀 ----
   const makeDb = ({ D, db }) => ({
@@ -77,7 +81,7 @@ if (CFG?.apiKey && CFG?.databaseURL && FAM && !window.claude) {
   let dbApi = null, roomApi = null;
   window.claude = {
     use: async name => {
-      const r = await ready.catch(() => null); if (!r) return null;
+      const r = await ready.catch(() => null); if (!r) return null; FAMP = r.fam;
       if (name === 'db') return (dbApi ||= makeDb(r));
       if (name === 'room') return (roomApi ||= makeRoom(r));
       return null;
