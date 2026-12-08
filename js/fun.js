@@ -152,7 +152,7 @@ export const funUI = {
     const stamps = Object.keys(f.stamps).length;
     const unread = fam.mail.filter(m => m.to === state.profile && !m.read).length;
     const dad = fam.dadBox && !fam.dadBox.found ? fam.dadBox : null;
-    const fishN = Object.keys(f.fish).length + Object.keys(f.fossil).length;
+    const fishN = Object.keys(f.fish).length + Object.keys(f.fossil).length + Object.keys(f.gems || {}).length;
     const body = h('div', {},
       dad ? h('button', { class: 'dad-banner', onclick: () => this.openDadNote(dad, false) }, '🎁 ' + t(L('아빠의 깜짝 상자가 {v}에 숨어 있어요! (쪽지 보기)', 'Dad hid a surprise box in {v}! (read note)'), { v: t(S.vname, { v: VILLAGE_BY_ID[dad.vid]?.en || '' }) })) : null,
       h('div', { class: 'coop-box' }, h('b', {}, '👫 ' + L('서아·서빈 함께 하는 놀이', 'Play together')), ...coopSummary().map(x => h('div', {}, x))),
@@ -161,7 +161,7 @@ export const funUI = {
         card(img('quiz_bg', 'fun-pic wide'), L('실루엣 퀴즈', 'Shadow Quiz'), (f.quizDay === d && (f.quizQ ?? f.quizN) >= QUIZ_REWARD_PER_DAY ? L('오늘 끝! 내일 또', 'Done for today') : t(L('오늘 {n}/{m}문제', 'Today {n}/{m}'), { n: f.quizDay === d ? (f.quizQ ?? f.quizN) : 0, m: QUIZ_REWARD_PER_DAY })), () => this.openQuiz()),
         card(img('passport', 'fun-pic wide'), L('스탬프 여권', 'Stamp Passport'), `${stamps}/10`, () => this.openPassport()),
         card(img('stamp_snack', 'fun-pic'), L('간식 섞기', 'Snack Mixer'), '🌈 ×' + (p.snacks.rainbow || 0), () => this.openMix()),
-        card(img('fish4', 'fun-pic'), L('낚시·화석 수집함', 'Fish & Fossils'), `${fishN}/12`, () => this.openCollection()),
+        card(img('fish4', 'fun-pic'), L('낚시·화석·보석 수집함', 'Fish, Fossils & Gems'), `${fishN}/20`, () => this.openCollection()),
         card(img('sticker3', 'fun-pic'), L('우체통', 'Mailbox'), unread ? t(L('새 편지 {n}통!', '{n} new!'), { n: unread }) : L('남매에게 편지 보내기', 'Send a sticker'), () => this.openMailbox(), unread > 0),
         card(img('flag' + fam.flag.bg, 'fun-pic'), L('우리 깃발', 'Our Flag'), L('서아는 무늬, 서빈이는 스티커', 'Seoah: pattern, Seobin: sticker'), () => this.openFlag()),
         card('🚂', L('펫 기차놀이', 'Pet Parade'), f.train ? L('켜짐 — 우리 팀이 줄줄이!', 'On — your team follows!') : L('꺼짐', 'Off'), () => { f.train = !f.train; save(); this.toast(f.train ? '🚂 ' + L('우리 팀이 줄줄이 따라와요!', 'Your team follows in a line!') : '🚂 ' + L('기차놀이 끝!', 'Parade off'), 2200); engine?.current?.setupTrain?.(); this.openFun(); }, f.train)));
