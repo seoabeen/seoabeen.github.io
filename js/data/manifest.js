@@ -451,6 +451,15 @@ window.ASSET_MANIFEST = {
   "common/mailbox": [
    "assets/common/mailbox/mailbox.glb"
   ],
+  "common/mine": [
+   "assets/common/mine/entrance.glb"
+  ],
+  "common/mine_cart": [
+   "assets/common/mine_cart/cart.glb"
+  ],
+  "common/mine_ore": [
+   "assets/common/mine_ore/ore.glb"
+  ],
   "common/playground": [
    "assets/common/playground/playground.glb"
   ],
@@ -661,6 +670,23 @@ window.ASSET_MANIFEST = {
    "assets/images/kids/g2.webp",
    "assets/images/kids/g3.webp",
    "assets/images/kids/g4.webp"
+  ],
+  "images/mine": [
+   "assets/images/mine/floor_debris.webp",
+   "assets/images/mine/floor_rail.webp",
+   "assets/images/mine/floor_stone.webp",
+   "assets/images/mine/gem_amethyst.webp",
+   "assets/images/mine/gem_aqua.webp",
+   "assets/images/mine/gem_diamond.webp",
+   "assets/images/mine/gem_emerald.webp",
+   "assets/images/mine/gem_rose.webp",
+   "assets/images/mine/gem_ruby.webp",
+   "assets/images/mine/gem_sapphire.webp",
+   "assets/images/mine/gem_topaz.webp",
+   "assets/images/mine/pickaxe.webp",
+   "assets/images/mine/wall_crystal.webp",
+   "assets/images/mine/wall_crystal2.webp",
+   "assets/images/mine/wall_timber.webp"
   ],
   "images/numpad": [
    "assets/images/numpad/numpad.jpg"

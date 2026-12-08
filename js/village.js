@@ -143,7 +143,7 @@ export class Village extends World {
     const board = await A.fileOr('common/board', 0, SIZES.board, A.placeholderBoard);
     await this.place(board, bdp.x, bdp.z, { collide: 0.7 });
     this.addInteract({ pos: bdp.clone().add(new THREE.Vector3(0, 0, 1.3)), r: 2, label: '📋 ' + S.board.title, use: () => app.ui.openBoard(this) });
-    const from = app.cameFrom; app.cameFrom = null;
+    const from = app.cameFrom; app.cameFrom = null; this.fromSpot = from?.spot;
     const start = from?.spot === 'playground' && this.playgroundPos ? this.playgroundPos.clone().add(new THREE.Vector3(0, 0, 4)) : ep.clone().add(new THREE.Vector3(0, 0, -5));
     await Promise.all([this.spawnNpcs(), this.spawnKids(start, Math.PI)]); // 동시에 불러와서 조금 더 빨리
     this.autoCooldown = 2;

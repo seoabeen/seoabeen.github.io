@@ -19,6 +19,7 @@ import { initPack } from './pack.js';
 import { net } from './net.js';
 import * as A from './assets.js';
 import { applyLang } from './i18n.js';
+import { Mine } from './mine.js';
 
 function blank() { const s = engine.makeScene({ bgTransparent: true, fog: false }); return { ...s, update() {} }; }
 
@@ -53,7 +54,7 @@ async function goScene(make, { keepVillage = false } = {}) {
 }
 
 function modeFor(sc) {
-  if (sc instanceof Village || sc instanceof Plaza) return 'world';
+  if (sc instanceof Village || sc instanceof Plaza || sc instanceof Mine) return 'world';
   if (sc instanceof Interior) return sc.kind === 'myhouse' ? 'house' : 'room';
   if (sc instanceof Hatchery) return 'hatch';
   if (sc instanceof Playground) return 'play';
@@ -118,6 +119,7 @@ app.go = {
   plaza() { return goScene(() => new Plaza()); },
   house(owner) { return goScene(() => new Interior({ kind: 'myhouse', owner })); },
   hideout() { return goScene(() => new Interior({ kind: 'hideout', owner: state.profile === 'guest' ? 'seoah' : state.profile })); },
+  mine() { return goScene(() => new Mine()); },
   map() { ui.openMap(); },
   village(vid, spot) {
     const big = maybeDropBigEgg();

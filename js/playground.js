@@ -55,9 +55,10 @@ export class Playground {
     const n = ids.length;
     for (let i = 0; i < n; i++) {
       const pet = await new Pet(ids[i]).load();
-      const a = (i / Math.max(1, n)) * Math.PI - Math.PI; const r = this.bg ? 2.0 : 3.4;
-      pet.pos.set(Math.cos(a) * r * 1.4 + (this.bg ? 0.4 : 0), 0, Math.sin(a) * r * 0.6 + (this.bg ? 0 : 1));
-      pet.home.copy(pet.pos); pet.yaw = 0; pet.root.rotation.y = 0;
+      // 화면 가운데에 나란히 (한 마리면 정가운데), 가운데 쪽에서만 놀게
+      const gap = this.bg ? 1.6 : 2.2, off = i - (n - 1) / 2;
+      pet.pos.set(off * gap, 0, (this.bg ? -1.3 : 0.5) - Math.abs(off) * 0.35);
+      pet.home.copy(pet.pos); pet.wanderR = this.bg ? 1.4 : 2.2; pet.yaw = 0; pet.root.rotation.y = 0;
       this.scene.add(pet.root); this.pets.push(pet);
       if (i === 0) { const crown = A.textSprite('💗', { bg: null, emoji: true, font: '64px sans-serif' }); crown.scale.set(0.35, 0.35, 1); crown.position.y = pet.height + 0.35; pet.root.add(crown); }
     }

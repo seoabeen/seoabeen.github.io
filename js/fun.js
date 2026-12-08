@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LANG, S, t } from './strings.js';
 import { coopSummary } from './coop.js';
+import { addMineEntrance, GEMS, gemName, gemPrice, mineImg } from './mine_data.js';
 import { P, F, today } from './save.js';
 import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js';
 import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js';
@@ -283,9 +284,14 @@ export const funUI = {
       return h('div', { class: 'cell' + (known ? '' : ' none') }, img(x.id, 'coll-pic'), h('div', { class: 'cname' }, known ? nm(x) : '???'), h('div', { class: 'cname' }, known ? '×' + (have[x.id] || 0) : ''),
         have[x.id] ? h('button', { class: 'btn tiny gold', onclick: () => sell(kind, x) }, t(L('⭐{n} 팔기', 'Sell ⭐{n}'), { n: itemPrice(x) })) : null); }));
     const count = (list, have) => list.filter(x => have[x.id] || f.seen[x.id]).length;
-    this.open('🐟 ' + L('낚시·화석 수집함', 'Fish & Fossils'), h('div', {},
+    this.open('🐟 ' + L('낚시·화석·보석 수집함', 'Fish, Fossils & Gems'), h('div', {},
       h('h3', {}, '🎣 ' + L('물마을 낚시', 'Water Village fishing') + ` (${count(FISH, f.fish)}/6)`), grid('fish', FISH, f.fish),
       h('p', { class: 'small' }, L('🐟 물고기는 놀이터에서 펫에게 간식으로 줄 수 있어요 (친밀도 쑥!). 남으면 별가루로 팔아도 돼요.', '🐟 Feed fish to pets at the playground for big friendship! Or sell extras for star dust.')),
+      h('h3', {}, '💎 ' + L('광산 보석', 'Mine gems') + ` (${GEMS.filter(g => (f.gems || {})[g.id] || f.seen[g.id]).length}/${GEMS.length})`),
+      h('div', { class: 'grid coll' }, ...GEMS.map(g => { const n = (f.gems || {})[g.id] || 0, known = n || f.seen[g.id];
+        return h('div', { class: 'cell' + (known ? '' : ' none') }, h('img', { class: 'coll-pic', src: encodeURI(mineImg(g.id) || ''), alt: '' }), h('div', { class: 'cname' }, known ? gemName(g) : '???'), h('div', { class: 'cname' }, known ? '×' + n : ''),
+          n ? h('button', { class: 'btn tiny gold', onclick: () => { f.gems[g.id]--; f.seen[g.id] = 1; me().dust += gemPrice(g); save(); sfx.coin(); this.toast('⭐ +' + gemPrice(g)); this.refreshHud(); this.openCollection(); } }, t(L('⭐{n} 팔기', 'Sell ⭐{n}'), { n: gemPrice(g) })) : null); })),
+      h('p', { class: 'small' }, L('땅마을 ⛏️ 광산에 들어가 광석을 캐면 보석이 나와요!', 'Mine ores in the Earth Village mine to find gems!')),
       h('h3', {}, '⛏️ ' + L('땅마을 화석', 'Earth Village fossils') + ` (${count(FOSSILS, f.fossil)}/6)`), grid('fossil', FOSSILS, f.fossil),
       h('p', { class: 'small' }, L('물마을의 🎣 낚시터, 땅마을의 ⛏️ 반짝이는 흙더미를 찾아보세요! 귀한 것일수록 비싸게 팔려요.', 'Find the 🎣 fishing spot in Water Village and ⛏️ sparkly dirt in Earth Village! Rarer finds sell for more.'))), { wide: true, color: 'blue' });
   },
@@ -598,6 +604,7 @@ export async function addFunToVillage(v, { board }) {
   }
   // 5) 땅마을 화석 캐기: 반짝이는 흙더미 3곳 (하루에 한 번씩)
   if (vid === 'earth') {
+    await addMineEntrance(v); // 광산 입구 (탐험가 아저씨 자리)
     const f = pf(), d = today(); if (f.dug.day !== d) f.dug = { day: d, list: [] };
     const rnd = seeded('dig' + d);
     for (let i = 0; i < 3; i++) {
@@ -731,17 +738,6 @@ export async function addFunToPlaza(pl) {
   }
   pl.refreshMailFlags = () => { for (const o of ['seoah', 'seobin']) { const unread = ff().mail.some(m => m.to === o && !m.read); pl.mailFlags[o].rotation.z = unread ? 0 : -Math.PI / 2; pl.mailFlags[o].position.y = unread ? 1.55 : 1.35; } };
   pl.refreshMailFlags();
-  // 비밀기지 나무집 (광장 왼쪽 앞, 놀이터 맞은편) — 3D 파일(common/treehouse)이 오면 그걸로 바뀜
-  const TH = TREEHOUSE_POS;
-  const th = await A.fileOr('common/treehouse', 0, 6.5, makeTreehouse);
-  th.position.copy(TH); th.rotation.y = 0.55; pl.scene.add(th); pl.addCollider(TH.x, TH.z, 1.6);
-  pl.label?.('🌳 ' + L('비밀기지', 'Secret Hideout'), TH, (th.userData.height || 6.5) + 0.6, 0.6);
-  pl.addInteract({ pos: TH.clone().add(new THREE.Vector3(Math.sin(0.55) * 3, 0, Math.cos(0.55) * 3)), r: 2.6, label: '🌳 ' + L('비밀기지 들어가기', 'Enter the hideout'), use: () => app.go.hideout() });
-  for (const s of [-1, 1]) { // 나무집 앞 가로등 두 개
-    const lp = await A.fileOr('common/lantern', 0, 3, () => null); if (!lp) break;
-    const p = TH.clone().add(new THREE.Vector3(Math.sin(0.55) * 3.4 + Math.cos(0.55) * s * 1.9, 0, Math.cos(0.55) * 3.4 - Math.sin(0.55) * s * 1.9));
-    lp.position.copy(p); lp.rotation.y = 0.55; pl.scene.add(lp); pl.addCollider(p.x, p.z, 0.35);
-  }
   // 우리 가족 나무: 둘이 모은 것들을 한눈에
   { const FT = new THREE.Vector3(0, 0, -15);
     const tr = await A.fileOr('common/family_tree', 0, 6, () => null);

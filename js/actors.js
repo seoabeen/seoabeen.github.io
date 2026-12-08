@@ -169,7 +169,7 @@ export class Pet extends Actor {
   pick(world) {
     this.stateT = 0;
     const r = Math.random();
-    if (r < 0.45) { this.state = 'walk'; this.target = world.randomSpotNear(this.home, 9); }
+    if (r < 0.45) { this.state = 'walk'; this.target = world.randomSpotNear(this.home, this.wanderR || 9); }
     else if (r < 0.6) { this.state = 'rest'; }
     else if (r < 0.72) { this.state = 'nap'; this.sleep(true); }
     else if (r < 0.84) { this.state = 'eat'; this.motion.setMode('eat'); world.effects?.spawn('🍪', this.pos.clone().setY(this.height * 0.6), { size: 0.3, rise: 0.2 }); }
