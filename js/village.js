@@ -1,5 +1,6 @@
 // 속성 마을: 중앙 분수 광장 + 동(집 6채 거리) 서(숲속 쉼터) 남(언덕·연못·관문) 북(숨은 알 풀숲)
 import * as THREE from 'three';
+const CHEST_SESSION = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); // 이번 접속
 import { addCoopToVillage } from './coop.js';
 import { engine } from './engine.js';
 import { VILLAGE_BY_ID, VILLAGES, WORLD, RULES, SIZES, BUILDINGS, FRIEND_NAMES, WEATHER, SNACKS } from './config.js';
@@ -123,7 +124,7 @@ export class Village extends World {
     // 장식: 아빠가 만든 마을 소품 3D(나무·가로등·수정…)를 종류에 맞춰 놓고, 없는 종류만 기본 모형
     const used = {}, ANY = new Set(['lamp', 'bench', 'chest']); // 이 마을에 없으면 다른 마을 것을 빌려 씀
     for (const [type, u, vv, sc = 1] of L.deco || []) {
-      const p = P2([u, vv]);
+      const p = type === 'chest' ? this.randomFreeSpot(Math.random, 8) : P2([u, vv]); // 보물상자는 접속할 때마다 아무 데나
       const n = used[type] = (used[type] ?? Math.floor(rnd() * 5)) + 1;
       let obj = await A.decoModel(type, v.id, n, sc * (0.85 + rnd() * 0.3), ANY.has(type));
       obj ||= makeDeco(type, th, sc * (BIG_DECO.has(type) ? 1.6 : 1.15));
@@ -154,10 +155,10 @@ export class Village extends World {
     app.ui.toast(t(S.village.enter, { v: v.en }), 2500);
   }
 
-  // ---------- 보물상자: 하루에 한 번씩 열 수 있음 ----------
+  // ---------- 보물상자: 한 번 열면 사라지고, 게임을 다시 켜면 다시 생김 ----------
   addChest(obj, p, key) {
     const vs = me().villages[this.vid], d = today();
-    if (vs.chestDay !== d) { vs.chestDay = d; vs.chests = []; }
+    if (vs.chestSession !== CHEST_SESSION) { vs.chestSession = CHEST_SESSION; vs.chests = []; } // 게임을 껐다 켜면 상자가 다시 생김
     if (vs.chests.includes(key)) { this.chestOpened(obj); return; }
     const it = this.addInteract({ pos: p.clone().add(new THREE.Vector3(0, 0, 1.2)), r: 2.2, label: '💎 ' + S.chest.open, use: () => this.openChest(obj, p, key, it) });
   }
