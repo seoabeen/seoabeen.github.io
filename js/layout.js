@@ -252,7 +252,15 @@ export function makeDeco(type, theme = {}, s = 1) {
     case 'windmill': { g.add(mesh(new THREE.CylinderGeometry(0.6, 0.9, 3, 10), clay('#c9c0d8'), 0, 1.5)); const hub = new THREE.Group(); hub.position.set(0, 3, 0.7); for (let k = 0; k < 4; k++) { const b = mesh(new THREE.BoxGeometry(0.3, 1.8, 0.05), clay(['#ff9ab8', '#ffd36a', '#9be37a', '#8ac8ff'][k]), 0, 0.9); const arm = new THREE.Group(); arm.rotation.z = k * Math.PI / 2; arm.add(b); hub.add(arm); } g.add(hub); g.userData.spin = hub; collide = 1; break; }
     case 'umbrella': g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 2, 6), clay('#ffffff'), 0, 1)); g.add(mesh(new THREE.ConeGeometry(1.1, 0.5, 10), clay(['#ff6b6b', '#6bb8ff'][Math.floor(Math.random() * 2)]), 0, 2.1)); block = false; break;
     case 'coral': for (let k = 0; k < 4; k++) { const c = mesh(new THREE.CapsuleGeometry(0.1, 0.6, 4, 6), clay('#ff7a8a'), (k - 1.5) * 0.18, 0.4); c.rotation.z = (k - 1.5) * 0.4; g.add(c); } block = false; break;
-    case 'cart': g.add(mesh(new THREE.BoxGeometry(0.9, 0.5, 0.6), clay('#6a6a72'), 0, 0.45)); g.add(mesh(new THREE.DodecahedronGeometry(0.3, 0), clay('#c08aff', { emissive: '#7a3fff', emissiveIntensity: 0.4 }), 0, 0.8)); collide = 0.5; break;
+    case 'cart': { // 광산 수레: 나무 몸통 + 쇠 테두리 + 바퀴 4개 + 보라 광물 더미, 아래엔 짧은 레일
+      const wood = clay('#9a6234'), iron = clay('#4d4f57', { metalness: 0.3 }), ore = clay('#b06bff', { emissive: '#7a3fff', emissiveIntensity: 0.45, flatShading: true });
+      for (const sx of [-0.32, 0.32]) { g.add(mesh(new THREE.BoxGeometry(0.07, 0.05, 2.4), iron, sx, 0.03)); }
+      for (let k = -2; k <= 2; k++) g.add(mesh(new THREE.BoxGeometry(0.95, 0.06, 0.16), clay('#7a4f2c'), 0, 0.01, k * 0.5));
+      const body = mesh(new THREE.BoxGeometry(0.95, 0.5, 1.15), wood, 0, 0.55); g.add(body);
+      for (const y of [0.34, 0.78]) g.add(mesh(new THREE.BoxGeometry(1.0, 0.06, 1.2), iron, 0, y));
+      for (const sx of [-0.52, 0.52]) for (const sz of [-0.38, 0.38]) { const w = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 14), iron, sx, 0.2, sz); w.rotation.z = Math.PI / 2; g.add(w); }
+      for (let k = 0; k < 6; k++) { const c = mesh(new THREE.OctahedronGeometry(0.16 + (k % 3) * 0.05, 0), ore, Math.cos(k * 2.1) * 0.25, 0.85 + (k % 2) * 0.08, Math.sin(k * 2.1) * 0.35); c.rotation.set(k, k * 0.7, 0); c.scale.y = 1.6; g.add(c); }
+      collide = 0.7; break; }
     case 'logs': for (let k = 0; k < 2; k++) { const l = mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.6, 8), clay('#9a6a44'), 0, 0.2 + k * 0.32, (k - 0.5) * 0.2); l.rotation.z = Math.PI / 2; g.add(l); } collide = 0.5; break;
     case 'firepit': for (let k = 0; k < 8; k++) g.add(mesh(new THREE.DodecahedronGeometry(0.15, 0), clay('#8a8a8a'), Math.cos(k / 8 * 6.28) * 0.45, 0.1, Math.sin(k / 8 * 6.28) * 0.45)); g.add(mesh(new THREE.ConeGeometry(0.25, 0.5, 6), clay('#ff9a3a', { emissive: '#ff6a00', emissiveIntensity: 1 }), 0, 0.3)); collide = 0.5; break;
     case 'mound': { const m = mesh(new THREE.SphereGeometry(0.8, 12, 8, 0, 7, 0, Math.PI / 2), clay('#b8794a'), 0, 0); m.scale.y = 0.5; g.add(m); block = false; break; }
