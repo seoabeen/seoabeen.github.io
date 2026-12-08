@@ -1,5 +1,5 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES } from './config.js';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js';
 import { S, t, LANG } from './strings.js';
 import { store, P, F, today } from './save.js';
 import * as A from './assets.js';
@@ -13,6 +13,7 @@ import { applyLang, otherName } from './i18n.js';
 import { openLayoutEditor } from './editor.js';
 import { villageMapImage, toU, toV } from './layout.js';
 import { camMode, setCamMode, CAM_PRESETS } from './world.js';
+import { funUI, pf, ff } from './fun.js';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
@@ -63,7 +64,7 @@ function eggPic(k, emoji, cls = 'big-emoji') {
 function trainerWithSwaps(i) { const base = trainers()[i], sw = me().met?.swaps?.[i]; return sw ? Object.assign(Object.create(Object.getPrototypeOf(base)), base, { petIds: [...sw] }) : base; }
 // 부화 화면에서 '돌아가기' 버튼 글자: 온 곳에 맞게
 const backLabel = () => { const r = app.returnTo || {}; return r.village ? '🔙 ' + t(S.hatch.goVillage, { v: t(S.vname, { v: VILLAGE_BY_ID[r.village]?.en || '' }) }) : r.house ? '🔙 ' + S.hatch.goHouse : '🏡 ' + S.hatch.goPlaza; };
-const ICON_EMOJI = { stardust: '⭐', dex: '📖', bag: '🎒', settings: '⚙️', house: '🏠', accessory: '🎀', pet: '🐾', food: '🍪', map: '🗺️', playground: '🎠', camera: '📸', shop: '🎁', board: '📋', trade: '🔄', nest: '🥚', lock: '🔒' };
+const ICON_EMOJI = { stardust: '⭐', dex: '📖', bag: '🎒', settings: '⚙️', house: '🏠', accessory: '🎀', pet: '🐾', food: '🍪', map: '🗺️', playground: '🎠', camera: '📸', shop: '🎁', board: '📋', trade: '🔄', nest: '🥚', lock: '🔒', fun: '🎪' };
 function ico(name, cls = 'ico') { const src = A.icon(name); return src ? h('img', { class: cls, src: encodeURI(src), alt: name }) : h('span', { class: cls + ' emoji' }, ICON_EMOJI[name] || '•'); }
 export const ELEMENT_EMOJI = { fire: '🔥', water: '💧', grass: '🌿', electric: '⚡', ice: '❄️', earth: '🪨', sky: '☁️', light: '✨', night: '🌙', snack: '🍰' };
 const pname = id => PROFILES.find(x => x.id === id)?.en || id;
@@ -77,6 +78,10 @@ export function petThumb(pid, { silhouette = false, size = 84, profileId = state
   if (!silhouette && P(profileId)?.dex[pid]?.ribbon) box.append(h('span', { class: 'ribbon' }, '🎀'));
   if (!silhouette && P(profileId)?.dex[pid]?.bestie) box.append(h('span', { class: 'crown' }, '👑'));
   return box;
+}
+function funBadge() {
+  try { const n = (pf().spinDay !== today() ? 1 : 0) + ff().mail.filter(m => m.to === state.profile && !m.read).length + (ff().dadBox && !ff().dadBox.found ? 1 : 0);
+    return n ? h('span', { class: 'badge-num' }, String(n)) : null; } catch { return null; }
 }
 function gradeTag(pid) { const g = GRADE_BY_ID[petInfo(pid)?.grade] || GRADES[0]; return h('span', { class: 'gtag', style: `background:${g.border}` }, g.en); }
 
@@ -176,7 +181,8 @@ export const ui = {
       h('div', { class: 'side-dock', id: 'left-dock' },
         dock('board', S.dock.missions, 'c-orange', () => this.openMissions()),
         dock('map', S.dock.map, 'c-blue', () => this.openMap()),
-        dock('camera', S.dock.album, 'c-red', () => this.openAlbum())),
+        dock('camera', S.dock.album, 'c-red', () => this.openAlbum()),
+        dock('fun', LANG === 'ko' ? '놀이' : 'Fun', 'c-pink', () => this.openFun(), funBadge())),
       h('div', { class: 'side-dock', id: 'right-dock' },
         dock('dex', S.dock.dex, 'c-coral', () => this.openDex()),
         dock('pet', S.dock.team, 'c-green', () => this.openTeam()),
@@ -288,7 +294,7 @@ export const ui = {
     const pin = (x, y, emoji, name, sub, fn, color = '#ff8fb8', extra = null) => h('button', { class: 'vpin', style: `left:${x}%;top:${y}%;--c:${color}`, onclick: () => { this.close(true); fn(); } },
       h('div', { class: 'vemoji' }, emoji), h('div', { class: 'vname' }, name), sub ? h('div', { class: 'vprog' }, sub) : null, extra);
     const body = h('div', { class: 'map-box' + (bg ? ' has-bg' : ''), style: bg ? `background-image:url("${encodeURI(bg)}")` : '' },
-      ...VILLAGES.map(v => pin(v.mapPos[0], v.mapPos[1], ELEMENT_EMOJI[v.id], t(S.vname, { v: v.en }), `${PETS.filter(p => p.el === v.id && owns(p.id)).length}/20`, () => app.go.village(v.id), v.color, big?.village === v.id ? h('div', { class: 'bigegg' }, '🥚 ' + S.map.bigEggHere) : null)),
+      ...VILLAGES.map(v => pin(v.mapPos[0], v.mapPos[1], ELEMENT_EMOJI[v.id], t(S.vname, { v: v.en }), `${PETS.filter(p => p.el === v.id && owns(p.id)).length}/20`, () => app.go.village(v.id), v.color, big?.village === v.id ? h('div', { class: 'bigegg' }, '🥚 ' + S.map.bigEggHere) : ff().dadBox && !ff().dadBox.found && ff().dadBox.vid === v.id ? h('div', { class: 'bigegg dadbox' }, '🎁') : null)),
       pin(50, 50, '🏡', S.zone.plaza, null, () => app.go.plaza()),
       pin(42, 34, '🏠', S.zone.seoahHouse, null, () => app.go.house('seoah'), '#ff8fb8'),
       pin(58, 34, '🏠', S.zone.seobinHouse, null, () => app.go.house('seobin'), '#6fb8ff'),
@@ -529,14 +535,24 @@ export const ui = {
   },
   toggleDeco() {
     const sc = engine.current; if (!sc) return;
-    sc.decorating = sc.decorating ? null : { item: null };
+    if (sc.decorating) sc.selectFurniture?.(null);
+    sc.decorating = sc.decorating ? null : { item: null, sel: null, rot: 0 };
     this.refreshHud(); this.renderDecoTray();
   },
   renderDecoTray() {
     $('#deco-tray')?.remove();
     const sc = engine.current; if (!sc?.decorating) return;
     const have = P(sc.owner).house.furniture;
+    const sel = sc.decorating.sel, selItem = sel && furnitureCatalog().find(x => x.id === sel.userData.rec.f);
     const tray = h('div', { id: 'deco-tray' },
+      sel ? h('div', { class: 'deco-sel' },
+        h('div', { class: 'ds-name' }, furnPic(selItem || { id: sel.userData.rec.f }), h('b', {}, selItem?.en || ''), h('small', {}, S.house.moveHint)),
+        h('div', { class: 'ds-btns' },
+          h('button', { class: 'rot-btn', title: 'Q', onclick: () => sc.rotateSelected(Math.PI / 4) }, '↺'),
+          h('button', { class: 'rot-btn', title: 'E', onclick: () => sc.rotateSelected(-Math.PI / 4) }, '↻'),
+          h('button', { class: 'rot-btn wide', onclick: () => sc.rotateSelected(Math.PI) }, '🔄 ' + S.house.turnBack),
+          h('button', { class: 'rot-btn wide put', onclick: () => sc.putAwaySelected() }, '🎒 ' + S.house.putAway),
+          h('button', { class: 'rot-btn wide ok', onclick: () => sc.selectFurniture(null) }, '✔ ' + S.common.ok))) : null,
       h('div', { class: 'deco-head' }, h('span', {}, '🛋️ ' + S.house.place + ' · ' + S.house.remove), h('button', { class: 'btn small gold', onclick: () => this.openShop('furn') }, '🎁 ' + S.menu.shop)),
       h('div', { class: 'deco-row' }, ...furnitureCatalog().map(f => h('button', { class: 'deco-item' + (sc.decorating.item?.id === f.id ? ' selected' : '') + (have[f.id] ? '' : ' empty'), onclick: () => { sc.decorating.item = f; this.renderDecoTray(); } },
         furnPic(f), h('div', { class: 'cname' }, f.en), h('div', { class: 'cname' }, '×' + (have[f.id] || 0))))));
@@ -549,7 +565,11 @@ export const ui = {
       img ? h('div', { class: 'surface-swatch', style: `background-image:url("${img}")` }) : h('div', { class: 'big-emoji swatch', style: swatch ? `background:${swatch}` : '' }, emoji), h('div', { class: 'cname' }, name),
       h('button', { class: 'btn tiny ' + (using ? 'gray' : owned ? 'green' : 'gold'), onclick: () => { if (using) return; if (owned) { apply(); } else buy(price, () => { unlock(); apply(); }); save(owner); this.toast('✨ ' + S.house.applied); this.openHouseStyle(tab); } }, using ? S.house.using : owned ? S.house.pick : '⭐ ' + price));
     let body;
-    if (tab === 'color') body = h('div', { class: 'grid' }, ...HOUSE_COLORS.map(c => card('🏠', c.en, hs.color === c.id, hs.colors.includes(c.id) || !c.price, c.price, () => { hs.color = c.id; }, () => hs.colors.push(c.id), c.roof)));
+    if (tab === 'size') body = h('div', { class: 'grid' }, ...HOUSE_SIZES.map(z => { const using = (hs.size || 's') === z.id, owned = (hs.sizes || ['s']).includes(z.id) || !z.price;
+      return h('div', { class: 'cell' + (using ? ' active' : '') }, h('div', { class: 'size-pic' }, h('i', { style: `width:${z.w * 4}px;height:${z.d * 4}px` })), h('div', { class: 'cname' }, (LANG === 'ko' ? z.ko : z.en)), h('small', {}, `${z.w} × ${z.d}`),
+        h('button', { class: 'btn tiny ' + (using ? 'gray' : owned ? 'green' : 'gold'), onclick: () => { if (using) return; const go = () => { hs.size = z.id; save(owner); this.toast('✨ ' + S.house.sizeDone); this.close(); if (sc?.kind === 'myhouse' && sc.owner === owner) app.go.house(owner); else this.openHouseStyle('size'); };
+          if (owned) go(); else buy(z.price, () => { (hs.sizes ||= ['s']).push(z.id); go(); }); } }, using ? S.house.using : owned ? S.house.pick : '⭐ ' + z.price)); }));
+    else if (tab === 'color') body = h('div', { class: 'grid' }, ...HOUSE_COLORS.map(c => card('🏠', c.en, hs.color === c.id, hs.colors.includes(c.id) || !c.price, c.price, () => { hs.color = c.id; }, () => hs.colors.push(c.id), c.roof)));
     else if (tab === 'floor' || tab === 'wall') {
       const key = tab, list = tab === 'floor' ? 'floors' : 'walls', imgOf = id => (A.files('images/house_tiles') || []).find(n => n.split('/').pop().startsWith(id + '.'));
       hs[list] ||= ['wood', 'stripe'];
@@ -564,7 +584,8 @@ export const ui = {
         h('button', { class: 'tab' + (tab === 'color' ? ' on' : ''), onclick: () => this.openHouseStyle('color') }, '🎨 ' + S.house.color),
         h('button', { class: 'tab' + (tab === 'effect' ? ' on' : ''), onclick: () => this.openHouseStyle('effect') }, '🎆 ' + S.house.effect),
         h('button', { class: 'tab' + (tab === 'floor' ? ' on' : ''), onclick: () => this.openHouseStyle('floor') }, '🟫 ' + S.house.floor),
-        h('button', { class: 'tab' + (tab === 'wall' ? ' on' : ''), onclick: () => this.openHouseStyle('wall') }, '🧱 ' + S.house.wall)),
+        h('button', { class: 'tab' + (tab === 'wall' ? ' on' : ''), onclick: () => this.openHouseStyle('wall') }, '🧱 ' + S.house.wall),
+        h('button', { class: 'tab' + (tab === 'size' ? ' on' : ''), onclick: () => this.openHouseStyle('size') }, '📐 ' + S.house.size)),
       body, h('p', { class: 'small' }, S.ui.styleHint)), { wide: true, color: 'purple' });
   },
 
@@ -697,7 +718,7 @@ export const ui = {
     const st = { tr: met.some(m => m.i === opts.trainer) ? opts.trainer : met[0].i, give: null, get: null };
     const render = () => {
       const tr = trainerWithSwaps(st.tr);
-      const mine = ownedIds().filter(x => tradable(x) && petInfo(x).grade !== 'celestial');
+      const mine = ownedIds().filter(x => tradable(x) && petInfo(x).grade !== 'celestial'); st.noPets = !mine.length;
       rc(body,
         h('div', { class: 'tabs small-tabs' }, ...met.map(m => h('button', { class: 'tab' + (m.i === st.tr ? ' on' : ''), onclick: () => { st.tr = m.i; st.get = null; render(); } }, '🧒 ' + m.name))),
         h('div', { class: 'trade-bar' }, h('span', {}, '🤝 ' + t(S.trade.wants, { name: tr.name, el: VILLAGE_BY_ID[tr.favEl].en })),
@@ -706,12 +727,19 @@ export const ui = {
           h('div', { class: 'offer' + (st.give ? ' filled' : '') }, h('small', {}, S.trade.yours), st.give ? [petThumb(st.give, { size: 80 }), h('b', {}, petInfo(st.give).en), gradeTag(st.give)] : S.trade.pick),
           h('div', { class: 'arrow' }, '⇄'),
           h('div', { class: 'offer' + (st.get ? ' filled' : '') }, h('small', {}, tr.name), st.get ? [petThumb(st.get, { size: 80, silhouette: false }), h('b', {}, PET[st.get].en), gradeTag(st.get)] : S.trade.pick)),
-        h('h3', {}, S.trade.yourPets), h('div', { class: 'row wrap pick' }, ...mine.map(x => h('button', { class: 'mini' + (st.give === x ? ' on' : ''), onclick: () => { st.give = x; render(); } }, petThumb(x, { size: 50 })))),
+        h('h3', {}, S.trade.yourPets), st.noPets ? h('p', { class: 'center warn' }, '🥚 ' + S.trade.noMine) : null, h('div', { class: 'row wrap pick' }, ...mine.map(x => h('button', { class: 'mini' + (st.give === x ? ' on' : ''), onclick: () => { st.give = x; render(); } }, petThumb(x, { size: 50 })))),
         h('h3', {}, t(S.trade.theirPets, { name: tr.name })), h('div', { class: 'row wrap pick' }, ...tr.petIds.map(x => h('button', { class: 'mini' + (st.get === x ? ' on' : '') + (owns(x) ? ' have' : ''), onclick: () => { st.get = x; render(); } }, petThumb(x, { size: 50 })))));
     };
     render();
   },
   sendTrainerTrade(tr, st, render, npc) {
+    if (st.noPets) { // 바꿔 줄 펫이 없으면 트레이너가 웃으며 거절
+      sfx.error(); document.querySelector('.refused')?.remove();
+      const n = h('div', { class: 'refused' }, h('div', { class: 'rf-t' }, 'ⓘ ' + S.trade.refusedTitle), h('div', {}, t(S.trade.noPetsSay, { name: tr.name })));
+      document.body.append(n); setTimeout(() => n.remove(), 3500);
+      if (npc) npc.say(S.trade.noPetsNpc, 3);
+      return;
+    }
     if (!st.give || !st.get) { this.toast(S.trade.pickBoth); return; }
     let timer = 0;
     const wait = h('div', { class: 'wait-box' }, h('div', { class: 'wait-card' }, h('div', { class: 'wt' }, '📨 ' + S.trade.send), h('div', {}, t(S.trade.waiting, { name: tr.name })), h('div', { class: 'spin' }, '⏳'),
@@ -802,6 +830,7 @@ export const ui = {
               app.go.village(vid);
             } }, '🥚 ' + S.pp.testBigEgg),
             h('button', { class: 'btn', onclick: () => { this.close(true); this.openDream(); } }, '💙 ' + S.pp.testDream))),
+        this.dadBoxEditor(),
         h('h3', {}, '🌟 ' + S.parent.stars + ` (${f.coopStars}/5)`), h('div', { class: 'row' },
           h('button', { class: 'btn', onclick: () => { addCoopStar(); this.toast('🌟 ' + F().coopStars + '/5'); this.refreshHud(); this.parentPanel('give'); } }, '🌟 +1'),
           f.coopStars >= 5 && !f.bigEgg ? h('button', { class: 'btn pink', onclick: () => { f.bigEgg = { village: rand(VILLAGES).id, seed: Math.random() }; f.lastBigEggDay = null; save('family'); this.toast('🥚! ' + VILLAGE_BY_ID[f.bigEgg.village].en); this.refreshHud(); } }, S.pp.dropBig) : null));
@@ -899,3 +928,4 @@ function resizeImage(file, max) {
     }; img.src = URL.createObjectURL(file);
   });
 }
+Object.assign(ui, funUI); // 놀이 모음 화면들

@@ -101,7 +101,7 @@ export class Playground {
     else { food = A.textSprite(SNACKS[snack].emoji, { bg: null, emoji: true, font: '64px sans-serif' }); food.scale.set(0.45, 0.45, 1); }
     food.position.set(0, pet.height * 0.55, pet.radius + 0.35); pet.root.add(food);
     let bites = 0; const iv = setInterval(() => { bites++; food.scale.multiplyScalar(0.72); this.effects.spawn('·', pet.pos.clone().setY(0.4), { n: 3, size: 0.2, rise: -0.3 }); if (bites >= 3) { clearInterval(iv); pet.root.remove(food); this.effects.hearts(pet.pos.clone().setY(pet.height + 0.2), fav ? 7 : 3); } }, 600);
-    this.learn(pet, friendship(pet.pid, fav ? 6 : 3));
+    this.learn(pet, friendship(pet.pid, snack === 'rainbow' ? 12 : fav ? 6 : 3)); // 무지개 간식은 하트 듬뿍
   }
   throwBall() {
     if (this.ball) return;

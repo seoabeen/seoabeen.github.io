@@ -1,0 +1,598 @@
+// 놀이 모음: 행운 돌림판 · 실루엣 퀴즈 · 스탬프 여권 · 간식 섞기 · 낚시/화석 수집 · 우체통 · 우리 깃발 · 사진 액자 · 펫 기차
+// 마을/광장에 놓이는 것: 도장대 · 쌍둥이 발판 상자 · 아빠 깜짝 상자 · 낚시터(물마을) · 화석 캐기(땅마을) · 우체통 · 깃발
+import * as THREE from 'three';
+import { LANG, S, t } from './strings.js';
+import { P, F, today } from './save.js';
+import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js';
+import { state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js';
+import * as A from './assets.js';
+import { sfx } from './audio.js';
+import { app } from './app.js';
+import { Pet } from './actors.js';
+import { Follower } from './motion.js';
+import { makeDeco, toX, toZ } from './layout.js';
+import { petThumb } from './ui.js';
+
+const L = (ko, en) => (LANG === 'ko' ? ko : en);
+const pname = id => PROFILES.find(p => p.id === id)?.en || id;
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), ev => { if (k === 'onclick') sfx.button(); v(ev); });
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+/** images/fun/<이름>.webp 경로 (온라인 묶음에서도 이름으로 찾음) */
+export function funImg(name) {
+  const base = n => n.split('#')[0].split('/').pop().replace(/\.[^.]+$/, '');
+  const list = window.ASSET_MANIFEST?.files?.['images/fun'] || [];
+  return list.find(n => base(n) === name || n.endsWith('/' + name + '.webp')) || null;
+}
+const img = (name, cls = '', style = '') => { const s = funImg(name); return s ? h('img', { class: cls, src: s.startsWith('blob:') || s.startsWith('data:') ? s : encodeURI(s), style, draggable: 'false', alt: '' }) : h('span', { class: cls }, '❓'); };
+const texCache = {};
+function funTex(name) {
+  if (texCache[name]) return texCache[name];
+  const s = funImg(name); if (!s) return null;
+  const tx = new THREE.TextureLoader().load(s.startsWith('blob:') || s.startsWith('data:') ? s : encodeURI(s)); tx.colorSpace = THREE.SRGBColorSpace;
+  return (texCache[name] = tx);
+}
+
+// ---------- 저장 칸 ----------
+export function pf(p = me()) {
+  p.fun ||= {};
+  const f = p.fun;
+  f.stamps ||= {}; f.fish ||= {}; f.fossil ||= {}; f.dug ||= {};
+  f.quizN ??= 0; f.catchN ??= 0;
+  return f;
+}
+export function ff() {
+  const fam = F(); fam.fun ||= {};
+  const f = fam.fun; f.mail ||= []; f.flag ||= { bg: 1, emblem: 1 }; f.twin ||= {};
+  return f;
+}
+const dustTo = (pid, n) => { P(pid).dust += n; save(pid); };
+const localKids = () => (state.together ? [state.profile, state.p2] : [state.profile]);
+
+// ---------- 낚시·화석 목록 ----------
+export const FISH = [
+  { id: 'fish5', ko: '수염 메기', en: 'Whisker Catfish', w: 30 }, { id: 'fish2', ko: '방울 물고기', en: 'Bubble Fish', w: 25 },
+  { id: 'fish3', ko: '분홍 꼬리 물고기', en: 'Pink Tail', w: 20 }, { id: 'fish6', ko: '보랏빛 물고기', en: 'Violet Fish', w: 12 },
+  { id: 'fish1', ko: '금별 물고기', en: 'Gold Star Fish', w: 8 }, { id: 'fish4', ko: '무지개 물고기', en: 'Rainbow Fish', w: 5 },
+];
+export const FOSSILS = [
+  { id: 'fossil2', ko: '발자국 화석', en: 'Paw Print', w: 30 }, { id: 'fossil3', ko: '고사리 화석', en: 'Fern Fossil', w: 25 },
+  { id: 'fossil1', ko: '암모나이트', en: 'Ammonite', w: 20 }, { id: 'fossil6', ko: '삼엽충', en: 'Trilobite', w: 12 },
+  { id: 'fossil4', ko: '아기 용 화석', en: 'Baby Dragon Fossil', w: 8 }, { id: 'fossil5', ko: '호박 보석', en: 'Amber Gem', w: 5 },
+];
+const pickW = list => { let r = Math.random() * list.reduce((s, x) => s + x.w, 0); for (const x of list) if ((r -= x.w) <= 0) return x; return list[0]; };
+const nm = x => L(x.ko, x.en);
+const CATCH_PER_DAY = 5;
+
+// ---------- 돌림판 칸 (사진 위에서부터 시계 방향, 36°씩) ----------
+const WHEEL = ['star', 'paw', 'gift', 'egg', 'goldegg', 'coin', 'gift', 'mystery', 'candy', 'star'];
+function spinReward(kind) {
+  const p = me();
+  switch (kind) {
+    case 'star': { const n = 20; p.dust += n; return '✨ ' + t(S.res.dustN, { n }); }
+    case 'coin': { const n = 40; p.dust += n; return '✨ ' + t(S.res.dustN, { n }); }
+    case 'paw': { if (p.partner) { friendship(p.partner, 5); return '💗 ' + L(`${petInfo(p.partner).en}와(과) 친해졌어요!`, `${petInfo(p.partner).en} likes you more!`); } const n = 25; p.dust += n; return '✨ ' + t(S.res.dustN, { n }); }
+    case 'gift': { const k = randomSnack(); addSnack(k, 2); return SNACKS[k].emoji + ' ' + SNACKS[k].en + ' ×2'; }
+    case 'candy': { const k = p.partner ? favSnack(p.partner) : randomSnack(); addSnack(k, 3); return SNACKS[k].emoji + ' ' + SNACKS[k].en + ' ×3'; }
+    case 'egg': { const v = rand(VILLAGES); giveEgg({ el: v.id }); return '🥚 ' + t(S.ui.eggName, { v: v.en }); }
+    case 'goldegg': { addSnack('rainbow', 1); const v = rand(VILLAGES); giveEgg({ el: v.id }); return '🥚 ' + t(S.ui.eggName, { v: v.en }) + ' + 🌈'; }
+    default: { const n = 15 + Math.floor(Math.random() * 46); p.dust += n; return '🎁 ✨ ' + t(S.res.dustN, { n }); }
+  }
+}
+
+// ---------- 퀴즈 ----------
+const QUIZ_REWARD_PER_DAY = 3;
+function quizRound() {
+  const pool = PETS.filter(p => A.petImage(p.id));
+  const ans = rand(pool);
+  const others = pool.filter(p => p.id !== ans.id).sort(() => Math.random() - 0.5).slice(0, 2);
+  return { ans, opts: [ans, ...others].sort(() => Math.random() - 0.5) };
+}
+
+// ---------- 여권 빈칸 자리 (그림 안 % 위치) ----------
+const PASS_SLOTS = [[16.8, 31.0], [34.4, 31.0], [25.5, 48.4], [16.8, 66.2], [34.4, 66.2], [58.2, 31.0], [75.7, 31.0], [66.9, 48.4], [58.2, 66.2], [75.7, 66.2]];
+
+// =====================================================================
+// 화면(UI): ui 객체에 붙는 함수들 (this = ui)
+// =====================================================================
+export const funUI = {
+  // 놀이 모음 판
+  openFun() {
+    const p = me(), f = pf(p), fam = ff(), d = today();
+    const card = (icon, title, sub, fn, badge = false) => h('button', { class: 'fun-card' + (badge ? ' badge-on' : ''), onclick: fn },
+      h('div', { class: 'fun-ico' }, icon), h('div', { class: 'fun-title' }, title), sub ? h('div', { class: 'fun-sub' }, sub) : null);
+    const stamps = Object.keys(f.stamps).length;
+    const unread = fam.mail.filter(m => m.to === state.profile && !m.read).length;
+    const dad = fam.dadBox && !fam.dadBox.found ? fam.dadBox : null;
+    const fishN = Object.keys(f.fish).length + Object.keys(f.fossil).length;
+    const body = h('div', {},
+      dad ? h('button', { class: 'dad-banner', onclick: () => this.openDadNote(dad, false) }, '🎁 ' + t(L('아빠의 깜짝 상자가 {v}에 숨어 있어요! (쪽지 보기)', 'Dad hid a surprise box in {v}! (read note)'), { v: t(S.vname, { v: VILLAGE_BY_ID[dad.vid]?.en || '' }) })) : null,
+      h('div', { class: 'fun-grid' },
+        card(img('wheel', 'fun-pic'), L('행운 돌림판', 'Lucky Wheel'), f.spinDay === d ? L('내일 또 돌려요', 'Come back tomorrow') : L('오늘 한 번 무료!', 'One free spin today!'), () => this.openWheel(), f.spinDay !== d),
+        card(img('quiz_bg', 'fun-pic wide'), L('실루엣 퀴즈', 'Shadow Quiz'), t(L('오늘 선물 {n}/{m}', 'Prizes today {n}/{m}'), { n: f.quizDay === d ? f.quizN : 0, m: QUIZ_REWARD_PER_DAY }), () => this.openQuiz()),
+        card(img('passport', 'fun-pic wide'), L('스탬프 여권', 'Stamp Passport'), `${stamps}/10`, () => this.openPassport()),
+        card(img('stamp_snack', 'fun-pic'), L('간식 섞기', 'Snack Mixer'), '🌈 ×' + (p.snacks.rainbow || 0), () => this.openMix()),
+        card(img('fish4', 'fun-pic'), L('낚시·화석 수집함', 'Fish & Fossils'), `${fishN}/12`, () => this.openCollection()),
+        card(img('sticker3', 'fun-pic'), L('우체통', 'Mailbox'), unread ? t(L('새 편지 {n}통!', '{n} new!'), { n: unread }) : L('남매에게 편지 보내기', 'Send a sticker'), () => this.openMailbox(), unread > 0),
+        card(img('flag' + fam.flag.bg, 'fun-pic'), L('우리 깃발', 'Our Flag'), L('서아는 무늬, 서빈이는 스티커', 'Seoah: pattern, Seobin: sticker'), () => this.openFlag()),
+        card('🚂', L('펫 기차놀이', 'Pet Parade'), f.train ? L('켜짐 — 우리 팀이 줄줄이!', 'On — your team follows!') : L('꺼짐', 'Off'), () => { f.train = !f.train; save(); this.toast(f.train ? '🚂 ' + L('우리 팀이 줄줄이 따라와요!', 'Your team follows in a line!') : '🚂 ' + L('기차놀이 끝!', 'Parade off'), 2200); engine?.current?.setupTrain?.(); this.openFun(); }, f.train)));
+    this.open('🎪 ' + L('놀이', 'Fun'), body, { wide: true, color: 'pink' });
+  },
+
+  // ---------- 행운 돌림판 ----------
+  openWheel() {
+    const f = pf(), d = today();
+    const wheel = img('wheel', 'wheel-img');
+    const out = h('div', { class: 'wheel-out' }, f.spinDay === d ? L('오늘은 이미 돌렸어요. 내일 또 만나요!', 'Already spun today. See you tomorrow!') : '');
+    const btn = h('button', { class: 'btn big', disabled: f.spinDay === d ? '' : null, onclick: () => {
+      if (pf().spinDay === today()) return;
+      btn.disabled = true;
+      const r = Math.random(); // 꽝 없음: 알 8%, 황금알 4%
+      const kind = r < 0.04 ? 'goldegg' : r < 0.12 ? 'egg' : rand(['star', 'paw', 'gift', 'coin', 'mystery', 'candy', 'star', 'gift']);
+      const idxs = WHEEL.map((k, i) => (k === kind ? i : -1)).filter(i => i >= 0), k = rand(idxs);
+      const turn = 360 * 5 + (360 - (k * 36 + 18)) + (Math.random() - 0.5) * 20;
+      wheel.style.transition = 'transform 4.2s cubic-bezier(.12,.75,.15,1)'; wheel.style.transform = `rotate(${turn}deg)`;
+      sfx.whoosh?.();
+      let ticks = 0; const tk = setInterval(() => { if (++ticks > 24) clearInterval(tk); sfx.pop?.(); }, 150);
+      setTimeout(() => {
+        pf().spinDay = today(); const what = spinReward(kind); save(); this.refreshHud(); sfx.coin(); this.flash?.();
+        out.textContent = '🎉 ' + what;
+      }, 4300);
+    } }, '🎡 ' + L('돌리기!', 'Spin!'));
+    this.open('🎡 ' + L('행운 돌림판', 'Lucky Wheel'), h('div', { class: 'center' },
+      h('div', { class: 'wheel-box' }, wheel, h('div', { class: 'wheel-pin' }, '▼')),
+      h('p', {}, L('꽝은 없어요! 하루에 한 번 돌릴 수 있어요.', 'No losing! One spin a day.')), btn, out), { color: 'pink' });
+  },
+
+  // ---------- 실루엣 퀴즈 ----------
+  openQuiz() {
+    const f = pf(), d = today();
+    if (f.quizDay !== d) { f.quizDay = d; f.quizN = 0; }
+    const { ans, opts } = quizRound();
+    const pic = h('div', { class: 'quiz-pic' }, petThumb(ans.id, { silhouette: true, size: 220 }));
+    const msg = h('div', { class: 'quiz-msg' }, L('누구의 그림자일까요?', 'Whose shadow is this?'));
+    let done = false;
+    const btns = opts.map(o => h('button', { class: 'btn quiz-opt', onclick: e => {
+      if (done) return; done = true;
+      const ok = o.id === ans.id;
+      pic.replaceChildren(petThumb(ans.id, { size: 220 }));
+      btns.forEach(b => b.classList.add('off')); e.currentTarget.classList.add(ok ? 'right' : 'wrong');
+      btns[opts.indexOf(ans)].classList.add('right');
+      const ff2 = pf();
+      if (ok) {
+        sfx.coin(); let extra = '';
+        if (ff2.quizN < QUIZ_REWARD_PER_DAY) { ff2.quizN++; me().dust += 10; extra = ' ✨+10'; }
+        msg.textContent = '🎉 ' + L('정답! ', 'Correct! ') + ans.en + extra;
+      } else { sfx.error?.(); msg.textContent = '😊 ' + t(L('정답은 {p}였어요!', 'It was {p}!'), { p: ans.en }); }
+      save(); this.refreshHud();
+      next.style.display = '';
+    } }, o.en));
+    const next = h('button', { class: 'btn pink', style: 'display:none', onclick: () => this.openQuiz() }, L('다음 문제 ➜', 'Next ➜'));
+    this.open('❓ ' + L('실루엣 퀴즈', 'Shadow Quiz'), h('div', { class: 'quiz-stage', style: funImg('quiz_bg') ? `background-image:url("${funImg('quiz_bg')}")` : '' },
+      h('div', { class: 'quiz-board' }, pic, msg), h('div', { class: 'quiz-opts' }, ...btns), next,
+      h('div', { class: 'quiz-note' }, t(L('오늘 별가루 선물: {n}/{m}', 'Stardust prizes today: {n}/{m}'), { n: f.quizN, m: QUIZ_REWARD_PER_DAY }))), { wide: true, color: 'green' });
+  },
+
+  // ---------- 스탬프 여권 ----------
+  openPassport(justStamped = null) {
+    const f = pf();
+    const book = h('div', { class: 'passport', style: funImg('passport') ? `background-image:url("${funImg('passport')}")` : '' },
+      ...VILLAGES.map((v, i) => { const [x, y] = PASS_SLOTS[i]; const got = f.stamps[v.id];
+        return h('div', { class: 'pslot' + (got ? ' got' : '') + (justStamped === v.id ? ' thump' : ''), style: `left:${x}%;top:${y}%` },
+          got ? img('stamp_' + v.id, 'pstamp') : h('span', { class: 'pname' }, t(S.vname, { v: v.en }))); }));
+    const n = Object.keys(f.stamps).length;
+    this.open('📒 ' + L('스탬프 여권', 'Stamp Passport') + ` (${n}/10)`, h('div', { class: 'center' }, book,
+      h('p', {}, n >= 10 ? '🏆 ' + L('10개 마을 도장을 다 모았어요! 대단해요!', 'All 10 stamps! Amazing!') : L('마을마다 있는 📒 도장대에서 도장을 찍어요. 10개를 모으면 큰 선물!', 'Find the 📒 stamp stand in each village. Collect all 10 for a big prize!'))), { wide: true, color: 'orange' });
+  },
+  stampVillage(vid) {
+    const f = pf();
+    if (f.stamps[vid]) { this.openPassport(); return; }
+    f.stamps[vid] = today(); sfx.pop?.(); setTimeout(() => sfx.coin(), 300);
+    let bonus = '';
+    if (Object.keys(f.stamps).length >= 10 && !f.stampDone) { f.stampDone = true; me().dust += 300; giveEgg({ el: rand(VILLAGES).id }); addSnack('rainbow', 2); bonus = '🏆 ' + L('여권 완성! ✨300 + 알 + 🌈×2', 'Passport complete! ✨300 + egg + 🌈×2'); }
+    else { me().dust += 15; }
+    save(); this.refreshHud();
+    this.openPassport(vid);
+    this.toast(bonus || '📒 ' + t(L('{v} 도장 쾅! ✨+15', '{v} stamp! ✨+15'), { v: t(S.vname, { v: VILLAGE_BY_ID[vid].en }) }), 3500);
+  },
+
+  // ---------- 간식 섞기 ----------
+  openMix(sel = []) {
+    const p = me();
+    const left = k => (p.snacks[k] || 0) - sel.filter(x => x === k).length;
+    const pick = k => { if (sel.length >= 2 || left(k) <= 0) return; this.openMix([...sel, k]); };
+    const bowl = h('div', { class: 'mix-bowl' }, ...[0, 1].map(i => h('div', { class: 'mix-slot' }, sel[i] ? snackImg(sel[i]) : '?')), h('div', { class: 'mix-arrow' }, '➜'), h('div', { class: 'mix-slot result' }, snackImg('rainbow')));
+    const go = h('button', { class: 'btn big pink', disabled: sel.length < 2 ? '' : null, onclick: () => {
+      for (const k of sel) p.snacks[k]--; addSnack('rainbow', 1); save(); sfx.coin(); this.flash?.();
+      this.toast('🌈 ' + L('특제 무지개 간식 완성! 먹이면 엄청 친해져요.', 'Rainbow Treat made! Pets love it.'), 3000); this.openMix();
+    } }, '🥣 ' + L('섞기!', 'Mix!'));
+    this.open('🌈 ' + L('간식 섞기', 'Snack Mixer'), h('div', { class: 'center' },
+      h('p', {}, L('간식 2개를 골라 섞으면 특제 무지개 간식이 돼요! (놀이터에서 먹이면 하트가 듬뿍)', 'Pick any 2 snacks to make a Rainbow Treat! (feed it at the playground for lots of hearts)')),
+      bowl, h('div', { class: 'row center-row' }, go, sel.length ? h('button', { class: 'btn gray', onclick: () => this.openMix() }, L('다시 고르기', 'Reset')) : null),
+      h('div', { class: 'grid' }, ...Object.entries(SNACKS).filter(([k]) => k !== 'rainbow').map(([k, s]) => h('button', { class: 'cell', disabled: left(k) <= 0 ? '' : null, onclick: () => pick(k) }, snackImg(k), h('div', { class: 'cname' }, s.en), h('div', { class: 'cname' }, '×' + left(k))))),
+      h('p', { class: 'small' }, '🌈 ' + L('가진 무지개 간식', 'Rainbow Treats') + ': ' + (p.snacks.rainbow || 0))), { wide: true, color: 'pink' });
+  },
+
+  // ---------- 낚시·화석 수집함 ----------
+  openCollection() {
+    const f = pf();
+    const grid = (list, have) => h('div', { class: 'grid coll' }, ...list.map(x => h('div', { class: 'cell' + (have[x.id] ? '' : ' none') }, img(x.id, 'coll-pic'), h('div', { class: 'cname' }, have[x.id] ? nm(x) : '???'), h('div', { class: 'cname' }, have[x.id] ? '×' + have[x.id] : ''))));
+    this.open('🐟 ' + L('낚시·화석 수집함', 'Fish & Fossils'), h('div', {},
+      h('h3', {}, '🎣 ' + L('물마을 낚시', 'Water Village fishing') + ` (${Object.keys(f.fish).length}/6)`), grid(FISH, f.fish),
+      h('h3', {}, '⛏️ ' + L('땅마을 화석', 'Earth Village fossils') + ` (${Object.keys(f.fossil).length}/6)`), grid(FOSSILS, f.fossil),
+      h('p', { class: 'small' }, L('물마을의 🎣 낚시터, 땅마을의 ⛏️ 반짝이는 흙더미를 찾아보세요!', 'Find the 🎣 fishing spot in Water Village and ⛏️ sparkly dirt in Earth Village!'))), { wide: true, color: 'blue' });
+  },
+
+  /** 한 번 누르기 놀이: 움직이는 표시가 초록 칸에 왔을 때 누르기 (3번 놓쳐도 하나는 꼭 줌) */
+  timingGame({ title, icon, hint, onDone }) {
+    let pos = 0, dir = 1, alive = true, tries = 0, raf = 0;
+    const zoneW = 26, zone = 15 + Math.random() * (100 - zoneW - 30);
+    const mark = h('div', { class: 'tg-mark' }), bar = h('div', { class: 'tg-bar' }, h('div', { class: 'tg-zone', style: `left:${zone}%;width:${zoneW}%` }), mark);
+    const msg = h('div', { class: 'tg-msg' }, hint);
+    const finish = good => { alive = false; cancelAnimationFrame(raf); removeEventListener('keydown', key); this.close(true); onDone(good); };
+    const press = () => {
+      if (!alive) return;
+      if (pos >= zone && pos <= zone + zoneW) { sfx.coin(); finish(true); return; }
+      tries++; sfx.error?.();
+      if (tries >= 3) { msg.textContent = L('괜찮아요! 그래도 하나 잡았어요 😊', 'That\'s okay! You still got one 😊'); setTimeout(() => finish(false), 900); alive = false; }
+      else msg.textContent = t(L('아쉬워요! 다시 한 번 ({n}번 남음)', 'So close! Try again ({n} left)'), { n: 3 - tries });
+    };
+    const key = e => { if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); press(); } };
+    addEventListener('keydown', key);
+    let last = performance.now();
+    const tick = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; pos += dir * dt * 70; if (pos > 100) { pos = 100; dir = -1; } if (pos < 0) { pos = 0; dir = 1; } mark.style.left = pos + '%'; if (alive) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    this.open(icon + ' ' + title, h('div', { class: 'center tg' }, h('div', { class: 'tg-icon' }, icon), msg, bar, h('button', { class: 'btn big', onclick: press }, L('지금!', 'Now!'))), { onClose: () => { alive = false; cancelAnimationFrame(raf); removeEventListener('keydown', key); } });
+  },
+  goFish() {
+    const f = pf(), d = today();
+    if (f.catchDay !== d) { f.catchDay = d; f.catchN = 0; }
+    if (f.catchN >= CATCH_PER_DAY) { this.toast('🎣 ' + L('오늘은 물고기들이 쉬어요. 내일 또 와요!', 'The fish are resting. Come back tomorrow!'), 3000); return; }
+    this.timingGame({ title: L('낚시하기', 'Fishing'), icon: '🎣', hint: L('찌가 초록 칸에 오면 "지금!"', 'Press "Now!" in the green zone'), onDone: good => {
+      const fish = good ? pickW(FISH) : FISH[0]; this.gotItem(fish, 'fish');
+    } });
+  },
+  digFossil(onDug) {
+    this.timingGame({ title: L('화석 캐기', 'Fossil Dig'), icon: '⛏️', hint: L('삽이 초록 칸에 오면 "지금!"', 'Press "Now!" in the green zone'), onDone: good => {
+      const fos = good ? pickW(FOSSILS) : FOSSILS[0]; this.gotItem(fos, 'fossil'); onDug?.();
+    } });
+  },
+  gotItem(x, kind) {
+    const f = pf(), coll = kind === 'fish' ? f.fish : f.fossil, isNew = !coll[x.id];
+    coll[x.id] = (coll[x.id] || 0) + 1; if (kind === 'fish') f.catchN++;
+    const dust = 5 + (isNew ? 20 : 0); me().dust += dust; save(); this.refreshHud();
+    this.open((isNew ? '🆕 ' : '🎉 ') + nm(x), h('div', { class: 'center' }, img(x.id, 'got-pic'), h('p', { class: 'big' }, (isNew ? L('처음 찾았어요! ', 'First one! ') : '') + '✨+' + dust),
+      h('button', { class: 'btn', onclick: () => this.close() }, L('좋아!', 'Yay!'))), { color: 'blue' });
+  },
+
+  // ---------- 우체통 ----------
+  openMailbox(owner = state.profile) {
+    const fam = ff();
+    if (owner !== state.profile && !(state.together && owner === state.p2)) { this.sendMail(owner); return; }
+    const mine = fam.mail.filter(m => m.to === owner).slice(-30).reverse();
+    let gotSnacks = 0;
+    for (const m of mine) if (!m.read) { m.read = 1; if (m.snack) { addSnack(m.snack, 1, owner); gotSnacks++; } }
+    if (mine.length) save('family', owner);
+    const other = owner === 'seoah' ? 'seobin' : 'seoah';
+    this.open('📮 ' + t(L('{n}의 우체통', "{n}'s mailbox"), { n: pname(owner) }), h('div', {},
+      gotSnacks ? h('p', { class: 'center' }, '🍬 ' + t(L('선물 간식 {n}개를 받았어요!', 'You got {n} snack gifts!'), { n: gotSnacks })) : null,
+      mine.length ? h('div', { class: 'mail-list' }, ...mine.map(m => h('div', { class: 'mail' }, img('sticker' + m.sticker, 'mail-sticker'),
+        h('div', {}, h('b', {}, pname(m.from)), h('div', { class: 'small' }, new Date(m.t).toLocaleDateString()), m.snack ? h('div', {}, '🎁 ', snackImg(m.snack, 'inline'), ' ' + SNACKS[m.snack].en) : null))))
+        : h('p', { class: 'center' }, L('아직 편지가 없어요.', 'No mail yet.')),
+      h('div', { class: 'center' }, h('button', { class: 'btn pink', onclick: () => this.sendMail(other) }, '💌 ' + t(L('{n}에게 보내기', 'Send to {n}'), { n: pname(other) })))), { wide: true, color: 'pink' });
+  },
+  sendMail(to, sticker = null, snack = null) {
+    const from = state.together && to === state.profile ? state.p2 : state.profile;
+    const p = P(from);
+    const body = h('div', {},
+      h('h3', {}, '1. ' + L('스티커 고르기', 'Pick a sticker')),
+      h('div', { class: 'sticker-row' }, ...[1, 2, 3, 4, 5, 6].map(i => h('button', { class: 'stk' + (sticker === i ? ' on' : ''), onclick: () => this.sendMail(to, i, snack) }, img('sticker' + i, 'stk-pic')))),
+      h('h3', {}, '2. ' + L('간식도 같이 보낼까요? (선택)', 'Add a snack? (optional)')),
+      h('div', { class: 'grid small-grid' }, ...Object.keys(SNACKS).filter(k => (p.snacks[k] || 0) > 0).map(k => h('button', { class: 'cell' + (snack === k ? ' on' : ''), onclick: () => this.sendMail(to, sticker, snack === k ? null : k) }, snackImg(k), h('div', { class: 'cname' }, '×' + p.snacks[k])))),
+      h('div', { class: 'center' }, h('button', { class: 'btn big pink', disabled: sticker ? null : '', onclick: () => {
+        if (snack) { if (!p.snacks[snack]) return; p.snacks[snack]--; }
+        ff().mail.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from, to, sticker, snack, t: Date.now() });
+        if (ff().mail.length > 60) ff().mail.splice(0, ff().mail.length - 60);
+        save('family', from); sfx.coin(); this.close();
+        this.toast('💌 ' + t(L('{n}에게 편지를 보냈어요!', 'Sent to {n}!'), { n: pname(to) }), 2800);
+        engine?.current?.refreshMailFlags?.();
+      } }, '📮 ' + L('보내기', 'Send'))));
+    this.open('💌 ' + t(L('{n}에게 편지', 'Mail to {n}'), { n: pname(to) }), body, { wide: true, color: 'pink' });
+  },
+
+  // ---------- 우리 깃발 ----------
+  openFlag() {
+    const fl = ff().flag;
+    const canBg = state.profile === 'seoah' || state.together || !['seoah', 'seobin'].includes(state.profile);
+    const canEm = state.profile === 'seobin' || state.together || !['seoah', 'seobin'].includes(state.profile);
+    const set = (k, v) => { ff().flag[k] = v; save('family'); sfx.pop?.(); engine?.current?.refreshFlag?.(); this.openFlag(); };
+    this.open('🚩 ' + L('우리 깃발', 'Our Flag'), h('div', { class: 'center' },
+      h('div', { class: 'flag-preview' }, img('flag' + fl.bg, 'flag-bg'), img('emblem' + fl.emblem, 'flag-em')),
+      h('h3', {}, '👧 ' + L('서아: 바탕 무늬', 'Seoah: pattern') + (canBg ? '' : ' 🔒')),
+      h('div', { class: 'sticker-row' }, ...[1, 2, 3, 4, 5, 6].map(i => h('button', { class: 'stk' + (fl.bg === i ? ' on' : ''), disabled: canBg ? null : '', onclick: () => set('bg', i) }, img('flag' + i, 'stk-pic')))),
+      h('h3', {}, '👦 ' + L('서빈: 가운데 스티커', 'Seobin: sticker') + (canEm ? '' : ' 🔒')),
+      h('div', { class: 'sticker-row' }, ...[1, 2, 3, 4, 5, 6].map(i => h('button', { class: 'stk' + (fl.emblem === i ? ' on' : ''), disabled: canEm ? null : '', onclick: () => set('emblem', i) }, img('emblem' + i, 'stk-pic')))),
+      h('p', { class: 'small' }, L('둘이 고른 깃발이 광장 분수 옆에 펄럭여요!', 'Your flag waves next to the plaza fountain!'))), { wide: true, color: 'green' });
+  },
+
+  // ---------- 아빠 깜짝 상자 ----------
+  openDadNote(box, found) {
+    const note = h('div', { class: 'dad-note', style: funImg('note') ? `background-image:url("${funImg('note')}")` : '' },
+      h('div', { class: 'dad-text' }, box.note || L('아빠가 숨겨 둔 상자를 찾아보렴!', 'Find the box Dad hid!')));
+    this.open(found ? '🎉 ' + L('아빠의 깜짝 상자를 찾았어요!', 'You found Dad\'s surprise!') : '✉️ ' + L('아빠의 쪽지', 'Note from Dad'), h('div', { class: 'center' }, note,
+      found ? h('p', { class: 'big' }, found) : h('p', {}, '🗺️ ' + t(L('{v} 어딘가에 숨어 있어요!', 'Somewhere in {v}!'), { v: t(S.vname, { v: VILLAGE_BY_ID[box.vid]?.en || '' }) }))), { color: 'orange' });
+  },
+  dadBoxEditor() {
+    const fam = ff(), cur = fam.dadBox;
+    const sel = h('select', { class: 'inp' }, ...VILLAGES.map(v => h('option', { value: v.id }, t(S.vname, { v: v.en }))));
+    const rw = h('select', { class: 'inp' }, h('option', { value: 'dust' }, '✨ ' + L('별가루 100', 'Stardust 100')), h('option', { value: 'egg' }, '🥚 ' + L('알 1개', '1 egg')), h('option', { value: 'snack' }, '🌈 ' + L('무지개 간식 3개', '3 Rainbow Treats')));
+    const ta = h('textarea', { class: 'inp', rows: 3, maxlength: 120, placeholder: L('예: 불마을 큰 나무 뒤를 찾아봐!', 'e.g. Look behind the big tree!') });
+    return h('div', { class: 'box' }, h('h3', {}, '🎁 ' + L('아빠의 깜짝 상자', "Dad's surprise box")),
+      cur ? h('p', {}, (cur.found ? '✅ ' + t(L('{n}이(가) 찾았어요!', '{n} found it!'), { n: pname(cur.found.by) }) : '⏳ ' + t(L('{v}에 숨겨져 있어요 (아직 못 찾음)', 'Hidden in {v} (not found yet)'), { v: t(S.vname, { v: VILLAGE_BY_ID[cur.vid]?.en }) })) + ' — “' + (cur.note || '') + '”') : null,
+      h('div', { class: 'row wrap' }, sel, rw), ta,
+      h('div', { class: 'row' }, h('button', { class: 'btn pink', onclick: () => {
+        ff().dadBox = { id: Date.now().toString(36), vid: sel.value, note: ta.value.trim().slice(0, 120), reward: rw.value, found: null };
+        save('family'); this.toast('🎁 ' + L('상자를 숨겼어요! 아이들 놀이판에 쪽지가 보여요.', 'Box hidden! The note shows in the Fun menu.'), 3500); this.parentPanel?.('give');
+      } }, '🎁 ' + L('숨기기', 'Hide it')), cur ? h('button', { class: 'btn gray', onclick: () => { ff().dadBox = null; save('family'); this.parentPanel?.('give'); } }, L('치우기', 'Remove')) : null));
+  },
+
+  // ---------- 사진 액자 (집) ----------
+  openFrames(owner = state.profile) {
+    const p = P(owner); p.house.frames ||= [];
+    const fr = p.house.frames;
+    const slot = i => { const x = fr[i];
+      return h('button', { class: 'frame-slot', onclick: () => this.pickFramePhoto(owner, i) },
+        h('div', { class: 'frame-mini' }, x ? h('img', { class: 'fm-photo', src: x.img }) : h('span', { class: 'fm-empty' }, '+'), img(['frame_wood', 'frame_gold', 'frame_pink'][x?.style ?? 0], 'fm-frame')),
+        x ? h('div', { class: 'small' }, L('바꾸기', 'Change')) : h('div', { class: 'small' }, L('사진 걸기', 'Hang a photo'))); };
+    this.open('🖼️ ' + L('사진 액자', 'Photo Frames'), h('div', { class: 'center' },
+      h('p', {}, L('사진첩의 사진을 벽에 걸어요. (사진은 놀이터나 📷로 찍어요)', 'Hang album photos on your wall. (Take photos at the playground or with 📷)')),
+      h('div', { class: 'row center-row' }, slot(0), slot(1), slot(2))), { wide: true, color: 'orange' });
+  },
+  pickFramePhoto(owner, i, photo = null) {
+    const album = P(state.profile).album || [];
+    if (!photo) {
+      const cur = P(owner).house.frames?.[i];
+      if (!album.length && !cur) { this.toast('📷 ' + L('사진첩이 비어 있어요. 먼저 사진을 찍어요!', 'Your album is empty. Take a photo first!'), 3000); return; }
+      this.open('🖼️ ' + L('어떤 사진을 걸까요?', 'Which photo?'), h('div', {},
+        album.length ? h('div', { class: 'grid photo-grid' }, ...album.slice().reverse().map(a => h('button', { class: 'cell', onclick: () => this.pickFramePhoto(owner, i, a.img) }, h('img', { class: 'album-thumb', src: a.img })))) : h('p', { class: 'center' }, L('사진첩이 비어 있어요.', 'Album is empty.')),
+        cur ? h('div', { class: 'center' }, h('button', { class: 'btn gray', onclick: () => { P(owner).house.frames.splice(i, 1); save(owner); engine?.current?.refreshFrames?.(); this.openFrames(owner); } }, L('이 액자 떼기', 'Take down'))) : null), { wide: true, color: 'orange' });
+      return;
+    }
+    this.open('🖼️ ' + L('액자 고르기', 'Pick a frame'), h('div', { class: 'row center-row' }, ...[0, 1, 2].map(st => h('button', { class: 'frame-slot', onclick: async () => {
+      const small = await shrinkPhoto(photo, 360);
+      const p = P(owner); p.house.frames ||= []; p.house.frames[i] = { img: small, style: st };
+      p.house.frames = p.house.frames.filter(Boolean).slice(0, 3); save(owner); sfx.coin();
+      engine?.current?.refreshFrames?.(); this.close(); this.toast('🖼️ ' + L('벽에 걸었어요!', 'Hung on the wall!'));
+    } }, h('div', { class: 'frame-mini' }, h('img', { class: 'fm-photo', src: photo }), img(['frame_wood', 'frame_gold', 'frame_pink'][st], 'fm-frame'))))), { wide: true, color: 'orange' });
+  },
+};
+let engine = null; import('./engine.js').then(m => { engine = m.engine; });
+
+function snackImg(k, cls = 'big-emoji') {
+  const src = (window.ASSET_MANIFEST?.files?.['images/snacks'] || []).find(n => n.split('#')[0].split('/').pop().replace(/\.[^.]+$/, '') === k);
+  return src ? h('img', { class: 'egg-pic ' + cls, src: src.startsWith('blob:') ? src : encodeURI(src), draggable: 'false' }) : h('span', { class: cls }, SNACKS[k]?.emoji || '🍪');
+}
+function shrinkPhoto(src, max) {
+  return new Promise(res => { const im = new Image(); im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; im.onerror = () => res(src); im.src = src; });
+}
+
+// =====================================================================
+// 3D: 마을·광장·집에 놓이는 것
+// =====================================================================
+function disc(texName, r, color = '#ffffff') {
+  const tx = funTex(texName);
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshStandardMaterial({ map: tx, color, transparent: true, roughness: 0.6, emissive: '#000000' }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.receiveShadow = true; return m;
+}
+function billboard(texName, size) {
+  const tx = funTex(texName); if (!tx) return new THREE.Group();
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); s.scale.set(size, size, 1); return s;
+}
+const seeded = str => { let h2 = 2166136261; for (const c of str) h2 = Math.imul(h2 ^ c.charCodeAt(0), 16777619); return () => { h2 = Math.imul(h2 ^ (h2 >>> 15), 2246822507); h2 = Math.imul(h2 ^ (h2 >>> 13), 3266489909); return ((h2 ^= h2 >>> 16) >>> 0) / 4294967296; }; };
+
+/** 마을에 놀이 거리 놓기 (village.build 끝에서 부름) */
+export async function addFunToVillage(v, { board }) {
+  const vid = v.vid, upd = [];
+  // 1) 스탬프 도장대: 게시판 옆
+  {
+    let sp = board.clone().add(new THREE.Vector3(2.8, 0, 0.6));
+    if (!v.free(sp.x, sp.z, 0.8)) sp = v.randomFreeSpot(seeded('stamp' + vid), 6);
+    const g = new THREE.Group(); g.position.copy(sp);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.1, 10), new THREE.MeshStandardMaterial({ color: '#9a6a3f', roughness: 0.8 })); post.position.y = 0.55;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.16, 18), new THREE.MeshStandardMaterial({ color: '#c98a52', roughness: 0.7 })); top.position.y = 1.15;
+    const st = billboard('stamp_' + vid, 1.1); st.position.y = 1.85;
+    g.add(post, top, st); g.traverse(o => o.isMesh && (o.castShadow = true)); v.scene.add(g); v.addCollider(sp.x, sp.z, 0.4);
+    const it = v.addInteract({ pos: sp.clone().add(new THREE.Vector3(0, 0, 1.1)), r: 2, label: '📒 ' + (pf().stamps[vid] ? L('여권 보기', 'Passport') : L('도장 찍기', 'Get stamp')), use: () => { app.ui.stampVillage(vid); it.label = '📒 ' + L('여권 보기', 'Passport'); } });
+    upd.push((dt, time) => { st.position.y = 1.85 + Math.sin(time * 2) * 0.08; st.material.rotation = Math.sin(time * 1.2) * 0.12; });
+  }
+  // 2) 쌍둥이 발판 상자 (하루 한 번, 마을마다): 분홍·파랑 발판에 동시에 올라가면 열림
+  if (ff().twin[vid] !== today()) {
+    const rnd = seeded('twin' + vid + today()), sp = v.randomFreeSpot(rnd, 9);
+    const chest = (await A.decoModel('chest', vid, 1, 1.15, true)) || makeDeco('chest', v.L?.theme || {}, 1.15);
+    chest.position.copy(sp); chest.rotation.y = Math.atan2(v.center.x - sp.x, v.center.z - sp.z); v.scene.add(chest); v.addCollider(sp.x, sp.z, 0.7);
+    const side = new THREE.Vector3(Math.cos(chest.rotation.y), 0, -Math.sin(chest.rotation.y)), fwd = new THREE.Vector3(Math.sin(chest.rotation.y), 0, Math.cos(chest.rotation.y));
+    const pads = [-1, 1].map((s, i) => { const pos = sp.clone().addScaledVector(side, s * 1.7).addScaledVector(fwd, 2.2); const d = disc(i ? 'plate_blue' : 'plate_pink', 0.85); d.position.x = pos.x; d.position.z = pos.z; v.scene.add(d); return { d, pos }; });
+    const lbl = A.textSprite('👧👦 ' + L('둘이 같이 올라가요!', 'Stand on both!'), { size: 0.42 }); lbl.position.copy(sp).setY((chest.userData.height || 1) + 1.1); v.scene.add(lbl);
+    let open = false, hintT = 0;
+    upd.push((dt, time) => {
+      if (open) return;
+      const actors = [...v.kids, ...(v.ghostKids?.() || [])];
+      const on = pads.map(pd => actors.find(k => Math.hypot(k.pos.x - pd.pos.x, k.pos.z - pd.pos.z) < 0.95));
+      pads.forEach((pd, i) => { pd.d.material.emissive.set(on[i] ? (i ? '#2a6cff' : '#ff4f9a') : '#000000'); pd.d.material.emissiveIntensity = on[i] ? 0.5 + Math.sin(time * 8) * 0.2 : 0; });
+      if (on[0] && on[1] && on[0] !== on[1]) {
+        open = true; v.scene.remove(lbl); ff().twin[vid] = today();
+        const at = sp.clone().setY((chest.userData.height || 1) + 0.3);
+        v.effects.burst('🎉', at, 18, 0.6); sfx.coin(); setTimeout(() => sfx.hatch?.('rare'), 300);
+        const k = randomSnack(); let what = '✨ 30 + ' + SNACKS[k].emoji + '×2';
+        for (const id of localKids()) { P(id).dust += 30; addSnack(k, 2, id); }
+        addCoopStar(); what += ' + 🌟';
+        save('family', ...localKids()); app.ui.refreshHud();
+        app.ui.toast('👧👦 ' + L('쌍둥이 상자가 열렸어요! ', 'Twin chest opened! ') + what, 3800);
+        chest.traverse(o => { if (o.isMesh && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.65); } });
+      } else if ((on[0] || on[1]) && (hintT -= dt) <= 0) { hintT = 7; app.ui.toast('👧👦 ' + L('한 명 더 반대쪽 발판에 올라가야 열려요!', 'Someone else must stand on the other pad!'), 2500); }
+    });
+  }
+  // 3) 아빠 깜짝 상자
+  const box = ff().dadBox;
+  if (box && !box.found && box.vid === vid) {
+    const sp = v.randomFreeSpot(seeded('dad' + box.id), 10);
+    const chest = (await A.decoModel('chest', vid, 2, 1.25, true)) || makeDeco('chest', v.L?.theme || {}, 1.25);
+    chest.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.emissive?.set('#ffcc33'); if (o.material.emissive) o.material.emissiveIntensity = 0.25; } });
+    chest.position.copy(sp); v.scene.add(chest); v.addCollider(sp.x, sp.z, 0.7);
+    const glow = billboard('stamp_light', 0.9); glow.position.copy(sp).setY((chest.userData.height || 1) + 0.9); v.scene.add(glow);
+    const it = v.addInteract({ pos: sp.clone().add(new THREE.Vector3(0, 0, 1.3)), r: 2.3, label: '🎁 ' + L('아빠의 깜짝 상자', "Dad's surprise box"), use: kid => {
+      v.removeInteract(it); v.scene.remove(glow);
+      const by = kid?.profileId || state.profile, fam = ff(); if (!fam.dadBox || fam.dadBox.found) return;
+      let what = '';
+      for (const id of localKids()) {
+        if (box.reward === 'egg') { giveEgg({ el: vid }, id); what = '🥚 ' + t(S.ui.eggName, { v: VILLAGE_BY_ID[vid].en }); }
+        else if (box.reward === 'snack') { addSnack('rainbow', 3, id); what = '🌈 ×3'; }
+        else { P(id).dust += 100; what = '✨ 100'; }
+      }
+      fam.dadBox.found = { by, t: Date.now() }; save('family', ...localKids()); app.ui.refreshHud();
+      v.effects.burst('🎁', sp.clone().setY(1.5), 20, 0.6); sfx.coin();
+      app.ui.openDadNote(box, what);
+    } });
+    upd.push((dt, time) => { glow.position.y = (chest.userData.height || 1) + 0.9 + Math.sin(time * 3) * 0.15; });
+  }
+  // 4) 물마을 낚시터
+  if (vid === 'water') {
+    const L2 = v.L, cands = [];
+    for (const b of L2.blocks || []) if (/water|pool/.test(b.kind)) for (const [u, w] of b.pts) cands.push([toX(u), toZ(w)]);
+    for (const r of L2.rivers || []) if (/water/.test(r.kind)) for (const [u, w] of r.pts) cands.push([toX(u), toZ(w)]);
+    let spot = null, waterPt = null;
+    const rnd = seeded('fish' + vid);
+    for (let i = 0; i < 200 && !spot && cands.length; i++) {
+      const [wx, wz] = cands[Math.floor(rnd() * cands.length)], a = rnd() * Math.PI * 2;
+      for (let d = 1.5; d < 6; d += 0.5) { const x = wx + Math.cos(a) * d, z = wz + Math.sin(a) * d; if (v.free(x, z, 0.9) && v.inside(x, z, 2)) { spot = new THREE.Vector3(x, 0, z); waterPt = new THREE.Vector3(wx, 0, wz); break; } }
+    }
+    spot ||= v.randomFreeSpot(rnd, 8); waterPt ||= spot.clone().add(new THREE.Vector3(0, 0, -2));
+    const sign = new THREE.Group(); sign.position.copy(spot);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 8), new THREE.MeshStandardMaterial({ color: '#8a5a32' })); post.position.y = 0.7;
+    const ic = billboard('fish2', 0.9); ic.position.y = 1.75; sign.add(post, ic); v.scene.add(sign);
+    const bob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshStandardMaterial({ color: '#ff5a5a' })); bob.position.copy(waterPt.clone().lerp(spot, 0.35)).setY(0.1); v.scene.add(bob);
+    v.addInteract({ pos: spot, r: 2.2, label: '🎣 ' + L('낚시하기', 'Go fishing'), use: () => app.ui.goFish() });
+    upd.push((dt, time) => { bob.position.y = 0.08 + Math.sin(time * 3) * 0.05; ic.position.y = 1.75 + Math.sin(time * 2) * 0.06; });
+  }
+  // 5) 땅마을 화석 캐기: 반짝이는 흙더미 3곳 (하루에 한 번씩)
+  if (vid === 'earth') {
+    const f = pf(), d = today(); if (f.dug.day !== d) f.dug = { day: d, list: [] };
+    const rnd = seeded('dig' + d);
+    for (let i = 0; i < 3; i++) {
+      const sp = v.randomFreeSpot(rnd, 8); if (f.dug.list.includes(i)) continue;
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 10), new THREE.MeshStandardMaterial({ color: '#9b6a3f', roughness: 1, flatShading: true }));
+      mound.scale.set(1.3, 0.45, 1.1); mound.position.copy(sp).setY(0.05); mound.receiveShadow = true; v.scene.add(mound);
+      const spark = billboard('fossil1', 0.55); spark.position.copy(sp).setY(0.9); v.scene.add(spark);
+      const it = v.addInteract({ pos: sp, r: 2, label: '⛏️ ' + L('화석 캐기', 'Dig for fossils'), use: () => app.ui.digFossil(() => {
+        const ff3 = pf(); if (ff3.dug.day !== today()) ff3.dug = { day: today(), list: [] }; ff3.dug.list.push(i); save();
+        v.removeInteract(it); v.scene.remove(spark); mound.scale.y = 0.15; v.effects.burst('💨', sp.clone().setY(0.6), 10, 0.4);
+      }) });
+      upd.push((dt, time) => { spark.position.y = 0.95 + Math.sin(time * 3 + i) * 0.12; spark.material.opacity = 0.6 + Math.sin(time * 5 + i) * 0.4; });
+    }
+  }
+  return (dt, time) => upd.forEach(u => u(dt, time));
+}
+
+/** 광장: 우체통 2개 + 우리 깃발 */
+export async function addFunToPlaza(pl) {
+  const upd = [];
+  pl.mailFlags = {};
+  for (const owner of ['seoah', 'seobin']) {
+    const hp = pl.houseSpots[owner], pos = hp.clone().add(new THREE.Vector3(owner === 'seoah' ? 3.6 : -3.6, 0, 3.4));
+    const mb = await A.fileOr('common/mailbox', 0, 1.6, () => makeMailbox(owner === 'seoah' ? '#ff8fa8' : '#7fb6ff'));
+    if (mb.userData.fromFile && owner === 'seobin') mb.traverse(o => { if (o.isMesh && o.material?.color) { o.material = o.material.clone(); const c = o.material.color, hsl = {}; c.getHSL(hsl); if (hsl.s > 0.25 && (hsl.h < 0.08 || hsl.h > 0.9)) c.setHSL(0.6, hsl.s, hsl.l); } });
+    mb.position.copy(pos); mb.rotation.y = 0; pl.scene.add(mb); pl.addCollider(pos.x, pos.z, 0.45);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.35, 0.22), new THREE.MeshStandardMaterial({ color: '#ffd23f' }));
+    flag.position.copy(pos).add(new THREE.Vector3(0.4, 1.55, 0)); pl.scene.add(flag); pl.mailFlags[owner] = flag;
+    pl.addInteract({ pos: pos.clone().add(new THREE.Vector3(0, 0, 1.1)), r: 1.9, label: '📮 ' + t(L('{n}의 우체통', "{n}'s mailbox"), { n: pname(owner) }), use: () => app.ui.openMailbox(owner) });
+  }
+  pl.refreshMailFlags = () => { for (const o of ['seoah', 'seobin']) { const unread = ff().mail.some(m => m.to === o && !m.read); pl.mailFlags[o].rotation.z = unread ? 0 : -Math.PI / 2; pl.mailFlags[o].position.y = unread ? 1.55 : 1.35; } };
+  pl.refreshMailFlags();
+  // 우리 깃발 (분수 옆)
+  const fpos = new THREE.Vector3(-5, 0, 2.5);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6, 16, 1), new THREE.MeshStandardMaterial({ transparent: true, side: THREE.DoubleSide, alphaTest: 0.05, roughness: 0.8 }));
+  cloth.position.copy(fpos).setY(1.35); pl.scene.add(cloth); pl.addCollider(fpos.x - 0.9, fpos.z, 0.35);
+  const base = cloth.geometry.attributes.position.array.slice();
+  pl.refreshFlag = async () => { const tx = await flagTexture(); if (tx) { cloth.material.map = tx; cloth.material.needsUpdate = true; } };
+  await pl.refreshFlag();
+  pl.addInteract({ pos: fpos.clone().add(new THREE.Vector3(0, 0, 1.4)), r: 2, label: '🚩 ' + L('우리 깃발', 'Our Flag'), use: () => app.ui.openFlag() });
+  upd.push((dt, time) => { // 깃발 펄럭 (깃대 쪽은 가만히)
+    const p = cloth.geometry.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) { const x = base[i], k = Math.max(0, (x + 0.75) / 2.05); p[i + 2] = Math.sin(time * 4 + x * 2.2) * 0.12 * k; }
+    cloth.geometry.attributes.position.needsUpdate = true;
+    cloth.rotation.y = Math.atan2((pl.camPos?.x ?? 0) - fpos.x, (pl.camPos?.z ?? 10) - fpos.z) * 0.6;
+  });
+  // 아빠 쪽지가 있으면 광장 들어올 때 한 번 알려 줌
+  const box = ff().dadBox;
+  if (box && !box.found && !funUI._dadToldId) { funUI._dadToldId = box.id; setTimeout(() => app.ui.toast('✉️ ' + t(L('아빠의 깜짝 상자가 {v}에 숨어 있어요!', 'Dad hid a surprise in {v}!'), { v: t(S.vname, { v: VILLAGE_BY_ID[box.vid]?.en || '' }) }), 4500), 1500); }
+  return (dt, time) => upd.forEach(u => u(dt, time));
+}
+function makeMailbox(color) {
+  const g = new THREE.Group();
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.1, 10), new THREE.MeshStandardMaterial({ color: '#8a5a32' })); post.position.y = 0.55;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.75), new THREE.MeshStandardMaterial({ color: '#fff3df' })); box.position.y = 1.3;
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.78, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color })); roof.rotation.x = Math.PI / 2; roof.rotation.z = Math.PI / 2; roof.position.y = 1.5;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.04), new THREE.MeshStandardMaterial({ color })); door.position.set(0, 1.3, 0.39);
+  g.add(post, box, roof, door); g.traverse(o => o.isMesh && (o.castShadow = true));
+  g.userData.radius = 0.5; g.userData.height = 1.75; return g;
+}
+async function flagTexture() {
+  const fl = ff().flag, a = funImg('flag' + fl.bg), b = funImg('emblem' + fl.emblem); if (!a) return null;
+  const load = s => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
+  const [ia, ib] = await Promise.all([load(a), b ? load(b) : null]);
+  const c = document.createElement('canvas'); c.width = c.height = 384; const g = c.getContext('2d');
+  if (ia) g.drawImage(ia, 0, 0, 384, 384);
+  if (ib) g.drawImage(ib, 384 * 0.42, 384 * 0.2, 384 * 0.34, 384 * 0.34);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+}
+
+/** 집 벽 사진 액자 (interior가 부름) */
+export async function makeFrames(owner) {
+  const g = new THREE.Group(), fr = P(owner).house.frames || [];
+  const slots = [[-4.1, 2.2], [-2.1, 2.3], [4.2, 2.2]];
+  const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
+  for (let i = 0; i < Math.min(3, fr.length); i++) {
+    const x = fr[i]; if (!x) continue;
+    const frameSrc = funImg(['frame_wood', 'frame_gold', 'frame_pink'][x.style || 0]);
+    const [ph, fi] = await Promise.all([load(x.img), frameSrc ? load(frameSrc) : null]);
+    const W = 300, H = fi ? Math.round(300 * fi.height / fi.width) : 380;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d');
+    if (ph) { const rx = W * 0.16, ry = H * 0.24, rw = W * 0.68, rh = H * 0.64, s = Math.max(rw / ph.width, rh / ph.height); cx.save(); cx.beginPath(); cx.rect(rx, ry, rw, rh); cx.clip(); cx.drawImage(ph, rx + (rw - ph.width * s) / 2, ry + (rh - ph.height * s) / 2, ph.width * s, ph.height * s); cx.restore(); }
+    if (fi) cx.drawImage(fi, 0, 0, W, H);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const w = 1.25, hgt = w * H / W;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: 0.05, roughness: 0.7 }));
+    m.position.set(slots[i][0], slots[i][1], -4.5 + 0.05); g.add(m);
+  }
+  return g;
+}
+
+// ---------- 펫 기차놀이: 우리 팀이 파트너 뒤로 줄줄이 ----------
+export async function setupTrain(w) {
+  for (const k of w.kids) { for (const p of k.train || []) w.scene.remove(p.root); k.train = []; }
+  for (const kid of w.kids) {
+    const p = P(kid.profileId); if (!pf(p).train) continue;
+    const ids = (p.team || []).filter(id => id !== p.partner).slice(0, 5);
+    let lead = kid.partner || kid;
+    lead.follower ||= new Follower(0.45);
+    for (const id of ids) {
+      const pet = await new Pet(id, { owner: kid.profileId }).load();
+      pet.pos.copy(lead.pos).add(new THREE.Vector3(0, 0, 1.4)); pet.follower = new Follower(0.45);
+      w.scene.add(pet.root); kid.train.push(pet); pet.leader = lead; lead = pet;
+    }
+  }
+}
+export function trainUpdate(w, dt, time) {
+  for (const kid of w.kids) {
+    if (!kid.train?.length) continue;
+    const head = kid.partner || kid; if (head !== kid) head.follower.record(time, head.pos);
+    for (const pet of kid.train) { pet.followUpdate(dt, pet.leader, w, time); pet.follower.record(time, pet.pos); pet.tick(dt); }
+  }
+}

@@ -197,7 +197,7 @@ export function dailyLogin(profileId = state.profile) {
 }
 
 export function addSnack(k, n = 1, profileId = state.profile) { const p = P(profileId); p.snacks[k] = (p.snacks[k] || 0) + n; save(profileId); }
-export const randomSnack = () => rand(Object.keys(SNACKS));
+export const randomSnack = () => rand(Object.keys(SNACKS).filter(k => !SNACKS[k].special));
 
 export function addCoopStar() {
   const f = F();

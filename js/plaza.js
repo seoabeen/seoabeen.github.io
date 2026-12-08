@@ -1,4 +1,5 @@
 // 중앙 광장: 서아·서빈의 집 + 10개 마을 게이트 + 놀이터 + 미션 게시판
+import { addFunToPlaza } from './fun.js';
 import * as THREE from 'three';
 import { VILLAGES, PLAZA, SIZES, HOUSE_COLORS, HOUSE_EFFECTS, WEATHER } from './config.js';
 import { S, t } from './strings.js';
@@ -15,6 +16,30 @@ import { state } from './game.js';
 const EMO = { fire: '🔥', water: '💧', grass: '🌿', electric: '⚡', ice: '❄️', earth: '🪨', sky: '☁️', light: '✨', night: '🌙', snack: '🍰' };
 
 // 집 외형: 3D 파일이 있으면 고른 디자인, 없으면 색을 입힌 기본 집
+const recolorCache = new Map();
+function recolorTex(tex, tint, wall, key) {
+  const k = key + ':' + tex.uuid; if (recolorCache.has(k)) return recolorCache.get(k);
+  const im = tex.image, w = im.width || im.videoWidth, hh = im.height || im.videoHeight;
+  const S0 = Math.min(1, 1024 / Math.max(w, hh)), W = Math.max(1, Math.round(w * S0)), H = Math.max(1, Math.round(hh * S0));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H), px = d.data;
+  const tr = tint.r * 255, tg = tint.g * 255, tb = tint.b * 255, wr = wall.r * 255, wg = wall.g * 255, wb = wall.b * 255;
+  // THREE.Color 값은 선형 → 화면 색(sRGB)으로
+  const toS = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255;
+  const T = [toS(tint.r), toS(tint.g), toS(tint.b)], Wl = [toS(wall.r), toS(wall.g), toS(wall.b)];
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], gg = px[i + 1], b = px[i + 2], lum = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
+    const sat = (Math.max(r, gg, b) - Math.min(r, gg, b)) / 255;
+    const k2 = Math.min(1, Math.max(0, (lum - 0.62) / 0.33)), hi = k2 * k2 * (3 - 2 * k2); // 아주 밝은 곳(창문·벽)은 벽 색
+    const m = 0.35 + lum * 1.25;
+    const nr = T[0] * m * (1 - hi) + Wl[0] * hi, ng = T[1] * m * (1 - hi) + Wl[1] * hi, nb = T[2] * m * (1 - hi) + Wl[2] * hi;
+    const a = 0.55 + 0.4 * Math.min(1, sat * 2.5); // 색이 진한 부분(지붕·몸통)일수록 더 많이 바뀜, 회색 돌·나무는 조금
+    px[i] = Math.min(255, r * (1 - a) + nr * a); px[i + 1] = Math.min(255, gg * (1 - a) + ng * a); px[i + 2] = Math.min(255, b * (1 - a) + nb * a);
+  }
+  g.putImageData(d, 0, 0);
+  const t2 = new THREE.CanvasTexture(cv); t2.colorSpace = THREE.SRGBColorSpace; t2.flipY = tex.flipY; t2.wrapS = tex.wrapS; t2.wrapT = tex.wrapT; t2.anisotropy = 4;
+  recolorCache.set(k, t2); return t2;
+}
 export async function houseModel(owner) {
   const h = P(owner).house;
   const design = h.design || 'default';
@@ -23,15 +48,12 @@ export async function houseModel(owner) {
   if (file) { // 회전 없이 정면 고정 + 고른 집 색을 살짝 입힘
     const g = await A.loadFile(file, SIZES.house * 1.25);
     if (g) {
-      if (c.id !== 'original') { // 집 전체를 고른 색으로: 원래 무늬의 밝고 어두움은 살리고 색만 바꿈
+      if (c.id !== 'original') { // 집 전체를 고른 색으로: 그림(텍스처)을 직접 다시 칠함 (무늬의 밝고 어두움은 살림)
         const tint = new THREE.Color(c.roof), wall = new THREE.Color(c.wall);
-        g.traverse(o => { if (!o.isMesh) return; o.material = [].concat(o.material).map(m => { const n = m.clone(); n.onBeforeCompile = sh => {
-          sh.uniforms.uTint = { value: tint }; sh.uniforms.uWall = { value: wall };
-          sh.fragmentShader = 'uniform vec3 uTint; uniform vec3 uWall;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-            vec3 recol = mix(uTint * (0.35 + lum * 1.6), uWall, smoothstep(0.55, 0.95, lum)); // 어두운 곳은 집 색, 아주 밝은 곳은 벽 색
-            diffuseColor.rgb = mix(diffuseColor.rgb, recol, 0.85);`); };
-          n.customProgramCacheKey = () => 'housetint'; return n; }); if (o.material.length === 1) o.material = o.material[0]; }); }
+        g.traverse(o => { if (!o.isMesh) return; o.material = [].concat(o.material).map(m => { const n = m.clone();
+          if (n.map?.image) n.map = recolorTex(n.map, tint, wall, design + ':' + c.id); else n.color?.lerp(tint, 0.6);
+          return n; }); if (o.material.length === 1) o.material = o.material[0]; });
+      }
       return g;
     }
   }
@@ -342,6 +364,7 @@ export class Plaza extends World {
     const board = await A.fileOr('common/board', 0, SIZES.board, A.placeholderBoard);
     await this.place(board, 0, -6, { collide: 0.7 });
     this.addInteract({ pos: new THREE.Vector3(0, 0, -4.8), r: 2.2, label: '📋 ' + S.board.title, use: () => app.ui.openMissions() });
+    this.funUpd = await addFunToPlaza(this);
 
     const from = app.cameFrom;
     let start = new THREE.Vector3(...[PLAZA.spawn[0], 0, PLAZA.spawn[1]]), yaw = Math.PI;

@@ -4,6 +4,7 @@ import { engine } from './engine.js';
 import { VILLAGE_BY_ID, VILLAGES, WORLD, RULES, SIZES, BUILDINGS, FRIEND_NAMES, WEATHER, SNACKS } from './config.js';
 import { World } from './world.js';
 import { net } from './net.js';
+import { addFunToVillage } from './fun.js';
 import { S, t } from './strings.js';
 import * as A from './assets.js';
 import { Kid, Pet, Npc } from './actors.js';
@@ -143,6 +144,7 @@ export class Village extends World {
     this.autoCooldown = 2;
     await this.spawnVillagePets();
     await this.spawnMissions();
+    this.funUpd = await addFunToVillage(this, { board: bdp });
     this.ready = true;
     app.ui.toast(t(S.village.enter, { v: v.en }), 2500);
   }
@@ -303,6 +305,7 @@ export class Village extends World {
     sp.it = this.addInteract({ pos: sp.pos, r: 1.4, label: '🥚 ' + S.village.pick, hidden: sp.bush, use: (kid) => this.foundEgg(sp, kid) });
   }
   foundEgg(sp, kid) {
+    if (sp.found) return; sp.found = true; // 한 번만 (눌림이 두 번 들어와도 알은 1개)
     for (const k of this.kids) { const vs = P(k.profileId).villages[this.vid]; if (!vs.found.includes(sp.idx)) vs.found.push(sp.idx); }
     giveEgg({ el: this.vid }, kid.profileId);
     sp.found = true; if (sp.obj) this.scene.remove(sp.obj); if (sp.it) this.removeInteract(sp.it);

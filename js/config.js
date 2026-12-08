@@ -21,6 +21,7 @@ export const SNACKS = {
   icecream: { en: 'Ice Cream', emoji: '🍦' }, potato: { en: 'Potato', emoji: '🥔' },
   cottoncandy: { en: 'Cotton Candy', emoji: '🍭' }, stardrop: { en: 'Star Candy', emoji: '⭐' },
   mooncookie: { en: 'Moon Cookie', emoji: '🌙' }, cupcake: { en: 'Cupcake', emoji: '🧁' },
+  rainbow: { en: 'Rainbow Treat', emoji: '🌈', special: true }, // 간식 2개를 섞어서 만듦
 };
 
 // 등급: 테두리 색, 속성 알 확률, 중복 시 별가루
@@ -113,6 +114,13 @@ export const HOUSE_SURFACES = [
   { id: 'plaid', en: 'Pink Plaid', price: 30 }, { id: 'stone', en: 'Cobblestone', price: 30 }, { id: 'flower', en: 'Tiny Flowers', price: 30 },
   { id: 'cloud', en: 'Dreamy Clouds', price: 40 }, { id: 'grass', en: 'Clover Grass', price: 30 }, { id: 'brick', en: 'Red Bricks', price: 30 },
   { id: 'bluetile', en: 'Star Tiles', price: 40 }, { id: 'hearts', en: 'Love Hearts', price: 30 }, { id: 'candy', en: 'Candy Sprinkles', price: 30 }, { id: 'nightsky', en: 'Night Sky', price: 50 },
+];
+// 집 평수: 넓힐수록 가구를 더 많이 놓을 수 있어요
+export const HOUSE_SIZES = [
+  { id: 's', en: 'Cozy Room',   ko: '아늑한 방',  w: 12, d: 9,  price: 0 },
+  { id: 'm', en: 'Big Room',    ko: '넓은 방',    w: 15, d: 11, price: 200 },
+  { id: 'l', en: 'Huge Room',   ko: '아주 넓은 방', w: 18, d: 13, price: 500 },
+  { id: 'xl', en: 'Castle Hall', ko: '궁전 거실',  w: 22, d: 15, price: 1000 },
 ];
 export const HOUSE_EFFECTS = [
   { id: 'none',      en: 'No Effect',        emoji: '⭕', price: 0 },

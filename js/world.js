@@ -11,6 +11,7 @@ import { app } from './app.js';
 import { P } from './save.js';
 import { state, petInfo } from './game.js';
 import { net } from './net.js';
+import { setupTrain, trainUpdate } from './fun.js';
 import { PROFILES } from './config.js';
 import { S, t } from './strings.js';
 
@@ -107,7 +108,9 @@ export class World {
       }
     }
     this.camYaw = yaw - Math.PI; // 아이 등 뒤에서 시작
+    await setupTrain(this);
   }
+  setupTrain() { return setupTrain(this); }
 
   updateKids(dt, time) {
     const stop = app.ui.modalOpen ? 0 : 1;
@@ -230,6 +233,7 @@ export class World {
     this.time = time;
     this.updateKids(dt, time);
     this.netUpdate(dt, time);
+    trainUpdate(this, dt, time); this.funUpd?.(dt, time);
     for (const p of this.pets) { p.wanderUpdate(dt, this, this.kids, this.effects); p.tick(dt); }
     for (const n of this.npcs) {
       n.update(dt, this, this.kids); n.tick(dt);

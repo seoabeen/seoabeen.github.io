@@ -169,7 +169,7 @@ const EN = {
     thanks: 'Thank you! I will take good care of {pet}!',
   },
 
-  trade: {
+  trade: { noMine: 'You have no pets you can trade. (Your partner pet stays with you.)', noPetsSay: '{name}: "You have no pets to trade! Come back with more~"', noPetsNpc: 'You have no pets to trade~ Come again!',
     tabSibling: '👧👦 Seoah ⇄ Seobeen', tabTrainer: '🚶 Trainers', send: 'Send request', waiting: 'Waiting for {name}...', refused: '{name} said "Maybe next time!"', refusedTitle: 'Trade declined.', success: 'Trade successful!', cancel: 'Cancel', cancelled: 'Trade request cancelled.',
     noTrainers: 'Talk to trainers in the villages to trade with them!', theirPets: "{name}'s pets", yourPets: 'Your pets', pickBoth: 'Pick a pet on both sides!', wants: '{name} likes {el} pets.',
     title: 'Pet Trade', yours: 'Yours', theirs: 'Theirs', confirm: 'OK!', cancel: 'Not now',
@@ -202,8 +202,8 @@ const EN = {
     noDream: 'No dream pets waiting.', given: 'Given!',
   },
 
-  house: { title: 'My House', exterior: 'House Design', color: 'House Color', effect: 'House Effect', floor: 'Floor', wall: 'Wallpaper', window: 'Window', out: 'Exit', furniture: 'Furniture', place: 'Pick furniture, then tap the floor', remove: 'Tap furniture to put it back in your bag', done: 'Done',
-           deco: '🛋️ Decorate', style: '✨ House Style', exit: '🚪 Back to Plaza', using: 'Using', pick: 'Choose', noneLeft: 'You have none left. Buy more at the Shop!', visiting: "You're visiting! Only the owner can decorate.", applied: 'Applied!' },
+  house: { title: 'My House', exterior: 'House Design', color: 'House Color', effect: 'House Effect', floor: 'Floor', wall: 'Wallpaper', window: 'Window', out: 'Exit', furniture: 'Furniture', place: 'Pick furniture, then tap the floor', remove: 'Tap furniture to turn or move it', done: 'Done',
+           deco: '🛋️ Decorate', style: '✨ House Style', exit: '🚪 Back to Plaza', using: 'Using', pick: 'Choose', noneLeft: 'You have none left. Buy more at the Shop!', visiting: "You're visiting! Only the owner can decorate.", applied: 'Applied!', size: 'Room Size', sizeDone: 'Your room got bigger!', moveHint: 'Tap the floor to move it', turnBack: 'Turn around', putAway: 'Put away' },
   settings: { title: 'Settings & Grown-ups', profile: 'Change player', profileSub: 'Go back to the player select screen', lockTitle: 'Grown-ups menu (code needed)', open: 'Open' },
   common: { none: 'Nobody here yet!', loading: 'Loading...', close: 'Close', yes: 'Yes', no: 'No', back: 'Back', next: 'Next', ok: 'OK', saved: 'Saved!' },
 };
@@ -256,7 +256,7 @@ const KO = {
          elder: ['알은 집 뒤나 구석에 잘 숨는단다.', '전설 펫은 수줍음이 많아. 계속 부화시켜 보렴!', '큰 알은 친구랑 같이 굴려야 해!'],
          friendHi: ['안녕! 나는 {name}야!', '만나서 반가워!', '내 펫 볼래?'], tradeAsk: '{el} 펫을 찾고 있어! 내 {pet}이랑 바꿀래?',
          tradeNone: '네 펫들 정말 귀엽다! 다음에 바꾸자.', thanks: '고마워! {pet} 잘 돌봐 줄게!' },
-  trade: { tabSibling: '👧👦 서아 ⇄ 서빈', tabTrainer: '🚶 트레이너', send: '요청 보내기', waiting: '{name}의 대답을 기다리는 중…', refused: '{name}: "다음에 바꾸자!"', refusedTitle: '거래가 거절되었어요.', success: '교환에 성공했어요!', cancel: '취소', cancelled: '거래 요청을 취소했어요.',
+  trade: { noMine: '바꿔 줄 수 있는 펫이 없어요. (짝꿍 펫은 교환할 수 없어요) 알을 더 부화시켜 봐요!', noPetsSay: '{name}: "너는 교환할 펫이 없잖아! 펫을 더 모아서 다시 와~"', noPetsNpc: '교환할 펫이 없잖아~ 다음에 또 와!', tabSibling: '👧👦 서아 ⇄ 서빈', tabTrainer: '🚶 트레이너', send: '요청 보내기', waiting: '{name}의 대답을 기다리는 중…', refused: '{name}: "다음에 바꾸자!"', refusedTitle: '거래가 거절되었어요.', success: '교환에 성공했어요!', cancel: '취소', cancelled: '거래 요청을 취소했어요.',
            noTrainers: '마을에서 트레이너에게 말을 걸면 교환할 수 있어요!', theirPets: '{name}의 펫', yourPets: '내 펫', pickBoth: '양쪽 펫을 하나씩 골라요!', wants: '{name}: "나는 {el} 펫이 좋아!"',
            title: '펫 교환', yours: '내 것', theirs: '상대', confirm: '좋아!', cancel: '다음에', warn: '등급 차이가 커요. 정말 바꿀까요?',
            done: '{pet}이(가) 이제 내 펫이 됐어요!', sibling: '{name}와(과) 교환', pick: '펫을 골라요', waitBoth: '둘 다 "좋아!"를 눌러야 해요.',
@@ -267,9 +267,9 @@ const KO = {
   parent: { title: '어른 전용', enterPin: '4자리 비밀번호를 눌러 주세요', wrong: '비밀번호가 틀렸어요', give: '지급', eggs: '알', stardust: '별가루', stars: '협동 별',
             dream: '상상 펫', approve: '승인', settings: '설정', changePin: '비밀번호 바꾸기', saved: '저장했어요', uploadImage: '그림 올리기', copyPrompt: '프롬프트 복사',
             resetProfile: '프로필 초기화', confirmReset: '{name}의 기록을 정말 모두 지울까요?', noDream: '기다리는 상상 펫이 없어요.', given: '지급했어요!' },
-  house: { title: '내 집', exterior: '집 디자인', color: '집 색', effect: '집 효과', floor: '바닥', wall: '벽지', window: '창문', out: '나가기', furniture: '가구', place: '가구를 고르고 바닥을 눌러요', remove: '놓인 가구를 누르면 가방으로 돌아가요', done: '완료',
+  house: { title: '내 집', exterior: '집 디자인', color: '집 색', effect: '집 효과', floor: '바닥', wall: '벽지', window: '창문', out: '나가기', furniture: '가구', place: '가구를 고르고 바닥을 눌러요', remove: '놓인 가구를 누르면 돌리거나 옮길 수 있어요', done: '완료',
            deco: '🛋️ 가구 배치', style: '✨ 집 꾸미기', exit: '🚪 광장으로 나가기', using: '적용 중', pick: '선택', noneLeft: '남은 게 없어요. 상점에서 더 살 수 있어요!',
-           visiting: '놀러 왔어요! 꾸미기는 집 주인만 할 수 있어요.', applied: '적용했어요!' },
+           visiting: '놀러 왔어요! 꾸미기는 집 주인만 할 수 있어요.', applied: '적용했어요!', size: '집 평수', sizeDone: '집이 넓어졌어요!', moveHint: '바닥을 누르면 그 자리로 옮겨요', turnBack: '뒤로 돌기', putAway: '가방에 넣기' },
   settings: { title: '설정 & 어른 메뉴', profile: '플레이어 바꾸기', profileSub: '플레이어 선택 화면으로 가요', lockTitle: '어른 메뉴 (비밀번호 필요)', open: '열기' },
   common: { none: '아직 아무도 없어요!', loading: '불러오는 중...', close: '닫기', yes: '네', no: '아니요', back: '뒤로', next: '다음', ok: '확인', saved: '저장했어요!' },
   mis: { hidden: '{v} 숨은 알', hiddenDesc: '집 뒤, 풀숲, 구석, 건물 안을 찾아봐요.', found: '{n}/{m}개 찾음', babyDesc: '우는 아기 펫에게 말을 걸고 엄마에게 데려다줘요.', babyReward: '보상: 알 + 간식',

@@ -1,8 +1,9 @@
 // 건물 내부(2.5D): 마을당 빈 방 그림 1장 + 3D 가구·러그·NPC·펫, 그리고 '내 집 꾸미기'
+import { makeFrames } from './fun.js';
 import * as THREE from 'three';
 import { engine, disposeScene } from './engine.js';
-import { VILLAGE_BY_ID, WORLD, SIZES, FURNITURE_PRICE, HOUSE_COLORS, BUILDINGS } from './config.js';
-import { S, t } from './strings.js';
+import { VILLAGE_BY_ID, WORLD, SIZES, FURNITURE_PRICE, HOUSE_COLORS, BUILDINGS, HOUSE_SIZES } from './config.js';
+import { S, t, LANG } from './strings.js';
 import * as A from './assets.js';
 import { Kid, Pet, Npc } from './actors.js';
 import { Effects } from './effects.js';
@@ -12,7 +13,7 @@ import { app } from './app.js';
 import { P } from './save.js';
 import { state, me, giveEgg, save } from './game.js';
 
-const ROOM_W = 12, ROOM_D = 9;
+let ROOM_W = 12, ROOM_D = 9; // 내 집은 평수에 따라 바뀜
 
 // 가구가 없을 때 쓰는 임시 가구
 const PH_FURNITURE = [
@@ -108,12 +109,18 @@ export class Interior {
     this.kind = kind; this.village = village; this.houseIdx = houseIdx; this.owner = owner;
     this.zone = kind === 'myhouse' ? '🏠 ' + (owner === 'seobin' ? S.zone.seobinHouse : S.zone.seoahHouse) : '🚪 ' + (BUILDINGS[houseIdx] || '');
     this.vid = village?.vid || 'snack'; this.v = VILLAGE_BY_ID[this.vid];
+    const sz = kind === 'myhouse' ? HOUSE_SIZES.find(z => z.id === P(owner)?.house?.size) : null;
+    ROOM_W = sz?.w || 12; ROOM_D = sz?.d || 9; this.roomScale = ROOM_W / 12;
     this.room = A.firstImage('images/rooms/' + this.vid);
     const s = engine.makeScene({ sky: '#fdf3e7', fog: false, bgTransparent: !!this.room });
     Object.assign(this, s);
     this.effects = new Effects(this.scene);
     this.colliders = []; this.interact = []; this.kids = []; this.pets = []; this.npcs = []; this.furn = [];
     this.half = 30; this.decorating = null;
+    this._decoKey = e => { if (!this.decorating?.sel || app.ui.modalOpen) return; const k = e.key.toLowerCase();
+      if (k === 'q' || k === '[') { this.rotateSelected(Math.PI / 4); e.preventDefault(); } else if (k === 'e' || k === ']' || k === 'r') { this.rotateSelected(-Math.PI / 4); e.preventDefault(); }
+      else if (k === 'delete' || k === 'backspace') { this.putAwaySelected(); e.preventDefault(); } };
+    window.addEventListener('keydown', this._decoKey);
   }
   // Village와 같은 충돌 규칙 (방 안)
   resolve(p, r) {
@@ -122,6 +129,7 @@ export class Interior {
   }
   randomSpotNear(c, rad) { for (let i = 0; i < 20; i++) { const x = c.x + (Math.random() - .5) * rad * 2, z = c.z + (Math.random() - .5) * rad * 2; if (Math.abs(x) < ROOM_W / 2 - 1 && Math.abs(z) < ROOM_D / 2 - 1 && this.colliders.every(k => Math.hypot(x - k.x, z - k.z) > k.r + .5)) return new THREE.Vector3(x, 0, z); } return c.clone(); }
   addInteract(o) { this.interact.push(o); return o; }
+  async refreshFrames() { if (this.frames) this.scene.remove(this.frames); this.frames = await makeFrames(this.owner); this.frames.position.z = -ROOM_D / 2 + 4.5; this.scene.add(this.frames); }
   removeInteract(o) { this.interact = this.interact.filter(x => x !== o); }
 
   // 바닥·벽지: 내 집은 고른 무늬, 마을 건물은 건물마다 다른 무늬
@@ -160,6 +168,10 @@ export class Interior {
       // 창문: 나무 틀 + 하늘 그림 + 커튼 (가까이 가서 누르면 커튼이 열리고 닫힘)
       const win = makeWindow(); win.position.set(1.5, 2.3, -ROOM_D / 2 + 0.06); this.scene.add(win); this.window = win;
       this.addInteract({ pos: new THREE.Vector3(1.5, 0, -ROOM_D / 2 + 1.4), r: 1.8, label: '🪟 ' + S.house.window, use: () => { win.userData.open = !win.userData.open; sfx.whoosh?.(); } });
+      if (this.kind === 'myhouse') { // 사진 액자: 사진첩 사진을 벽에
+        await this.refreshFrames();
+        this.addInteract({ pos: new THREE.Vector3(-3.1, 0, -ROOM_D / 2 + 1.4), r: 1.8, label: '🖼️ ' + (LANG === 'ko' ? '사진 액자' : 'Photo frames'), use: () => app.ui.openFrames(this.owner) });
+      }
     }
     // 러그: 아빠가 만든 러그 3D (없으면 무늬 러그)
     const rugFiles = A.models('common/rugs');
@@ -181,7 +193,7 @@ export class Interior {
     if (this.kind === 'building') await this.furnishBuilding(); else await this.furnishHouse();
     await this.spawnKids();
     // 카메라: 방 그림과 같은 대각선 시점으로 고정
-    this.camera.fov = 42; this.camera.position.set(7.5, 9, 11); this.camera.lookAt(0, 0.6, 0); this.camera.updateProjectionMatrix();
+    const cs = this.roomScale || 1; this.camera.fov = 42; this.camera.position.set(7.5 * cs, 9 * cs, 11 * cs); this.camera.lookAt(0, 0.6, 0); this.camera.updateProjectionMatrix();
     this.sun.position.set(4, 10, 6); this.sun.target.position.set(0, 0, 0);
     this.ready = true;
   }
@@ -236,6 +248,44 @@ export class Interior {
     f.position.set(rec.x, 0, rec.z); f.rotation.y = rec.r || 0; f.userData.rec = rec; this.scene.add(f); this.furn.push(f);
     this.colliders.push({ x: rec.x, z: rec.z, r: Math.min(1, (f.userData.radius || 0.5) * 0.7), rec });
     if (persist) { const h = P(this.owner).house; h.items.push(rec); h.furniture[rec.f] = Math.max(0, (h.furniture[rec.f] || 0) - 1); save(this.owner); }
+    return f;
+  }
+  // ---- 가구 고르기 · 돌리기 · 옮기기 (꾸미기 모드) ----
+  selectFurniture(f) {
+    const d = this.decorating; if (!d) return;
+    if (this.selRing) { this.selRing.parent?.remove(this.selRing); }
+    d.sel = f || null;
+    if (f) {
+      const r = Math.max(0.6, (f.userData.radius || 0.6) * 1.05);
+      if (!this.selRing) { this.selRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })); this.selRing.rotation.x = -Math.PI / 2; }
+      this.selRing.scale.setScalar(r); this.selRing.position.set(f.position.x, 0.04, f.position.z); this.scene.add(this.selRing);
+      // 화살표: 가구 앞쪽이 어디를 보는지
+      if (!this.selArrow) { const sh = new THREE.Shape(); sh.moveTo(0, 0.35); sh.lineTo(0.28, 0); sh.lineTo(0.1, 0); sh.lineTo(0.1, -0.25); sh.lineTo(-0.1, -0.25); sh.lineTo(-0.1, 0); sh.lineTo(-0.28, 0); sh.closePath();
+        this.selArrow = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: '#ff7a3d', side: THREE.DoubleSide, depthWrite: false })); }
+      this.scene.add(this.selArrow); this.placeArrow();
+    } else this.selArrow?.parent?.remove(this.selArrow);
+    app.ui.renderDecoTray?.();
+  }
+  placeArrow() {
+    const f = this.decorating?.sel; if (!f || !this.selArrow) return;
+    const r = Math.max(0.6, (f.userData.radius || 0.6) * 1.05) + 0.35, a = f.rotation.y + (f.userData.frontYaw || 0);
+    this.selArrow.position.set(f.position.x + Math.sin(a) * r, 0.05, f.position.z + Math.cos(a) * r);
+    this.selArrow.rotation.set(-Math.PI / 2, 0, a + Math.PI);
+  }
+  rotateSelected(step) {
+    const f = this.decorating?.sel; if (!f) return;
+    const rec = f.userData.rec; rec.r = +(((rec.r || 0) + step) % (Math.PI * 2)).toFixed(4);
+    f.userData.targetYaw = rec.r; this.decorating.rot = rec.r; save(this.owner); sfx.button();
+  }
+  moveFurniture(f, x, z) {
+    const rec = f.userData.rec, r = 0.6;
+    rec.x = +Math.max(-ROOM_W / 2 + r, Math.min(ROOM_W / 2 - r, x)).toFixed(2); rec.z = +Math.max(-ROOM_D / 2 + r, Math.min(ROOM_D / 2 - r, z)).toFixed(2);
+    f.position.set(rec.x, 0, rec.z); const c = this.colliders.find(k => k.rec === rec); if (c) { c.x = rec.x; c.z = rec.z; }
+    this.selRing?.position.set(rec.x, 0.04, rec.z); this.placeArrow(); save(this.owner);
+  }
+  putAwaySelected() {
+    const f = this.decorating?.sel; if (!f) return;
+    this.selectFurniture(null); this.removeFurniture(f); sfx.pop(); app.ui.renderDecoTray?.();
   }
   removeFurniture(f) {
     this.scene.remove(f); this.furn = this.furn.filter(x => x !== f);
@@ -260,6 +310,12 @@ export class Interior {
     if (this.window) for (const c of this.window.userData.curtains) { const tx = c.userData.side * (this.window.userData.open ? 1.15 : 0.55); c.position.x += (tx - c.position.x) * Math.min(1, dt * 5); c.scale.x += ((this.window.userData.open ? 1 : 1.9) - c.scale.x) * Math.min(1, dt * 5); }
     if (this.exitSign) this.exitSign.position.y = 1.6 + Math.sin(time * 3) * 0.1;
     const stop = app.ui.modalOpen || this.decorating;
+    for (const f of this.furn) if (f.userData.targetYaw != null) { // 부드럽게 돌기
+      let df = f.userData.targetYaw - f.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df));
+      if (Math.abs(df) < 0.01) { f.rotation.y = f.userData.targetYaw; f.userData.targetYaw = null; } else f.rotation.y += df * Math.min(1, dt * 12);
+      if (f === this.decorating?.sel) this.placeArrow();
+    }
+    if (this.selRing) this.selRing.material.opacity = 0.6 + Math.sin(time * 6) * 0.3;
     for (const kid of this.kids) {
       const ax = input.axis(kid.index);
       if (!stop && ax.mag > 0.05) kid.moveDir(ax.x, ax.z, WORLD.walkSpeed * 0.7 * ax.mag, dt, this); else kid.moved = 0;
@@ -286,11 +342,13 @@ export class Interior {
 
   async tap(x, y) {
     if (this.decorating) {
+      const d = this.decorating;
       const hitF = engine.pick(x, y, this.camera, this.furn);
-      if (hitF) { let o = hitF.object; while (o && !this.furn.includes(o)) o = o.parent; if (o) { this.removeFurniture(o); sfx.pop(); app.ui.renderDecoTray?.(); return true; } }
+      if (hitF) { let o = hitF.object; while (o && !this.furn.includes(o)) o = o.parent; if (o) { this.selectFurniture(d.sel === o ? null : o); sfx.button(); return true; } }
       const hit = engine.pick(x, y, this.camera, [this.floor]);
-      const it = this.decorating.item, have = it && (P(this.owner).house.furniture[it.id] || 0);
-      if (hit && it && have > 0) { const pt = hit.point; await this.addFurniture({ f: it.id, x: +pt.x.toFixed(2), z: +pt.z.toFixed(2), r: Math.round(Math.random() * 4) * Math.PI / 2 }); sfx.pop(); app.ui.renderDecoTray?.(); return true; }
+      if (hit && d.sel) { this.moveFurniture(d.sel, hit.point.x, hit.point.z); sfx.pop(); return true; } // 고른 가구는 누른 곳으로 옮김
+      const it = d.item, have = it && (P(this.owner).house.furniture[it.id] || 0);
+      if (hit && it && have > 0) { const pt = hit.point; const f = await this.addFurniture({ f: it.id, x: +pt.x.toFixed(2), z: +pt.z.toFixed(2), r: d.rot || 0 }); sfx.pop(); this.selectFurniture(f); return true; }
       if (hit && it && !have) { app.ui.toast(S.house.noneLeft); sfx.error(); }
       return true;
     }
@@ -301,5 +359,5 @@ export class Interior {
     const pet = o?.userData.actor; if (pet?.pid) { pet.motion.setMode('happy'); this.effects.hearts(pet.pos.clone().setY(pet.height + 0.2)); sfx.heart(); app.ui.openCard(pet.pid, state.profile); return true; }
     return false;
   }
-  dispose() { app.ui.clearBackdrop(this); disposeScene(this.scene); app.ui.clearPrompts(); }
+  dispose() { window.removeEventListener('keydown', this._decoKey); app.ui.clearBackdrop(this); disposeScene(this.scene); app.ui.clearPrompts(); }
 }

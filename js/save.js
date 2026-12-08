@@ -16,7 +16,7 @@ export function daysBetween(a, b) {
 export function newProfile(id) {
   return {
     _t: 0, id, dex: {}, eggs: [], dust: 0, partner: null, team: [],
-    snacks: Object.fromEntries(Object.keys(SNACKS).map(k => [k, 2])),
+    snacks: Object.fromEntries(Object.keys(SNACKS).map(k => [k, SNACKS[k].special ? 0 : 2])),
     acc: { owned: [], wear: {} },
     sinceLegend: 0, lastLogin: null, lastSeen: null,
     villages: Object.fromEntries(VILLAGES.map(v => [v.id, { found: [], refillDay: null, traces: 0 }])),
@@ -54,6 +54,14 @@ export function mergeFamily(local, remote) {
   if (ldr.day === rdr.day) { const c = { ...(ldr.count || {}) }; for (const [k, v] of Object.entries(rdr.count || {})) c[k] = Math.max(c[k] || 0, v); out.draws = { day: ldr.day, count: c }; }
   else out.draws = (ldr.day || '') > (rdr.day || '') ? ldr : rdr;
   out.settings = { ...(remote.settings || {}), ...(local.settings || {}) }; // 음량·언어는 이 기기 설정 유지
+  if (local.fun || remote.fun) { // 남매 편지는 양쪽 것을 합침 (읽음 표시는 한 번 읽으면 읽음)
+    const lf = local.fun || {}, rf = remote.fun || {}, byId = new Map();
+    for (const m of [...(lf.mail || []), ...(rf.mail || [])]) { const o = byId.get(m.id); byId.set(m.id, o ? { ...o, read: o.read || m.read } : m); }
+    const twin = { ...(lf.twin || {}) }; for (const [k, v] of Object.entries(rf.twin || {})) twin[k] = maxDay(twin[k], v);
+    const nf = newer === remote ? rf : lf;
+    const db = lf.dadBox && rf.dadBox && lf.dadBox.id === rf.dadBox.id ? { ...nf.dadBox, found: lf.dadBox.found || rf.dadBox.found } : nf.dadBox;
+    out.fun = { ...lf, ...rf, ...nf, mail: [...byId.values()].sort((a, b) => a.t - b.t).slice(-60), twin, dadBox: db ?? null };
+  }
   for (const k of Object.keys(local)) if (out[k] === undefined) out[k] = local[k];
   return out;
 }
