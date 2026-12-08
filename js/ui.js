@@ -13,7 +13,7 @@ import { applyLang, otherName } from './i18n.js';
 import { openLayoutEditor } from './editor.js';
 import { villageMapImage, toU, toV } from './layout.js';
 import { camMode, setCamMode, CAM_PRESETS } from './world.js';
-import { funUI, pf, ff } from './fun.js';
+import { funUI, pf, ff, FISH, funImg, fishLove } from './fun.js';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
@@ -648,8 +648,12 @@ export const ui = {
   playSelect(pet) { this.pg.petIt(pet); this.refreshPlay(); },
   openSnackPick(pet) {
     const p = me(), fav = favSnack(pet.pid);
-    this.open(S.play.snack, h('div', { class: 'grid' }, ...Object.entries(SNACKS).map(([k, s]) => h('button', { class: 'cell' + (k === fav ? ' fav' : ''), disabled: !p.snacks[k], onclick: () => { this.close(); this.pg.feed(pet, k); } },
-      snackPic(k), h('div', { class: 'cname' }, s.en + ' ×' + (p.snacks[k] || 0))))));
+    const fishHave = FISH.filter(x => pf().fish[x.id]);
+    this.open(S.play.snack, h('div', {}, h('div', { class: 'grid' }, ...Object.entries(SNACKS).map(([k, s]) => h('button', { class: 'cell' + (k === fav ? ' fav' : ''), disabled: !p.snacks[k], onclick: () => { this.close(); this.pg.feed(pet, k); } },
+      snackPic(k), h('div', { class: 'cname' }, s.en + ' ×' + (p.snacks[k] || 0))))),
+      fishHave.length ? h('h3', {}, '🐟 ' + (LANG === 'ko' ? '잡은 물고기 (친밀도 쑥!)' : 'Fish you caught (big friendship!)')) : null,
+      fishHave.length ? h('div', { class: 'grid' }, ...fishHave.map(x => h('button', { class: 'cell', onclick: () => { this.close(); this.pg.feedFish(pet, x); } },
+        h('img', { class: 'coll-pic', src: encodeURI(funImg(x.id) || ''), alt: '' }), h('div', { class: 'cname' }, (LANG === 'ko' ? x.ko : x.en) + ' ×' + pf().fish[x.id]), h('small', {}, '💗 +' + fishLove(x))))) : null));
   },
   closePlayPanel(owner) { if (owner && this.pg && this.pg !== owner) return; this.playPanel?.remove(); this.playPanel = null; this.pg = null; },
   goodnight() {

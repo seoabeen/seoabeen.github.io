@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { LANG, S, t } from './strings.js';
 import { P, F, today } from './save.js';
 import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js';
-import { state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js';
+import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js';
 import * as A from './assets.js';
 import { sfx } from './audio.js';
 import { app } from './app.js';
 import { Pet } from './actors.js';
 import { Follower } from './motion.js';
-import { makeDeco, toX, toZ } from './layout.js';
+import { makeDeco, toX, toZ, MAP_W, MAP_D } from './layout.js';
 import { petThumb } from './ui.js';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
@@ -70,6 +70,9 @@ export const FOSSILS = [
 const pickW = list => { let r = Math.random() * list.reduce((s, x) => s + x.w, 0); for (const x of list) if ((r -= x.w) <= 0) return x; return list[0]; };
 const nm = x => L(x.ko, x.en);
 const CATCH_PER_DAY = 5;
+// 귀한 것일수록 비싸게: 흔함 5 … 무지개·호박 60
+export const itemPrice = x => ({ 30: 5, 25: 8, 20: 12, 12: 20, 8: 35, 5: 60 })[x.w] || 10;
+export const fishLove = x => ({ 30: 4, 25: 4, 20: 5, 12: 6, 8: 8, 5: 10 })[x.w] || 4; // 물고기 간식 친밀도
 
 // ---------- 돌림판 칸 (사진 위에서부터 시계 방향, 36°씩) ----------
 const WHEEL = ['star', 'paw', 'gift', 'egg', 'goldegg', 'coin', 'gift', 'mystery', 'candy', 'star'];
@@ -89,15 +92,37 @@ function spinReward(kind) {
 
 // ---------- 퀴즈 ----------
 const QUIZ_REWARD_PER_DAY = 3;
+// 그림자 만들기: 펫 그림의 바탕(가장자리와 이어진 비슷한 색)을 지우고 펫 모양만 진하게 칠함
+function silhouette(pid, size) {
+  const box = h('div', { class: 'thumb sil2', style: `width:${size}px;height:${size}px` });
+  const cv = h('canvas', { width: 256, height: 256 }); box.append(cv);
+  const src = A.petImage(pid); if (!src) return box;
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => {
+    const N = 256, g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, N, N);
+    const d = g.getImageData(0, 0, N, N), px = d.data, bg = new Uint8Array(N * N);
+    const at = i => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]];
+    // 가장자리 색들의 평균 = 바탕색
+    let sr = 0, sg = 0, sb = 0, n = 0; for (let k = 0; k < N; k++) for (const i of [k, (N - 1) * N + k, k * N, k * N + N - 1]) { const [r, gg, b] = at(i); sr += r; sg += gg; sb += b; n++; }
+    const R = sr / n, G = sg / n, B = sb / n, near = i => { const [r, gg, b] = at(i); return Math.abs(r - R) + Math.abs(gg - G) + Math.abs(b - B) < 95 && px[i * 4 + 3] > 0 || px[i * 4 + 3] < 20; };
+    const st = []; for (let k = 0; k < N; k++) st.push(k, (N - 1) * N + k, k * N, k * N + N - 1);
+    while (st.length) { const i = st.pop(); if (bg[i] || !near(i)) continue; bg[i] = 1; const x = i % N, y = (i / N) | 0; if (x > 0) st.push(i - 1); if (x < N - 1) st.push(i + 1); if (y > 0) st.push(i - N); if (y < N - 1) st.push(i + N); }
+    for (let i = 0; i < N * N; i++) { if (bg[i]) { px[i * 4 + 3] = 0; } else { px[i * 4] = 46; px[i * 4 + 1] = 38; px[i * 4 + 2] = 72; px[i * 4 + 3] = 255; } }
+    g.putImageData(d, 0, 0);
+  };
+  im.src = src.startsWith('data:') || src.startsWith('blob:') ? src : encodeURI(src);
+  return box;
+}
 function quizRound() {
   const pool = PETS.filter(p => A.petImage(p.id));
-  const ans = rand(pool);
+  const mine = pool.filter(p => ownedIds().includes(p.id)); // 문제는 내가 가진 펫에서 (보기 2개는 아무 펫)
+  const ans = rand(mine.length ? mine : pool);
   const others = pool.filter(p => p.id !== ans.id).sort(() => Math.random() - 0.5).slice(0, 2);
   return { ans, opts: [ans, ...others].sort(() => Math.random() - 0.5) };
 }
 
 // ---------- 여권 빈칸 자리 (그림 안 % 위치) ----------
-const PASS_SLOTS = [[16.8, 31.0], [34.4, 31.0], [25.5, 48.4], [16.8, 66.2], [34.4, 66.2], [58.2, 31.0], [75.7, 31.0], [66.9, 48.4], [58.2, 66.2], [75.7, 66.2]];
+const PASS_SLOTS = [[18.9, 33.1], [37.5, 32.7], [28.1, 52.1], [18.3, 71.3], [37.5, 71.4], [62.4, 32.6], [81.5, 32.5], [71.9, 52.1], [62.5, 71.6], [82.0, 71.8]]; // 여권 그림 동그라미 가운데 (%) — 그림에서 직접 측정
 
 // =====================================================================
 // 화면(UI): ui 객체에 붙는 함수들 (this = ui)
@@ -156,7 +181,7 @@ export const funUI = {
     const f = pf(), d = today();
     if (f.quizDay !== d) { f.quizDay = d; f.quizN = 0; }
     const { ans, opts } = quizRound();
-    const pic = h('div', { class: 'quiz-pic' }, petThumb(ans.id, { silhouette: true, size: 220 }));
+    const pic = h('div', { class: 'quiz-pic' }, silhouette(ans.id, 220));
     const msg = h('div', { class: 'quiz-msg' }, L('누구의 그림자일까요?', 'Whose shadow is this?'));
     let done = false;
     const btns = opts.map(o => h('button', { class: 'btn quiz-opt', onclick: e => {
@@ -222,12 +247,17 @@ export const funUI = {
 
   // ---------- 낚시·화석 수집함 ----------
   openCollection() {
-    const f = pf();
-    const grid = (list, have) => h('div', { class: 'grid coll' }, ...list.map(x => h('div', { class: 'cell' + (have[x.id] ? '' : ' none') }, img(x.id, 'coll-pic'), h('div', { class: 'cname' }, have[x.id] ? nm(x) : '???'), h('div', { class: 'cname' }, have[x.id] ? '×' + have[x.id] : ''))));
+    const f = pf(); f.seen ||= {};
+    const sell = (kind, x) => { const coll = kind === 'fish' ? f.fish : f.fossil; if (!coll[x.id]) return; coll[x.id]--; f.seen[x.id] = 1; const p = me(); p.dust += itemPrice(x); save(); sfx.coin(); this.toast('⭐ +' + itemPrice(x)); this.refreshHud(); this.openCollection(); };
+    const grid = (kind, list, have) => h('div', { class: 'grid coll' }, ...list.map(x => { const known = have[x.id] || f.seen[x.id];
+      return h('div', { class: 'cell' + (known ? '' : ' none') }, img(x.id, 'coll-pic'), h('div', { class: 'cname' }, known ? nm(x) : '???'), h('div', { class: 'cname' }, known ? '×' + (have[x.id] || 0) : ''),
+        have[x.id] ? h('button', { class: 'btn tiny gold', onclick: () => sell(kind, x) }, t(L('⭐{n} 팔기', 'Sell ⭐{n}'), { n: itemPrice(x) })) : null); }));
+    const count = (list, have) => list.filter(x => have[x.id] || f.seen[x.id]).length;
     this.open('🐟 ' + L('낚시·화석 수집함', 'Fish & Fossils'), h('div', {},
-      h('h3', {}, '🎣 ' + L('물마을 낚시', 'Water Village fishing') + ` (${Object.keys(f.fish).length}/6)`), grid(FISH, f.fish),
-      h('h3', {}, '⛏️ ' + L('땅마을 화석', 'Earth Village fossils') + ` (${Object.keys(f.fossil).length}/6)`), grid(FOSSILS, f.fossil),
-      h('p', { class: 'small' }, L('물마을의 🎣 낚시터, 땅마을의 ⛏️ 반짝이는 흙더미를 찾아보세요!', 'Find the 🎣 fishing spot in Water Village and ⛏️ sparkly dirt in Earth Village!'))), { wide: true, color: 'blue' });
+      h('h3', {}, '🎣 ' + L('물마을 낚시', 'Water Village fishing') + ` (${count(FISH, f.fish)}/6)`), grid('fish', FISH, f.fish),
+      h('p', { class: 'small' }, L('🐟 물고기는 놀이터에서 펫에게 간식으로 줄 수 있어요 (친밀도 쑥!). 남으면 별가루로 팔아도 돼요.', '🐟 Feed fish to pets at the playground for big friendship! Or sell extras for star dust.')),
+      h('h3', {}, '⛏️ ' + L('땅마을 화석', 'Earth Village fossils') + ` (${count(FOSSILS, f.fossil)}/6)`), grid('fossil', FOSSILS, f.fossil),
+      h('p', { class: 'small' }, L('물마을의 🎣 낚시터, 땅마을의 ⛏️ 반짝이는 흙더미를 찾아보세요! 귀한 것일수록 비싸게 팔려요.', 'Find the 🎣 fishing spot in Water Village and ⛏️ sparkly dirt in Earth Village! Rarer finds sell for more.'))), { wide: true, color: 'blue' });
   },
 
   /** 한 번 누르기 놀이: 움직이는 표시가 초록 칸에 왔을 때 누르기 (3번 놓쳐도 하나는 꼭 줌) */
@@ -464,21 +494,38 @@ export async function addFunToVillage(v, { board }) {
   }
   // 4) 물마을 낚시터
   if (vid === 'water') {
-    const L2 = v.L, cands = [];
-    for (const b of L2.blocks || []) if (/water|pool/.test(b.kind)) for (const [u, w] of b.pts) cands.push([toX(u), toZ(w)]);
-    for (const r of L2.rivers || []) if (/water/.test(r.kind)) for (const [u, w] of r.pts) cands.push([toX(u), toZ(w)]);
-    let spot = null, waterPt = null;
-    const rnd = seeded('fish' + vid);
-    for (let i = 0; i < 200 && !spot && cands.length; i++) {
-      const [wx, wz] = cands[Math.floor(rnd() * cands.length)], a = rnd() * Math.PI * 2;
-      for (let d = 1.5; d < 6; d += 0.5) { const x = wx + Math.cos(a) * d, z = wz + Math.sin(a) * d; if (v.free(x, z, 0.9) && v.inside(x, z, 2)) { spot = new THREE.Vector3(x, 0, z); waterPt = new THREE.Vector3(wx, 0, wz); break; } }
+    // 진짜 물가 찾기: 땅 위(걸을 수 있는 곳)인데 바로 앞 1.6m가 물인 자리
+    const L2 = v.L, polys = [], lines = [];
+    for (const bl of L2.blocks || []) if (/water|pool/.test(bl.kind)) polys.push(bl.pts.map(([u, w]) => [toX(u), toZ(w)]));
+    for (const r of L2.rivers || []) if (/water/.test(r.kind)) lines.push({ p: r.pts.map(([u, w]) => [toX(u), toZ(w)]), w: (r.w || 6) / 100 * MAP_W / 2 });
+    const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+    const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+    const lands = L2.land && L2.landKind === 'water' ? L2.land.map(P => P.map(([u, w]) => [toX(u), toZ(w)])) : null; // 섬 마을: 땅 밖은 바다
+    const wet = (x, z) => polys.some(P => inPoly(x, z, P)) || lines.some(l => l.p.some((q, i) => i && segD(x, z, l.p[i - 1], q) < l.w)) || (lands && !lands.some(P => inPoly(x, z, P)));
+    const brs = (L2.bridges || []).map(br => [[toX(br.a[0]), toZ(br.a[1])], [toX(br.b[0]), toZ(br.b[1])]]);
+    const shore = [];
+    for (let x = -MAP_W / 2 + 3; x < MAP_W / 2 - 3; x += 1.5) for (let z = -MAP_D / 2 + 3; z < MAP_D / 2 - 3; z += 1.5) {
+      if (brs.some(([A, B]) => segD(x, z, A, B) < 4.5)) continue; // 다리 옆은 피함
+      if (wet(x, z) || !v.inside(x, z, 0.5) || v.isBlocked(x, z, 1) || !v.colliders.every(c => Math.hypot(x - c.x, z - c.z) > c.r + 1)) continue;
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, wx = x + Math.cos(a) * 1.6, wz = z + Math.sin(a) * 1.6;
+        if (wet(wx, wz) && wet(x + Math.cos(a) * 3.2, z + Math.sin(a) * 3.2) && !wet(x - Math.cos(a) * 1.2, z - Math.sin(a) * 1.2)) { shore.push([x, z, a]); break; } }
     }
-    spot ||= v.randomFreeSpot(rnd, 8); waterPt ||= spot.clone().add(new THREE.Vector3(0, 0, -2));
-    const sign = new THREE.Group(); sign.position.copy(spot);
+    shore.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1])); // 마을 가운데에서 가까운 물가 (찾기 쉽게)
+    const pickS = shore[Math.min(shore.length - 1, Math.floor(seeded('fish' + vid)() * Math.min(6, shore.length)))];
+    let spot, waterPt, face = 0;
+    if (pickS) { const [x, z, a] = pickS; spot = new THREE.Vector3(x, 0, z); waterPt = new THREE.Vector3(x + Math.cos(a) * 3, 0, z + Math.sin(a) * 3); face = a; }
+    else { spot = v.randomFreeSpot(Math.random, 8); waterPt = spot.clone().add(new THREE.Vector3(0, 0, -2)); }
+    // 나무 낚시 발판: 물가에서 물 쪽으로 뻗은 작은 다리
+    const dock = new THREE.Group(), plank = new THREE.MeshStandardMaterial({ color: '#b8834f', roughness: 0.9 });
+    for (let i = 0; i < 6; i++) { const pk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.42), plank); pk.position.set(0, 0.12, 0.6 + i * 0.45); pk.castShadow = pk.receiveShadow = true; dock.add(pk); }
+    for (const sx of [-0.65, 0.65]) for (const zz of [0.6, 2.85]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8), plank); lg.position.set(sx, -0.15, zz); dock.add(lg); }
+    dock.position.copy(spot); dock.rotation.y = Math.PI / 2 - face; v.scene.add(dock);
+    const fisher = new THREE.Vector3().copy(spot).add(new THREE.Vector3(Math.cos(face) * 1.2, 0, Math.sin(face) * 1.2));
+    const sign = new THREE.Group(); sign.position.copy(spot).add(new THREE.Vector3(-Math.sin(face) * 1.1, 0, Math.cos(face) * 1.1));
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 8), new THREE.MeshStandardMaterial({ color: '#8a5a32' })); post.position.y = 0.7;
     const ic = billboard('fish2', 0.9); ic.position.y = 1.75; sign.add(post, ic); v.scene.add(sign);
-    const bob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshStandardMaterial({ color: '#ff5a5a' })); bob.position.copy(waterPt.clone().lerp(spot, 0.35)).setY(0.1); v.scene.add(bob);
-    v.addInteract({ pos: spot, r: 2.2, label: '🎣 ' + L('낚시하기', 'Go fishing'), use: () => app.ui.goFish() });
+    const bob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshStandardMaterial({ color: '#ff5a5a' })); bob.position.copy(waterPt); v.scene.add(bob);
+    v.addInteract({ pos: fisher, r: 2.4, label: '🎣 ' + L('낚시하기', 'Go fishing'), use: () => app.ui.goFish() });
     upd.push((dt, time) => { bob.position.y = 0.08 + Math.sin(time * 3) * 0.05; ic.position.y = 1.75 + Math.sin(time * 2) * 0.06; });
   }
   // 5) 땅마을 화석 캐기: 반짝이는 흙더미 3곳 (하루에 한 번씩)

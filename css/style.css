@@ -360,7 +360,7 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .quiz-opt { min-width: 150px; font-size: 18px; } .quiz-opt.off { opacity: .55; } .quiz-opt.right { background: linear-gradient(180deg, #81c784, #2e7d32) !important; opacity: 1; } .quiz-opt.wrong { background: linear-gradient(180deg, #ef9a9a, #c62828) !important; opacity: 1; }
 .quiz-note { background: rgba(255, 255, 255, .8); border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 14px; }
 .passport { position: relative; width: min(860px, 88vw); aspect-ratio: 1440 / 915; background-size: 100% 100%; margin: 0 auto; }
-.pslot { position: absolute; width: 13.5%; aspect-ratio: 1; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; }
+.pslot { position: absolute; width: 12.4%; aspect-ratio: 1; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; }
 .pslot .pname { font-size: clamp(10px, 1.4vw, 14px); font-weight: 800; color: #b59a78; }
 .pstamp { width: 100%; height: 100%; object-fit: contain; transform: rotate(-8deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
 .pslot.thump .pstamp { animation: thump .5s ease-out; }
@@ -408,3 +408,5 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .rot-btn:active { transform: translateY(3px); box-shadow: none; }
 .size-pic { height: 70px; display: flex; align-items: center; justify-content: center; }
 .size-pic i { display: block; background: repeating-linear-gradient(45deg, #f3d9b1 0 6px, #e8c89a 6px 12px); border: 3px solid #b0814f; border-radius: 6px; max-width: 96px; }
+.thumb.sil2 { background: radial-gradient(circle at 50% 45%, #fffbe9, #f4dcae); border: 6px solid #4cbf6a; border-radius: 22px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.thumb.sil2 canvas { width: 92%; height: 92%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); }

@@ -1,5 +1,6 @@
 // 놀이터: 파트너 1 + 우리 팀 6마리와 교감(쓰다듬기·간식·공놀이·재주), 단체 사진, 펫 재우기
 import * as THREE from 'three';
+import { pf, funImg, fishLove } from './fun.js';
 import { engine, disposeScene } from './engine.js';
 import { SNACKS, RULES } from './config.js';
 import { S, t } from './strings.js';
@@ -88,6 +89,17 @@ export class Playground {
     pet.motion.setMode('happy'); sfx.heart(); this.effects.hearts(pet.pos.clone().setY(pet.height + 0.2), love ? 6 : 2);
     if (love && !r.spotKnown) { r.spotKnown = 1; save(); app.ui.toast(t(S.play.loveSpot, { pet: petInfo(pet.pid).en, spot: r.spot })); }
     this.learn(pet, friendship(pet.pid, love ? 3 : 1));
+  }
+  feedFish(pet, x) { // 낚시로 잡은 물고기를 간식으로
+    const f = pf(); if (!f.fish[x.id]) return;
+    f.fish[x.id]--; (f.seen ||= {})[x.id] = 1; save();
+    pet.motion.setMode('eat'); sfx.munch();
+    const src = funImg(x.id); let food;
+    if (src) { const tx = new THREE.TextureLoader().load(src.startsWith('blob:') ? src : encodeURI(src)); tx.colorSpace = THREE.SRGBColorSpace; food = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); food.scale.set(0.6, 0.6, 1); }
+    else { food = A.textSprite('🐟', { bg: null, emoji: true, font: '64px sans-serif' }); food.scale.set(0.45, 0.45, 1); }
+    food.position.set(0, pet.height * 0.55, pet.radius + 0.35); pet.root.add(food);
+    let bites = 0; const iv = setInterval(() => { bites++; food.scale.multiplyScalar(0.72); if (bites >= 3) { clearInterval(iv); pet.root.remove(food); this.effects.hearts(pet.pos.clone().setY(pet.height + 0.2), 8); } }, 600);
+    this.learn(pet, friendship(pet.pid, fishLove(x)));
   }
   feed(pet, snack) {
     const p = me();

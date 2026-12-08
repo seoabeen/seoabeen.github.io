@@ -82,7 +82,12 @@ export class Village extends World {
       ...['shopkeeper', 'explorer', 'postman', 'elder'].map(k => A.models('characters/' + k)[0]), ...A.models('characters/friends'), ...A.kidFiles()]);
     // 중앙 분수
     const fountain = await A.fileOr(`villages/${v.id}/fountain`, 0, SIZES.fountain, () => A.placeholderFountain(v.color));
-    await this.place(fountain, this.center.x, this.center.z, { collide: 1 });
+    { // 몇 개 안 되는 튀어나온 점 때문에 분수가 떠 보이지 않게: 아래쪽 대부분이 닿는 높이에 맞춰 내림
+      fountain.updateMatrixWorld(true); const ys = [], vv = new THREE.Vector3();
+      fountain.traverse(o => { if (!o.isMesh || !o.geometry?.attributes?.position) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i += 3) ys.push(vv.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).y); });
+      if (ys.length > 50) { ys.sort((x, y) => x - y); const lo = ys[Math.floor(ys.length * 0.01)] - ys[0]; if (lo > 0.08) fountain.position.y -= lo - 0.02; }
+    }
+    const fy = fountain.position.y; await this.place(fountain, this.center.x, this.center.z, { collide: 1 }); fountain.position.y = fy;
     this.fountain = fountain;
     // 관문 (아래쪽, 시작 지점) → 광장으로
     const ep = P2(L.entry);
