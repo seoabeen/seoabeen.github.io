@@ -324,10 +324,21 @@ export class Village extends World {
 
   spawnTrace() {
     const sp = this.randomFreeSpot(Math.random, 10);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: A.textSprite('🐾', { bg: null, emoji: true, font: '64px sans-serif' }).material.map, transparent: true, opacity: 0.55, color: '#2a1d3d', depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set(sp.x, 0.03, sp.z); this.scene.add(m);
+    // 잘 보이는 닌자 발자국: 보라색 발자국 5개가 한 줄로 + 위에서 연기가 피어오름
+    const m = new THREE.Group(), tex = A.textSprite('🐾', { bg: null, emoji: true, font: '64px sans-serif' }).material.map, dir = Math.random() * Math.PI * 2;
+    for (let i = 0; i < 5; i++) {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95 - i * 0.12, color: '#6a3fb0', depthWrite: false }));
+      f.rotation.x = -Math.PI / 2; f.rotation.z = -dir; const d = -i * 0.9, side = (i % 2 ? 0.25 : -0.25);
+      f.position.set(Math.sin(dir) * d + Math.cos(dir) * side, 0.03 + i * 0.001, Math.cos(dir) * d - Math.sin(dir) * side); m.add(f);
+    }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32), new THREE.MeshBasicMaterial({ color: '#b48cff', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; m.add(ring);
+    m.position.set(sp.x, 0, sp.z); this.scene.add(m);
+    const puff = setInterval(() => { if (!m.parent) return clearInterval(puff); this.effects.spawn('💨', sp.clone().setY(0.4), { n: 2, size: 0.5, spread: 0.6, rise: 0.6 }); ring.scale.setScalar(1); }, 2500);
+    m.userData.tick = dt => { ring.scale.multiplyScalar(1 + dt * 0.25); ring.material.opacity = Math.max(0, ring.material.opacity - dt * 0.2); if (ring.scale.x > 1.6) { ring.scale.setScalar(1); ring.material.opacity = 0.6; } };
+    (this.traceTicks ||= []).push(m);
     const it = this.addInteract({ pos: sp, r: 1.6, label: '🐾 ' + S.mis.look, use: (kid) => {
-      this.scene.remove(m); this.removeInteract(it);
+      this.scene.remove(m); this.removeInteract(it); this.traceTicks = this.traceTicks.filter(x => x !== m);
       const vs = P(kid.profileId).villages[this.vid]; vs.traces++;
       sfx.whoosh(); this.effects.spawn('💨', sp.clone().setY(0.5), { n: 5, size: 0.6, spread: 1 });
       if (vs.traces >= RULES.ninjaTracesNeeded) {
@@ -491,6 +502,7 @@ export class Village extends World {
 
   // ---------- 매 프레임 (공통 이동·카메라는 World가 처리) ----------
   tick(dt, time) {
+    this.traceTicks?.forEach(m => m.userData.tick(dt));
     if (this.baby) {
       const b = this.baby, bp = b.pet;
       if (b.follow && !b.home) {

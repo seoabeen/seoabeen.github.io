@@ -444,3 +444,5 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .cake-slot { background: #fff0f6; border: 3px dashed #ffb3d1; border-radius: 18px; padding: 10px 18px; min-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .cake-slot.done { border-style: solid; border-color: #7fd49a; background: #effbf2; }
 .cs-emo { font-size: 50px; } .cs-plus { font-size: 36px; font-weight: 900; color: #ff7aa8; } .cs-ok { color: #2e8a4a; font-weight: 800; }
+
+.vdot.ninja { font-size: 24px; background: #efe4ff; border-radius: 50%; padding: 4px; border: 3px solid #8a5ad6; animation: vpulse 1.4s infinite; }
