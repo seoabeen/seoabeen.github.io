@@ -31,6 +31,10 @@ document.getElementById('rotate-go').onclick = async () => {
 };
 </script>
 <div id="boot"><div class="spin">🥚</div><p>Loading...</p></div>
+<script>
+  // 홈 화면에 설치한 앱도 새 버전이 바로 보이게 (github.io 에서만)
+  if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
 <script src="js/data/manifest.js"></script>
 <script src="js/data/pets.js"></script>
 <script>
