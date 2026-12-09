@@ -1,15 +1,15 @@
 // 3D 펫 달리기 경기장: 4개 레인을 진짜 3D 펫들이 달림. 옆에서 따라가며 보는 카메라.
 import * as THREE from 'three';
-import { engine, disposeScene } from './engine.js';
-import * as A from './assets.js';
-import { loadTiles, TILE_SETS } from './data/tiles.js';
-import { Pet, Kid } from './actors.js';
-import { Effects } from './effects.js';
-import { sfx, playBgm } from './audio.js';
-import { app } from './app.js';
-import { petInfo } from './game.js';
-import { LANG, t } from './strings.js';
-import { PROFILES } from './config.js';
+import { engine, disposeScene } from './engine.js?v=12100123';
+import * as A from './assets.js?v=12100123';
+import { loadTiles, TILE_SETS } from './data/tiles.js?v=12100123';
+import { Pet, Kid } from './actors.js?v=12100123';
+import { Effects } from './effects.js?v=12100123';
+import { sfx, playBgm } from './audio.js?v=12100123';
+import { app } from './app.js?v=12100123';
+import { petInfo } from './game.js?v=12100123';
+import { LANG, t } from './strings.js?v=12100123';
+import { PROFILES } from './config.js?v=12100123';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 const X0 = -20, X1 = 20, LANE = 2.6;

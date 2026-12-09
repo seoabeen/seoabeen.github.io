@@ -1,6 +1,6 @@
 // 펫끼리 꽁냥꽁냥: 두 마리가 가까이 있으면 속성 조합에 맞는 짧은 수다 말풍선
-import { petInfo } from './game.js';
-import { LANG } from './strings.js';
+import { petInfo } from './game.js?v=12100123';
+import { LANG } from './strings.js?v=12100123';
 
 // [첫 펫 대사, 둘째 펫 대사] — 키는 속성 두 개를 가나다(영문)순으로
 const PAIRS = {

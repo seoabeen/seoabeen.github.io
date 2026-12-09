@@ -1,6 +1,6 @@
 // 언어 바꾸기: 화면 문구(strings.js) + 펫·마을·등급·상점 이름을 한국어/영어로 갈아 끼움
-import { setLang, LANG } from './strings.js';
-import { VILLAGES, GRADES, SNACKS, SHOP_ITEMS, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_SURFACES, HOUSE_DESIGNS, WEATHER, PROFILES, FRIEND_NAMES, BUILDINGS } from './config.js';
+import { setLang, LANG } from './strings.js?v=12100123';
+import { VILLAGES, GRADES, SNACKS, SHOP_ITEMS, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_SURFACES, HOUSE_DESIGNS, WEATHER, PROFILES, FRIEND_NAMES, BUILDINGS } from './config.js?v=12100123';
 
 const KO = {
   villages: { fire: '불', water: '물', grass: '풀', electric: '전기', ice: '눈', earth: '땅', sky: '하늘', light: '빛', night: '밤', snack: '간식' },
@@ -30,7 +30,7 @@ function swapArray(arr, koArr, store) {
 const saved = { friends: {}, buildings: {} };
 
 export function applyLang(lang) {
-  setLang(lang); document.documentElement.lang = lang; import('./audio.js').then(m => m.replayBgm?.());
+  setLang(lang); document.documentElement.lang = lang; import('./audio.js?v=12100123').then(m => m.replayBgm?.());
   swap(VILLAGES, o => o.id, (o, k) => KO.villages[k]);
   swap(GRADES, o => o.id, o => o.ko);
   swap(Object.entries(SNACKS).map(([k, v]) => Object.assign(v, { _k: k })), o => o._k, (o, k) => KO.snacks[k]);

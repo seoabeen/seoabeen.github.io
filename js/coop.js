@@ -3,15 +3,15 @@
 //  2) 거대 파티 케이크: 광장 케이크 받침대에 서아는 사과, 서빈은 아이스크림 → 케이크 완성 → 두 아이 펫 모두 친밀도 +5
 //  3) 마을 축제 준비: 오늘의 축제 마을에서 등불 3개 켜기 + 마을 펫 3마리에게 초대장 → 하루 종일 폭죽과 꽃가루
 import * as THREE from 'three';
-import * as A from './assets.js';
-import { VILLAGE_BY_ID, VILLAGES, SNACKS } from './config.js';
-import { P, F, today } from './save.js';
-import { state, me, save, ownedIds, giveEgg, addSnack, friendship, PETS } from './game.js';
-import { LANG, S, t } from './strings.js';
-import { app } from './app.js';
-import { sfx } from './audio.js';
-import { ff, billboard, seeded, localKids, pname } from './fun.js';
-import { houseEffect, animateEffect } from './plaza.js';
+import * as A from './assets.js?v=12100123';
+import { VILLAGE_BY_ID, VILLAGES, SNACKS } from './config.js?v=12100123';
+import { P, F, today } from './save.js?v=12100123';
+import { state, me, save, ownedIds, giveEgg, addSnack, friendship, PETS } from './game.js?v=12100123';
+import { LANG, S, t } from './strings.js?v=12100123';
+import { app } from './app.js?v=12100123';
+import { sfx } from './audio.js?v=12100123';
+import { ff, billboard, seeded, localKids, pname } from './fun.js?v=12100123';
+import { houseEffect, animateEffect } from './plaza.js?v=12100123';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k.startsWith('on')) e[k] = v; else if (v != null) e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };

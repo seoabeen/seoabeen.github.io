@@ -1,11 +1,11 @@
 // 아빠 메뉴 > 마을 배치 편집기: 마을 그림 위에서 집·분수·나무·물가 점들을 끌어서 옮기고 저장
-import { getLayout, defaultLayout, villageMapImage } from './layout.js';
-import { F } from './save.js';
-import { save } from './game.js';
-import { S, t } from './strings.js';
-import { VILLAGE_BY_ID, BUILDINGS } from './config.js';
-import { sfx } from './audio.js';
-import { app } from './app.js';
+import { getLayout, defaultLayout, villageMapImage } from './layout.js?v=12100123';
+import { F } from './save.js?v=12100123';
+import { save } from './game.js?v=12100123';
+import { S, t } from './strings.js?v=12100123';
+import { VILLAGE_BY_ID, BUILDINGS } from './config.js?v=12100123';
+import { sfx } from './audio.js?v=12100123';
+import { app } from './app.js?v=12100123';
 
 const EMO = {
   tree: '🌳', rock: '🪨', bush: '🌿', crystal: '💎', lamp: '💡', chest: '🧰', mushroom: '🍄', flowers: '🌼', lollipop: '🍭', snowman: '⛄',

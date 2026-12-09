@@ -1,27 +1,27 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js';
-import { raceUI } from './race.js';
-import { morphBlocks, morphOf } from './actors.js';
-import { S, t, LANG } from './strings.js';
-import { store, P, F, today } from './save.js';
-import * as A from './assets.js';
-import { engine } from './engine.js';
-import { input } from './input.js';
-import { sfx, unlockAudio, setMusicVolume } from './audio.js';
-import { app } from './app.js';
-import { shopList, itemById } from './accessories.js';
-import { furnitureCatalog, YARD_SLOTS } from './interior.js';
-import { applyLang, otherName } from './i18n.js';
-import { openLayoutEditor } from './editor.js';
-import { villageMapImage, toU, toV } from './layout.js';
-import { camMode, setCamMode, CAM_PRESETS } from './world.js';
-import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js';
-import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC } from './fun.js';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12100123';
+import { raceUI } from './race.js?v=12100123';
+import { morphBlocks, morphOf } from './actors.js?v=12100123';
+import { S, t, LANG } from './strings.js?v=12100123';
+import { store, P, F, today } from './save.js?v=12100123';
+import * as A from './assets.js?v=12100123';
+import { engine } from './engine.js?v=12100123';
+import { input } from './input.js?v=12100123';
+import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12100123';
+import { app } from './app.js?v=12100123';
+import { shopList, itemById } from './accessories.js?v=12100123';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12100123';
+import { applyLang, otherName } from './i18n.js?v=12100123';
+import { openLayoutEditor } from './editor.js?v=12100123';
+import { villageMapImage, toU, toV } from './layout.js?v=12100123';
+import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12100123';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12100123';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC } from './fun.js?v=12100123';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
   trainers, metTrainers, acceptChance, tierOf, hooks, nick,
-} from './game.js';
+} from './game.js?v=12100123';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const rc = (el, ...kids) => el?.replaceChildren(...kids.flat().filter(k => k != null && k !== false));

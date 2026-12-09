@@ -1,27 +1,27 @@
 // 게임 시작점: 장면 이동(타이틀 → 지도 → 마을/놀이터/부화/내 집)
 import * as THREE from 'three';
-import { engine } from './engine.js';
-import { input } from './input.js';
-import { store, P, F } from './save.js';
-import { ui } from './ui.js';
-import { app } from './app.js';
-import { S, t } from './strings.js';
-import { state, dailyLogin, maybeDropBigEgg, petInfo, me } from './game.js';
-import { Village } from './village.js';
-import { Plaza } from './plaza.js';
-import { Interior } from './interior.js';
-import { Playground } from './playground.js';
-import { Hatchery } from './hatch.js';
-import { Pet } from './actors.js';
-import { applyRide } from './rides.js';
-import { playBgm, sfx } from './audio.js';
-import { PROFILES, VILLAGE_BY_ID, VILLAGES } from './config.js';
-import { initPack } from './pack.js';
-import { net } from './net.js';
-import * as A from './assets.js';
-import { applyLang } from './i18n.js';
-import { Mine } from './mine.js';
-import { RaceTrack } from './racetrack.js';
+import { engine } from './engine.js?v=12100123';
+import { input } from './input.js?v=12100123';
+import { store, P, F } from './save.js?v=12100123';
+import { ui } from './ui.js?v=12100123';
+import { app } from './app.js?v=12100123';
+import { S, t } from './strings.js?v=12100123';
+import { state, dailyLogin, maybeDropBigEgg, petInfo, me } from './game.js?v=12100123';
+import { Village } from './village.js?v=12100123';
+import { Plaza } from './plaza.js?v=12100123';
+import { Interior } from './interior.js?v=12100123';
+import { Playground } from './playground.js?v=12100123';
+import { Hatchery } from './hatch.js?v=12100123';
+import { Pet } from './actors.js?v=12100123';
+import { applyRide } from './rides.js?v=12100123';
+import { playBgm, sfx } from './audio.js?v=12100123';
+import { PROFILES, VILLAGE_BY_ID, VILLAGES } from './config.js?v=12100123';
+import { initPack } from './pack.js?v=12100123';
+import { net } from './net.js?v=12100123';
+import * as A from './assets.js?v=12100123';
+import { applyLang } from './i18n.js?v=12100123';
+import { Mine } from './mine.js?v=12100123';
+import { RaceTrack } from './racetrack.js?v=12100123';
 
 function blank() { const s = engine.makeScene({ bgTransparent: true, fog: false }); return { ...s, update() {} }; }
 

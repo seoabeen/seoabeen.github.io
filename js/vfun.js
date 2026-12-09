@@ -1,16 +1,16 @@
 // 마을별 놀이: 🌙 밤 가로등 켜기 · ✨ 빛 프리즘 잇기 · 💧 물총 과녁 · ⚡ 네온 트랙 · 🔥 용암 징검다리
 import * as THREE from 'three';
-import { LANG, t } from './strings.js';
-import { today } from './save.js';
-import { me, save, addSnack, randomSnack } from './game.js';
-import { SNACKS } from './config.js';
-import * as A from './assets.js';
-import { sfx } from './audio.js';
-import { app } from './app.js';
-import { engine } from './engine.js';
-import { pf, seeded, billboard } from './fun.js';
-import { model, wideSpot, holdTool } from './grass.js';
-import { loadTiles, TILE_SETS } from './data/tiles.js';
+import { LANG, t } from './strings.js?v=12100123';
+import { today } from './save.js?v=12100123';
+import { me, save, addSnack, randomSnack } from './game.js?v=12100123';
+import { SNACKS } from './config.js?v=12100123';
+import * as A from './assets.js?v=12100123';
+import { sfx } from './audio.js?v=12100123';
+import { app } from './app.js?v=12100123';
+import { engine } from './engine.js?v=12100123';
+import { pf, seeded, billboard } from './fun.js?v=12100123';
+import { model, wideSpot, holdTool } from './grass.js?v=12100123';
+import { loadTiles, TILE_SETS } from './data/tiles.js?v=12100123';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 /** 하루 횟수: key 별로 n번 */

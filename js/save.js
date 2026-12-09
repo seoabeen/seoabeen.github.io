@@ -1,6 +1,6 @@
 // 저장: 브라우저(localStorage)에 바로 저장하고, START_GAME 서버가 켜져 있으면 PC의 saves 폴더에도 저장.
 // 그래서 PC와 아이패드가 같은 저장을 씁니다. 게임은 언제 꺼도 자동 저장됩니다.
-import { RULES, DEFAULT_PROMISES, PROFILES, VILLAGES, SNACKS } from './config.js';
+import { RULES, DEFAULT_PROMISES, PROFILES, VILLAGES, SNACKS } from './config.js?v=12100123';
 
 const LS_KEY = 'spa_save_v1';
 const KEYS = ['seoah', 'seobin', 'guest', 'family'];

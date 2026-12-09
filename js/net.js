@@ -1,8 +1,8 @@
 // 기기끼리 실시간 같이 놀기 (온라인 페이지 전용)
 // 같은 페이지를 연 다른 기기(PC·아이패드)의 아이 위치를 받아서, 같은 마을에 있으면 화면에 보여 줌.
 // 저장되는 건 없고 "지금 열려 있는 사람"끼리만 주고받아요. 집에서 실행하는 버전은 그냥 혼자 놀기.
-import { PROFILES, VILLAGE_BY_ID } from './config.js';
-import { S, t } from './strings.js';
+import { PROFILES, VILLAGE_BY_ID } from './config.js?v=12100123';
+import { S, t } from './strings.js?v=12100123';
 
 const IDS = new Set(PROFILES.map(p => p.id));
 const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);

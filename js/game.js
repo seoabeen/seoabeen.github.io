@@ -1,6 +1,6 @@
 // 게임 규칙: 알 부화 확률, 도감, 팀, 별가루, 교환, 미션 보상
-import { GRADES, GRADE_BY_ID, RULES, VILLAGES, VILLAGE_BY_ID, SNACKS, FRIEND_NAMES } from './config.js';
-import { store, P, F, today } from './save.js';
+import { GRADES, GRADE_BY_ID, RULES, VILLAGES, VILLAGE_BY_ID, SNACKS, FRIEND_NAMES } from './config.js?v=12100123';
+import { store, P, F, today } from './save.js?v=12100123';
 
 export const PETS = window.PET_DATA;
 export const PET = Object.fromEntries(PETS.map(p => [p.id, p]));

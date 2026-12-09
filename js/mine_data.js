@@ -3,13 +3,13 @@
 //  - 안: 길이 이어진 굴. 아이 주변만 밝고, 불·빛 속성 짝꿍과 함께면 더 넓게 보여요
 //  - 광석: 하루 6개까지 캘 수 있고, 맨 안쪽 보석 수레는 하루 한 번 선물
 import * as THREE from 'three';
-import * as A from './assets.js';
-import { P, today } from './save.js';
-import { state, me, save, giveEgg, petInfo } from './game.js';
-import { LANG, S, t } from './strings.js';
-import { app } from './app.js';
-import { sfx, playBgm } from './audio.js';
-import { pf, seeded } from './fun.js';
+import * as A from './assets.js?v=12100123';
+import { P, today } from './save.js?v=12100123';
+import { state, me, save, giveEgg, petInfo } from './game.js?v=12100123';
+import { LANG, S, t } from './strings.js?v=12100123';
+import { app } from './app.js?v=12100123';
+import { sfx, playBgm } from './audio.js?v=12100123';
+import { pf, seeded } from './fun.js?v=12100123';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k.startsWith('on')) e[k] = v; else if (v != null) e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
@@ -67,7 +67,7 @@ export function openCart() {
 // ---------- 땅마을 입구 ----------
 export async function addMineEntrance(v) {
   const N = v.L?.npcs?.explorer; if (!N) return;
-  const { toX, toZ } = await import('./layout.js');
+  const { toX, toZ } = await import('./layout.js?v=12100123');
   const pos = new THREE.Vector3(toX(N[0]), 0, toZ(N[1]));
   const ex = v.npcs.find(n => n.kind === 'explorer'); // 아저씨는 입구 옆으로
   const face = Math.atan2(v.center.x - pos.x, v.center.z - pos.z);

@@ -1,21 +1,21 @@
 // 놀이 모음: 행운 돌림판 · 실루엣 퀴즈 · 스탬프 여권 · 간식 섞기 · 낚시/화석 수집 · 우체통 · 우리 깃발 · 사진 액자 · 펫 기차
 // 마을/광장에 놓이는 것: 도장대 · 쌍둥이 발판 상자 · 아빠 깜짝 상자 · 낚시터(물마을) · 화석 캐기(땅마을) · 우체통 · 깃발
 import * as THREE from 'three';
-import { LANG, S, t } from './strings.js';
-import { coopSummary } from './coop.js';
-import { addMineEntrance, GEMS, gemName, gemPrice, mineImg } from './mine_data.js';
-import { P, F, today } from './save.js';
-import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js';
-import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js';
-import * as A from './assets.js';
-import { sfx } from './audio.js';
-import { app } from './app.js';
-import { Pet } from './actors.js';
-import { Follower } from './motion.js';
-import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js';
-import { petThumb } from './ui.js';
-import { addGrassFun, BUGS, BUG_PER_DAY, bugName } from './grass.js';
-import { addVillageFun } from './vfun.js';
+import { LANG, S, t } from './strings.js?v=12100123';
+import { coopSummary } from './coop.js?v=12100123';
+import { addMineEntrance, GEMS, gemName, gemPrice, mineImg } from './mine_data.js?v=12100123';
+import { P, F, today } from './save.js?v=12100123';
+import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js?v=12100123';
+import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js?v=12100123';
+import * as A from './assets.js?v=12100123';
+import { sfx } from './audio.js?v=12100123';
+import { app } from './app.js?v=12100123';
+import { Pet } from './actors.js?v=12100123';
+import { Follower } from './motion.js?v=12100123';
+import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js?v=12100123';
+import { petThumb } from './ui.js?v=12100123';
+import { addGrassFun, BUGS, BUG_PER_DAY, bugName } from './grass.js?v=12100123';
+import { addVillageFun } from './vfun.js?v=12100123';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const pname = id => PROFILES.find(p => p.id === id)?.en || id;
@@ -492,7 +492,7 @@ export const funUI = {
     } }, h('div', { class: 'frame-mini' }, h('img', { class: 'fm-photo', src: photo }), img(['frame_wood', 'frame_gold', 'frame_pink'][st], 'fm-frame'))))), { wide: true, color: 'orange' });
   },
 };
-let engine = null; import('./engine.js').then(m => { engine = m.engine; });
+let engine = null; import('./engine.js?v=12100123').then(m => { engine = m.engine; });
 
 function snackImg(k, cls = 'big-emoji') {
   const src = (window.ASSET_MANIFEST?.files?.['images/snacks'] || []).find(n => n.split('#')[0].split('/').pop().replace(/\.[^.]+$/, '') === k);

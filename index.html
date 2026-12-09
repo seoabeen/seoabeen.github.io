@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>SEOABEEN'S PET ADVENTURE</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=12100123">
 <script type="importmap">
 { "imports": { "three": "./js/lib/three.module.min.js", "three/addons/": "./js/lib/addons/" } }
 </script>
@@ -35,15 +35,16 @@ document.getElementById('rotate-go').onclick = async () => {
   // 홈 화면에 설치한 앱도 새 버전이 바로 보이게 (github.io 에서만)
   if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="js/data/manifest.js"></script>
-<script src="js/data/pets.js"></script>
+<script src="js/data/manifest.js?v=12100123"></script>
+<script src="js/data/pets.js?v=12100123"></script>
 <script>
   if (location.protocol === 'file:') {
     document.getElementById('boot').innerHTML = '<p style="max-width:520px;line-height:1.5">이 파일을 더블클릭으로 열면 3D 파일을 못 불러와요.<br><b>START_GAME.bat</b> 을 실행해서 열어 주세요.<br><br>Please open the game with <b>START_GAME.bat</b>.</p>';
   }
 </script>
 <script src="firebase-config.js"></script>
-<script type="module" src="js/fb.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/fb.js?v=12100123"></script>
+<script type="module" src="js/main.js?v=12100123"></script>
+<div id="build-tag" style="position:fixed;right:4px;bottom:2px;font:10px sans-serif;color:rgba(0,0,0,.35);pointer-events:none;z-index:1">v12100123</div>
 </body>
 </html>
