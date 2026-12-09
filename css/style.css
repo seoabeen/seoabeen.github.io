@@ -474,8 +474,14 @@ button.res-pill { cursor: pointer; font-family: inherit; }
   .iprompt { bottom: 76px; padding: 6px 14px; font-size: 14px; border-width: 2px; }
   /* 창 */
   #modal .dim { padding: 4px; }
-  .panel { max-height: 96vh; border-radius: 18px; border-width: 3px; width: min(580px, 92vw); }
-  .panel.wide { width: min(1000px, 94vw); }
+  .panel { zoom: .72; max-height: calc(96vh / .72); border-radius: 18px; border-width: 3px; width: min(640px, calc(92vw / .72)); } /* 창 안 내용 전체를 작게 */
+  .panel.wide { width: min(1100px, calc(95vw / .72)); }
+  .map-box { width: min(100%, calc((96vh / .72 - 150px) * 16 / 9)); margin: 0 auto; }
+  .vpin { padding: 2px 5px; min-width: 54px; border-width: 3px; border-radius: 14px; }
+  .vemoji { font-size: 17px; } .vname { font-size: 11px; } .vprog { font-size: 9px; }
+  .bigegg { font-size: 11px; top: -14px; right: -18px; padding: 1px 6px; }
+  .bigegg-banner { font-size: 14px; margin-bottom: 4px; padding: 4px 14px; }
+  .vmap { width: min(100%, calc((96vh / .72 - 190px) * 16 / 9)); }
   .panel-head { padding: 4px 10px 4px 14px; }
   .panel-head h2, .panel-head .ptitle { font-size: 17px; }
   .panel-head .close, .x-btn { width: 34px; height: 34px; font-size: 18px; }
