@@ -446,3 +446,50 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .cs-emo { font-size: 50px; } .cs-plus { font-size: 36px; font-weight: 900; color: #ff7aa8; } .cs-ok { color: #2e8a4a; font-weight: 800; }
 
 .vdot.ninja { font-size: 24px; background: #efe4ff; border-radius: 50%; padding: 4px; border: 3px solid #8a5ad6; animation: vpulse 1.4s infinite; }
+
+/* ===== 휴대폰 가로 화면 (높이가 낮은 화면): 버튼을 작게, 겹치지 않게 ===== */
+@media (max-height: 500px) {
+  /* 위쪽 */
+  #top-left { top: 6px; left: 8px; gap: 4px; max-width: 40vw; }
+  .hud-pill { padding: 3px 9px; font-size: 12px; border-width: 2px; }
+  #top-right { top: 6px; right: 8px; gap: 5px; }
+  .res-pill { padding: 2px 8px 2px 5px; font-size: 13px; border-width: 2px; }
+  .rico { width: 17px; height: 17px; font-size: 13px; line-height: 17px; }
+  .gear-btn { width: 34px; height: 34px; font-size: 16px; border-width: 2px; box-shadow: 0 3px 0 #1565c0; }
+  .gico { width: 20px; height: 20px; font-size: 16px; }
+  #goal-banner, #net-pill { display: none; }
+  /* 양옆 버튼: 위 알약과 안 겹치게 아래로, 작게 */
+  .side-dock { top: 44px; bottom: 8px; transform: none; justify-content: center; gap: 3px; }
+  #left-dock { left: 6px; } #right-dock { right: 6px; }
+  .dock-btn { width: 50px; height: 50px; } .dock-bubble { width: 42px; height: 42px; border-radius: 13px; border-width: 2px; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+  .dock-bubble.big { width: 52px; height: 52px; border-radius: 16px; }
+  .dico { font-size: 22px; }
+  .dock-label { font-size: 9.5px; padding: 0 6px; bottom: -3px; border-width: 1.5px; }
+  .badge-num { min-width: 18px; height: 18px; font-size: 10px; top: -3px; right: 0; padding: 0 4px; }
+  /* 아래쪽 */
+  #bottom-dock { bottom: 6px; gap: 10px; }
+  .dock-btn.bag { width: 62px; height: 62px; }
+  .circle-btn { width: 44px; height: 44px; font-size: 18px; border-width: 2px; }
+  .key-chip { display: none; }
+  .iprompt { bottom: 76px; padding: 6px 14px; font-size: 14px; border-width: 2px; }
+  /* 창 */
+  #modal .dim { padding: 4px; }
+  .panel { max-height: 96vh; border-radius: 18px; border-width: 3px; width: min(580px, 92vw); }
+  .panel.wide { width: min(1000px, 94vw); }
+  .panel-head { padding: 4px 10px 4px 14px; }
+  .panel-head h2, .panel-head .ptitle { font-size: 17px; }
+  .panel-head .close, .x-btn { width: 34px; height: 34px; font-size: 18px; }
+  .panel-body { padding: 8px 12px 12px; }
+  .grid { gap: 8px; }
+  .cell { padding: 6px; }
+  .btn { padding: 7px 14px; font-size: 14px; }
+  .big { font-size: 16px; }
+  /* 놀이터 */
+  #playPanel { bottom: 6px; padding: 3px 8px; border-radius: 16px; }
+  #playPanel .row { margin: 2px 0; flex-wrap: nowrap; gap: 4px; }
+  .pbtn { font-size: 20px; padding: 3px 6px; min-width: 50px; border-radius: 12px; border-width: 2px; }
+  .pbtn span { font-size: 10px; }
+  .play-sel { font-size: 13px; gap: 6px; } .req { font-size: 12px; padding: 3px 10px; margin: 3px 0; }
+  /* 타이틀 그림이 잘리지 않게 */
+  .title-screen.has-bg { background-size: contain; background-repeat: no-repeat; background-color: #fff6fb; padding-bottom: 4vh; }
+}
