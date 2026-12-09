@@ -168,9 +168,10 @@ export class World {
     const ang = Math.max(0.22 - close * 0.1, Math.min(1.3, a0 + this.camPitch - close * 0.25));
     const off = new THREE.Vector3(0, Math.sin(ang) * R, Math.cos(ang) * R).applyAxisAngle(UP, this.camYaw);
     const lookY = 0.8 - close * 0.15 + Math.max(0, a0 - ang - close * 0.35) * 7;
-    const wantPos = c.clone().add(off);
+    const lift = this.camLift || 0; // 하늘을 날 때 카메라도 같이 올라감
+    const wantPos = c.clone().add(off); wantPos.y += lift;
     if (!this.camInit) { this.camPos.copy(wantPos); this.camLook.copy(c).setY(lookY); this.camInit = true; }
-    this.camPos.lerp(wantPos, Math.min(1, dt * 5)); this.camLook.lerp(c.clone().setY(lookY), Math.min(1, dt * 6));
+    this.camPos.lerp(wantPos, Math.min(1, dt * 5)); this.camLook.lerp(c.clone().setY(lookY + lift), Math.min(1, dt * 6));
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
     this.sun.position.copy(c).add(new THREE.Vector3(12, 20, 8)); this.sun.target.position.copy(c);
   }

@@ -38,6 +38,7 @@ export async function addVillageFun(v) {
   if (vid === 'water') return addWaterGun(v);
   if (vid === 'electric') return addNeonTrack(v);
   if (vid === 'fire') return addLavaHop(v);
+  if (vid === 'sky') return addUpdraft(v);
   return null;
 }
 
@@ -347,6 +348,74 @@ async function addLavaHop(v) {
         kid.say?.(L('앗 뜨거!', 'Hot hot!'), 1.6);
         kid.pos.copy(startPt); kid.motion?.setMode('happy');
         app.ui.toast('🔥 ' + L('앗 뜨거! 바위만 밟고 건너요~', 'Hot! Step only on the rocks~'), 2000);
+      }
+    }
+  };
+}
+
+// ---------- ☁️ 하늘마을: 상승 기류 타고 별 먹기 (회오리 바람에 들어가면 붕 떠올라서, 천천히 내려오며 별을 먹어요) ----------
+async function addUpdraft(v) {
+  const rnd = seeded('wind' + v.vid), C = wideSpot(v, rnd, 5, 7);
+  const TOP = 12, FALL = 1.15; // 올라가는 높이, 내려오는 속도
+  // 회오리 바람: 빙글빙글 도는 반투명 고리들 + 빛
+  const swirl = new THREE.Group(); swirl.position.copy(C); v.scene.add(swirl);
+  const rings = [];
+  for (let i = 0; i < 7; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.7 + i * 0.12, 0.05, 8, 40, Math.PI * 1.4), new THREE.MeshBasicMaterial({ color: i % 2 ? '#bfe8ff' : '#ffffff', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    r.rotation.x = Math.PI / 2; r.position.y = 0.3 + i * 0.55; swirl.add(r); rings.push(r);
+  }
+  const gl = glow('#bfe8ff', 2.4); gl.material.opacity = 0.45; gl.position.y = 1.6; swirl.add(gl);
+  v.label('🌪️ ' + L('상승 기류 타기', 'Ride the Updraft'), C, 4.6, 0.5);
+  const g = { on: false, phase: '', stars: [], n: 0, rb: 0, kid: null }; let hud = null;
+  const star = (pos, rainbow) => {
+    const s = A.textSprite(rainbow ? '🌈' : '⭐', { bg: null, emoji: true, font: '96px sans-serif' }); s.scale.setScalar(rainbow ? 0.9 : 0.7); s.position.copy(pos); v.scene.add(s);
+    g.stars.push({ s, rainbow, ph: Math.random() * 6 });
+  };
+  const it = v.addInteract({ pos: C, r: 1.6, label: '🌪️ ' + L('바람 타고 날아오르기!', 'Fly up on the wind!'), use: kid => {
+    if (g.on) return;
+    const dl = daily('wind', 3);
+    if (dl.left <= 0) { app.ui.toast('🌪️ ' + L('오늘 바람 타기는 끝! 내일 또 날아요.', 'No more flying today!'), 2800); return; }
+    dl.use(); Object.assign(g, { on: true, phase: 'up', n: 0, rb: 0, kid }); it.hidden = true;
+    kid.pos.set(C.x, 0, C.z); sfx.whoosh?.() || sfx.coin();
+    // 별: 바람 둘레 하늘에 흩어 놓기 (위로 갈수록 조금 더 멀리)
+    for (let i = 0; i < 24; i++) {
+      const h = 1.5 + (i / 24) * (TOP - 2), a = Math.random() * Math.PI * 2, r = 1 + Math.random() * (2 + h * 0.3);
+      const x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r;
+      star(new THREE.Vector3(x, h, z), i % 9 === 4);
+    }
+    hud = banner(); hud.textContent = L('슝~ 날아올라요!', 'Whoosh~ up we go!');
+  } });
+  const end = () => {
+    for (const st of g.stars) v.scene.remove(st.s); g.stars = [];
+    g.on = false; it.hidden = false; v.camLift = 0; hud?.remove(); hud = null;
+    const dust = g.n * 3 + g.rb * 15;
+    me().dust += dust; save(); app.ui.refreshHud(); sfx.hatch(g.n >= 12 ? 'legend' : 'common');
+    v.effects.burst('⭐', g.kid.pos.clone().setY(1.4), 14, 0.45);
+    app.ui.toast(`☁️ ${L('사뿐히 착지!', 'Soft landing!')} ⭐×${g.n}${g.rb ? ' 🌈×' + g.rb : ''} · ✨${dust}`, 4000);
+  };
+  return (dt, time) => {
+    swirl.rotation.y += dt * 2.4; rings.forEach((r, i) => { r.rotation.z += dt * (1.5 + i * 0.3); r.material.opacity = 0.35 + Math.sin(time * 3 + i) * 0.2; });
+    for (const st of g.stars) { st.s.position.y += Math.sin(time * 2 + st.ph) * 0.004; }
+    if (!g.on) return;
+    const kid = g.kid;
+    if (g.phase === 'up') {
+      kid.vy = 7; kid.pos.x += (C.x - kid.pos.x) * Math.min(1, dt * 3); kid.pos.z += (C.z - kid.pos.z) * Math.min(1, dt * 3);
+      if (Math.random() < dt * 8) v.effects.spawn('💨', kid.pos.clone().setY(kid.jumpY), { size: 0.4, life: 0.6, rise: -1 });
+      if (kid.jumpY >= TOP) { g.phase = 'fall'; hud.textContent = L('천천히 내려가며 별을 먹어요! ⭐', 'Drift down and grab the stars! ⭐'); }
+    } else {
+      kid.vy = (kid.jumpY > 0.05) ? -FALL : 0;
+      if (kid.jumpY <= 0.05) { kid.jumpY = 0; kid.vy = 0; kid.root.position.y = 0; end(); return; }
+      hud.textContent = `⭐ ${g.n}${g.rb ? '  🌈 ' + g.rb : ''}  ·  ☁️ ${Math.ceil(kid.jumpY)}m`;
+    }
+    v.camLift = Math.max(0, kid.jumpY - 0.5) * 0.9;
+    // 별 먹기
+    const ky = kid.jumpY + 0.6;
+    for (let i = g.stars.length - 1; i >= 0; i--) {
+      const st = g.stars[i], p = st.s.position;
+      if (Math.hypot(p.x - kid.pos.x, p.z - kid.pos.z) < 1.0 && Math.abs(p.y - ky) < 1.0) {
+        if (st.rainbow) { g.rb++; sfx.hatch('legend'); } else { g.n++; sfx.coin(); }
+        v.effects.spawn(st.rainbow ? '🌈' : '✨', p.clone(), { n: 4, size: 0.35, life: 0.6, spread: 0.4 });
+        v.scene.remove(st.s); g.stars.splice(i, 1);
       }
     }
   };
