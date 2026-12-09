@@ -45,6 +45,15 @@ export const input = {
     });
     el.addEventListener('pointermove', e => {
       const d = downs.get(e.pointerId); if (!d) return;
+      d.cx = e.clientX; d.cy = e.clientY;
+      // 두 손가락 벌리기/오므리기 = 확대/축소 (혼자 할 때)
+      if (!this.together && downs.size === 2) {
+        const [p1, p2] = [...downs.values()], dist = Math.hypot((p1.cx ?? p1.x) - (p2.cx ?? p2.x), (p1.cy ?? p1.y) - (p2.cy ?? p2.y));
+        if (this.pinchD) this.zoom += (this.pinchD - dist) * 4;
+        this.pinchD = dist; p1.moved = p2.moved = true;
+        if (this.sticks[0]) { this.sticks[0] = null; this.drawStick(0); }
+        return;
+      }
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) d.moved = true;
       if (d.cam) { this.camDX += e.clientX - d.lx; this.camDY += e.clientY - d.ly; d.lx = e.clientX; d.ly = e.clientY; return; }
       const s = this.sticks[d.i];
@@ -58,7 +67,7 @@ export const input = {
     });
     const up = e => {
       const d = downs.get(e.pointerId); if (!d) return;
-      downs.delete(e.pointerId);
+      downs.delete(e.pointerId); if (downs.size < 2) this.pinchD = 0;
       const s = this.sticks[d.i];
       if (s && s.id === e.pointerId) { this.sticks[d.i] = null; this.drawStick(d.i); }
       if (!d.moved && performance.now() - d.t < 400) this.tapHandlers.forEach(f => f(e.clientX, e.clientY, d.i));

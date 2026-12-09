@@ -155,7 +155,7 @@ export class World {
   // ---------- 카메라: 아이 뒤에서 따라가기, 오른쪽 끌기로 회전, 휠로 확대 ----------
   updateCamera(dt) {
     const cam = input.takeCam();
-    if (!app.ui.modalOpen) { this.camYaw -= cam.d * 0.006; this.camPitch = Math.max(-0.36, Math.min(0.6, this.camPitch + cam.dy * 0.004)); this.camZoom = Math.max(0.65, Math.min(2.2, this.camZoom + cam.z * 0.001)); }
+    if (!app.ui.modalOpen) { this.camYaw -= cam.d * 0.006; this.camPitch = Math.max(-0.36, Math.min(0.6, this.camPitch + cam.dy * 0.004)); this.camZoom = Math.max(0.5, Math.min(2.2, this.camZoom + cam.z * 0.001)); }
     const c = this.kids.reduce((a, k) => a.add(k.pos), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, this.kids.length));
     const spread = this.kids.length === 2 ? this.kids[0].pos.distanceTo(this.kids[1].pos) : 0;
     const zoom = this.camZoom * (1 + Math.min(0.9, spread / 14));
