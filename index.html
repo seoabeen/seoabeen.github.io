@@ -21,7 +21,15 @@
 <div id="backdrop"></div>
 <canvas id="c"></canvas>
 <div id="ui"></div>
-<div id="rotate">📱↻ 휴대폰을 가로로 돌려 주세요!<br><small>(자동 회전을 켜 주세요)</small></div>
+<div id="rotate"><div>📱↻ 휴대폰을 가로로 돌려 주세요!<br><small>(자동 회전을 켜 주세요)</small></div>
+<button id="rotate-go" type="button">▶ 가로 화면으로 시작하기</button>
+<script>
+document.getElementById('rotate-go').onclick = async () => {
+  // 전체 화면 + 가로 고정: 자동 회전이 꺼져 있어도 가로로 돌아감 (안드로이드 크롬)
+  try { await (document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) || document.documentElement.webkitRequestFullscreen?.()); } catch (e) {}
+  try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
+};
+</script>
 <div id="boot"><div class="spin">🥚</div><p>Loading...</p></div>
 <script src="js/data/manifest.js"></script>
 <script src="js/data/pets.js"></script>

@@ -427,17 +427,58 @@ window.ASSET_MANIFEST = {
   "characters/shopkeeper": [
    "assets/characters/shopkeeper/shopkeeper.glb"
   ],
+  "common/apple_tree": [
+   "assets/common/apple_tree/tree.glb"
+  ],
+  "common/basket": [
+   "assets/common/basket/basket.glb"
+  ],
   "common/bench": [
    "assets/common/bench/bench.glb"
   ],
   "common/board": [
    "assets/common/board/board.glb"
   ],
+  "common/boost_pad": [
+   "assets/common/boost_pad/pad.glb"
+  ],
+  "common/bug_net": [
+   "assets/common/bug_net/net.glb"
+  ],
+  "common/bugs": [
+   "assets/common/bugs/beetle.glb",
+   "assets/common/bugs/butterfly.glb",
+   "assets/common/bugs/dragonfly.glb",
+   "assets/common/bugs/firefly.glb",
+   "assets/common/bugs/gold_butterfly.glb",
+   "assets/common/bugs/ladybug.glb"
+  ],
   "common/cake": [
    "assets/common/cake/cake.glb"
   ],
+  "common/crystal_pillar": [
+   "assets/common/crystal_pillar/pillar.glb"
+  ],
   "common/family_tree": [
    "assets/common/family_tree/family_tree.glb"
+  ],
+  "common/farm_apple": [
+   "assets/common/farm_apple/apple.glb"
+  ],
+  "common/farm_plot": [
+   "assets/common/farm_plot/plot.glb"
+  ],
+  "common/farm_potato": [
+   "assets/common/farm_potato/potato.glb"
+  ],
+  "common/farm_sprout": [
+   "assets/common/farm_sprout/sprout.glb"
+  ],
+  "common/farm_sweetpotato": [
+   "assets/common/farm_sweetpotato/sp.glb"
+  ],
+  "common/finish_arch": [
+   "assets/common/finish_arch/arch.glb"
   ],
   "common/fossil": [
    "assets/common/fossil/fossil.glb"
@@ -459,6 +500,9 @@ window.ASSET_MANIFEST = {
   ],
   "common/mine_ore": [
    "assets/common/mine_ore/ore.glb"
+  ],
+  "common/neon_gate": [
+   "assets/common/neon_gate/gate.glb"
   ],
   "common/playground": [
    "assets/common/playground/playground.glb"
@@ -487,6 +531,12 @@ window.ASSET_MANIFEST = {
   ],
   "common/snowball": [
    "assets/common/snowball/snowball.glb"
+  ],
+  "common/target_duck": [
+   "assets/common/target_duck/duck.glb"
+  ],
+  "common/target_shell": [
+   "assets/common/target_shell/shell.glb"
   ],
   "common/treehouse": [
    "assets/common/treehouse/treehouse.glb"
@@ -563,6 +613,16 @@ window.ASSET_MANIFEST = {
    "assets/images/eggs/water.png"
   ],
   "images/fun": [
+   "assets/images/fun/acorn.webp",
+   "assets/images/fun/bug_beetle.webp",
+   "assets/images/fun/bug_butterfly.webp",
+   "assets/images/fun/bug_dragonfly.webp",
+   "assets/images/fun/bug_firefly.webp",
+   "assets/images/fun/bug_gold.webp",
+   "assets/images/fun/bug_ladybug.webp",
+   "assets/images/fun/crop_apple.webp",
+   "assets/images/fun/crop_potato.webp",
+   "assets/images/fun/crop_sweetpotato.webp",
    "assets/images/fun/emblem1.webp",
    "assets/images/fun/emblem2.webp",
    "assets/images/fun/emblem3.webp",
@@ -590,11 +650,13 @@ window.ASSET_MANIFEST = {
    "assets/images/fun/frame_gold.webp",
    "assets/images/fun/frame_pink.webp",
    "assets/images/fun/frame_wood.webp",
+   "assets/images/fun/golden_apple.webp",
    "assets/images/fun/note.webp",
    "assets/images/fun/passport.webp",
    "assets/images/fun/plate_blue.webp",
    "assets/images/fun/plate_pink.webp",
    "assets/images/fun/quiz_bg.webp",
+   "assets/images/fun/seed.webp",
    "assets/images/fun/stamp_earth.webp",
    "assets/images/fun/stamp_electric.webp",
    "assets/images/fun/stamp_fire.webp",
@@ -611,6 +673,10 @@ window.ASSET_MANIFEST = {
    "assets/images/fun/sticker4.webp",
    "assets/images/fun/sticker5.webp",
    "assets/images/fun/sticker6.webp",
+   "assets/images/fun/tool_basket.webp",
+   "assets/images/fun/tool_can.webp",
+   "assets/images/fun/tool_net.webp",
+   "assets/images/fun/tool_watergun.webp",
    "assets/images/fun/wheel.webp"
   ],
   "images/furniture": [

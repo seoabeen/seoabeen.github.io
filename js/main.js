@@ -34,6 +34,7 @@ let busy = false;
 async function goScene(make, { keepVillage = false } = {}) {
   if (busy) return; busy = true;
   ui.close(true); ui.hideScreen(); input.clear(); loading.show();
+  document.querySelectorAll('.race-say3d').forEach(e => e.remove()); // 놀이 중 안내 글씨 정리
   engine.paused = true;
   try {
     A.beginScene();

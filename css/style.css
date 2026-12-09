@@ -21,7 +21,8 @@ h2, h3 { margin: 6px 0 10px; }
 .spin { font-size: 60px; animation: wob 0.8s infinite ease-in-out; }
 @keyframes wob { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
 #rotate { display: none; }
-@media (orientation: portrait) and (max-width: 900px) { #rotate { display: grid; place-content: center; position: fixed; inset: 0; z-index: 99; background: #ffe1ee; font-size: 28px; text-align: center; padding: 20px; } }
+#rotate-go { margin-top: 26px; font: inherit; font-size: 22px; font-weight: 900; color: #fff; background: linear-gradient(180deg, #ff8fb8, #e85d94); border: 0; border-radius: 999px; padding: 14px 26px; box-shadow: 0 5px 0 #b8406f; }
+@media (orientation: portrait) and (max-width: 900px) { #rotate { display: grid; place-content: center; justify-items: center; position: fixed; inset: 0; z-index: 99; background: #ffe1ee; font-size: 28px; text-align: center; padding: 20px; } }
 
 /* ===== 타이틀 ===== */
 #screen { position: absolute; inset: 0; }

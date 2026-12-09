@@ -51,7 +51,7 @@ export class RaceTrack {
     const ckt = new THREE.CanvasTexture(ck); ckt.colorSpace = THREE.SRGBColorSpace; ckt.magFilter = THREE.NearestFilter;
     const fin = new THREE.Mesh(new THREE.PlaneGeometry(1, trackW), new THREE.MeshBasicMaterial({ map: ckt })); fin.rotation.x = -Math.PI / 2; fin.position.set(X1, 0.025, 0); this.scene.add(fin);
     // 결승 아치 (아빠가 만든 3D가 있으면 그걸로, 없으면 기둥 + 깃발 현수막)
-    const arch = await A.fileOr('common/finish_arch', 0, 5.5, () => {
+    const arch = await A.fileOr('common/finish_arch', 0, (trackW + 2) * 0.8, () => {
       const gp = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: '#f5f0e6' });
       for (const z of [-trackW / 2 - 0.4, trackW / 2 + 0.4]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.6, 12), pm); p.position.set(0, 2.3, z); p.castShadow = true; gp.add(p); }
       const ban = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1, trackW + 1.2), [pm, pm, pm, pm, new THREE.MeshBasicMaterial({ map: ckt }), new THREE.MeshBasicMaterial({ map: ckt })]); ban.position.y = 4.4; gp.add(ban);

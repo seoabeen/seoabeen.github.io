@@ -134,6 +134,7 @@ export class World {
       let speed = (ax.run ? WORLD.runSpeed : WORLD.walkSpeed) * ax.mag;
       if ((kid.partner?.tier || 0) >= 2) speed *= 1.12; // 하트 4개: 단짝과 함께면 조금 더 빨라짐
       if (kid.rideObj) speed *= RIDE_SPEED; // 탈것을 타면 빨라짐
+      if (kid.boostT > 0) { speed *= 1.8; kid.boostT -= dt; } // 가속 발판
       kid.lastMove = new THREE.Vector3(wx, 0, wz);
       if (state.together && this.kids.length === 2) {
         const other = this.kids[1 - kid.index];

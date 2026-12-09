@@ -14,6 +14,8 @@ import { Pet } from './actors.js';
 import { Follower } from './motion.js';
 import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js';
 import { petThumb } from './ui.js';
+import { addGrassFun, BUGS, BUG_PER_DAY, bugName } from './grass.js';
+import { addVillageFun } from './vfun.js';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const pname = id => PROFILES.find(p => p.id === id)?.en || id;
@@ -152,7 +154,7 @@ export const funUI = {
     const stamps = Object.keys(f.stamps).length;
     const unread = fam.mail.filter(m => m.to === state.profile && !m.read).length;
     const dad = fam.dadBox && !fam.dadBox.found ? fam.dadBox : null;
-    const fishN = Object.keys(f.fish).length + Object.keys(f.fossil).length + Object.keys(f.gems || {}).length;
+    const fishN = Object.keys(f.fish).length + Object.keys(f.fossil).length + Object.keys(f.gems || {}).length + Object.keys(f.bugs || {}).length;
     const body = h('div', {},
       dad ? h('button', { class: 'dad-banner', onclick: () => this.openDadNote(dad, false) }, '🎁 ' + t(L('아빠의 깜짝 상자가 {v}에 숨어 있어요! (쪽지 보기)', 'Dad hid a surprise box in {v}! (read note)'), { v: t(S.vname, { v: VILLAGE_BY_ID[dad.vid]?.en || '' }) })) : null,
       h('div', { class: 'coop-box' }, h('b', {}, '👫 ' + L('서아·서빈 함께 하는 놀이', 'Play together')), ...coopSummary().map(x => h('div', {}, x))),
@@ -161,7 +163,7 @@ export const funUI = {
         card(img('quiz_bg', 'fun-pic wide'), L('실루엣 퀴즈', 'Shadow Quiz'), (f.quizDay === d && (f.quizQ ?? f.quizN) >= QUIZ_REWARD_PER_DAY ? L('오늘 끝! 내일 또', 'Done for today') : t(L('오늘 {n}/{m}문제', 'Today {n}/{m}'), { n: f.quizDay === d ? (f.quizQ ?? f.quizN) : 0, m: QUIZ_REWARD_PER_DAY })), () => this.openQuiz()),
         card(img('passport', 'fun-pic wide'), L('스탬프 여권', 'Stamp Passport'), `${stamps}/10`, () => this.openPassport()),
         card(img('stamp_snack', 'fun-pic'), L('간식 섞기', 'Snack Mixer'), '🌈 ×' + (p.snacks.rainbow || 0), () => this.openMix()),
-        card(img('fish4', 'fun-pic'), L('낚시·화석·보석 수집함', 'Fish, Fossils & Gems'), `${fishN}/20`, () => this.openCollection()),
+        card(img('fish4', 'fun-pic'), L('낚시·곤충·화석·보석 수집함', 'Fish, Bugs, Fossils & Gems'), `${fishN}/26`, () => this.openCollection()),
         card(img('sticker3', 'fun-pic'), L('우체통', 'Mailbox'), unread ? t(L('새 편지 {n}통!', '{n} new!'), { n: unread }) : L('남매에게 편지 보내기', 'Send a sticker'), () => this.openMailbox(), unread > 0),
         card(img('flag' + fam.flag.bg, 'fun-pic'), L('우리 깃발', 'Our Flag'), L('서아는 무늬, 서빈이는 스티커', 'Seoah: pattern, Seobin: sticker'), () => this.openFlag()),
         card('🏁', L('펫 달리기 시합', 'Pet Race'), t(L('오늘 {n}/{m}번', 'Today {n}/{m}'), { n: f.raceDay === d ? (f.raceN || 0) : 0, m: 3 }), () => this.openRace(), f.raceDay !== d),
@@ -280,14 +282,16 @@ export const funUI = {
   // ---------- 낚시·화석 수집함 ----------
   openCollection() {
     const f = pf(); f.seen ||= {};
-    const sell = (kind, x) => { const coll = kind === 'fish' ? f.fish : f.fossil; if (!coll[x.id]) return; coll[x.id]--; f.seen[x.id] = 1; const p = me(); p.dust += itemPrice(x); save(); sfx.coin(); this.toast('⭐ +' + itemPrice(x)); this.refreshHud(); this.openCollection(); };
+    const sell = (kind, x) => { const coll = kind === 'fish' ? f.fish : kind === 'bugs' ? f.bugs : f.fossil; if (!coll[x.id]) return; coll[x.id]--; f.seen[x.id] = 1; const p = me(); p.dust += itemPrice(x); save(); sfx.coin(); this.toast('⭐ +' + itemPrice(x)); this.refreshHud(); this.openCollection(); };
     const grid = (kind, list, have) => h('div', { class: 'grid coll' }, ...list.map(x => { const known = have[x.id] || f.seen[x.id];
       return h('div', { class: 'cell' + (known ? '' : ' none') }, img(x.id, 'coll-pic'), h('div', { class: 'cname' }, known ? nm(x) : '???'), h('div', { class: 'cname' }, known ? '×' + (have[x.id] || 0) : ''),
         have[x.id] ? h('button', { class: 'btn tiny gold', onclick: () => sell(kind, x) }, t(L('⭐{n} 팔기', 'Sell ⭐{n}'), { n: itemPrice(x) })) : null); }));
     const count = (list, have) => list.filter(x => have[x.id] || f.seen[x.id]).length;
-    this.open('🐟 ' + L('낚시·화석·보석 수집함', 'Fish, Fossils & Gems'), h('div', {},
+    this.open('🐟 ' + L('낚시·곤충·화석·보석 수집함', 'Fish, Bugs, Fossils & Gems'), h('div', {},
       h('h3', {}, '🎣 ' + L('물마을 낚시', 'Water Village fishing') + ` (${count(FISH, f.fish)}/6)`), grid('fish', FISH, f.fish),
       h('p', { class: 'small' }, L('🐟 물고기는 놀이터에서 펫에게 간식으로 줄 수 있어요 (친밀도 쑥!). 남으면 별가루로 팔아도 돼요.', '🐟 Feed fish to pets at the playground for big friendship! Or sell extras for star dust.')),
+      h('h3', {}, '🦋 ' + L('풀마을 곤충', 'Grass Village bugs') + ` (${count(BUGS, f.bugs ||= {})}/6)`), grid('bugs', BUGS, f.bugs),
+      h('p', { class: 'small' }, t(L('🦋 풀마을에서 잠자리채로 곤충을 잡아요 (하루 {n}마리). 반짝이는 황금 나비는 아주 가끔 나타나요!', '🦋 Catch bugs with a net in Grass Village ({n} a day). The golden butterfly shows up only rarely!'), { n: BUG_PER_DAY })),
       h('h3', {}, '💎 ' + L('광산 보석', 'Mine gems') + ` (${GEMS.filter(g => (f.gems || {})[g.id] || f.seen[g.id]).length}/${GEMS.length})`),
       h('div', { class: 'grid coll' }, ...GEMS.map(g => { const n = (f.gems || {})[g.id] || 0, known = n || f.seen[g.id];
         return h('div', { class: 'cell' + (known ? '' : ' none') }, h('img', { class: 'coll-pic', src: encodeURI(mineImg(g.id) || ''), alt: '' }), h('div', { class: 'cname' }, known ? gemName(g) : '???'), h('div', { class: 'cname' }, known ? '×' + n : ''),
@@ -330,6 +334,17 @@ export const funUI = {
     this.timingGame({ title: L('화석 캐기', 'Fossil Dig'), icon: '⛏️', hint: L('삽이 초록 칸에 오면 "지금!"', 'Press "Now!" in the green zone'), onDone: good => {
       const fos = good ? pickW(FOSSILS) : FOSSILS[0]; this.gotItem(fos, 'fossil'); onDug?.();
     } });
+  },
+  gotBug(x) {
+    const f = pf(); f.bugs ||= {}; const isNew = !f.bugs[x.id] && !(f.seen || {})[x.id];
+    if (f.bugDay !== today()) { f.bugDay = today(); f.bugN = 0; }
+    f.bugs[x.id] = (f.bugs[x.id] || 0) + 1; f.bugN = (f.bugN || 0) + 1;
+    const dust = 5 + (isNew ? 20 : 0) + (x.rare ? 30 : 0); me().dust += dust; save(); this.refreshHud();
+    this.open((x.rare ? '🌟 ' : isNew ? '🆕 ' : '🎉 ') + bugName(x), h('div', { class: 'center' }, img(x.id, 'got-pic'),
+      h('p', { class: 'big' }, (x.rare ? L('와! 황금 나비예요! ', 'Wow, a golden butterfly! ') : isNew ? L('처음 잡았어요! ', 'First one! ') : '') + '✨+' + dust),
+      h('p', {}, f.bugN >= BUG_PER_DAY ? '🦋 ' + L('오늘 곤충 채집은 끝! 내일 또 와요.', 'No more bug catching today!') : t(L('🦋 오늘 더 잡을 수 있어요: {n}마리', '🦋 Bugs left today: {n}'), { n: BUG_PER_DAY - f.bugN })),
+      h('p', { class: 'small' }, L('수집함에서 별가루로 바꿀 수 있어요.', 'You can trade them for star dust in the collection.')),
+      h('button', { class: 'btn', onclick: () => this.close() }, L('좋아!', 'Yay!'))), { color: 'green' });
   },
   gotItem(x, kind) {
     const f = pf(), coll = kind === 'fish' ? f.fish : f.fossil, isNew = !coll[x.id];
@@ -637,7 +652,9 @@ export async function addFunToVillage(v, { board }) {
   }
   if (vid === 'ice' || vid === 'grass') upd.push(await addRollGame(v, vid === 'ice' ? 'snowball' : 'watermelon'));
   if (vid === 'snack') upd.push(await addSnackFun(v));
-  return (dt, time) => upd.forEach(u => u(dt, time));
+  if (vid === 'grass') upd.push(await addGrassFun(v));
+  upd.push(await addVillageFun(v));
+  return (dt, time) => upd.forEach(u => u?.(dt, time));
 }
 
 // ---------- 간식마을: 하루 8개 떨어진 간식 줍기 + 별가루로 사는 간식 가게 ----------
@@ -702,7 +719,28 @@ async function addRollGame(v, kind) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 40), new THREE.MeshBasicMaterial({ color: snow ? '#7fd4ff' : '#ffd23f', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.copy(goal).setY(0.05); v.scene.add(ring);
   const flag = billboard(snow ? 'stamp_ice' : 'stamp_grass', 0.9); flag.position.copy(goal).setY(2.2); v.scene.add(flag);
-  v.label?.((snow ? '⛄ ' : '🍉 ') + L('여기로 굴려요!', 'Roll it here!'), goal, 2.9, 0.5);
+  // 얼음마을: 골인 자리에 눈사람 받침대. 굴려 넣으면 눈사람이 완성돼요
+  let snowman = null;
+  if (snow) {
+    const stand = await A.fileOr('common/snowman_stand', 0, 0.6, () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.15, 0.5, 18), new THREE.MeshStandardMaterial({ color: '#cfe6f2', roughness: 1 })); m.position.y = 0.25; m.castShadow = m.receiveShadow = true; g.add(m); return g; });
+    stand.position.copy(goal); v.scene.add(stand);
+  }
+  const buildSnowman = async () => {
+    if (snowman) { v.scene.remove(snowman); snowman = null; }
+    snowman = await A.fileOr('common/snowman', 0, 2.2, () => {
+      const g = new THREE.Group(), w = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 16), w); b1.position.y = 0.75; const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 16), w); b2.position.y = 1.65;
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.35, 10), new THREE.MeshStandardMaterial({ color: '#ff8a2a' })); nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.68, 0.55);
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.35, 16), new THREE.MeshStandardMaterial({ color: '#4fb3a8' })); hat.position.y = 2.15;
+      const sc = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 20), new THREE.MeshStandardMaterial({ color: '#e0504a' })); sc.rotation.x = Math.PI / 2; sc.position.y = 1.25;
+      for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: '#222' })); e.position.set(s * 0.17, 1.8, 0.45); g.add(e); }
+      g.add(b1, b2, nose, hat, sc); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+    });
+    snowman.position.copy(goal).setY(snow ? 0.5 : 0); snowman.scale.setScalar(0.01); v.scene.add(snowman);
+    const t0 = performance.now(); const grow = () => { const k = Math.min(1, (performance.now() - t0) / 600); snowman.scale.setScalar(k < 0.75 ? k / 0.75 * 1.15 : 1.15 - (k - 0.75) / 0.25 * 0.15); if (k < 1) requestAnimationFrame(grow); }; requestAnimationFrame(grow);
+    v.effects.burst('❄️', goal.clone().setY(2.5), 20, 0.6);
+  };
+  v.label?.((snow ? '⛄ ' + L('여기로 굴려서 눈사람 만들기!', 'Roll here to build a snowman!') : '🍉 ' + L('여기로 굴려요!', 'Roll it here!')), goal, snow ? 3.6 : 2.9, 0.5);
   const st = { pos: start.clone(), vel: new THREE.Vector3(), size: 1, done: false, cool: 0 };
   holder.position.copy(st.pos);
   v.label?.((snow ? '⛄ ' : '🍉 ') + L('밀어서 굴리기', 'Push to roll'), start, R0 * 2 + 1, 0.45);
@@ -710,6 +748,7 @@ async function addRollGame(v, kind) {
   const win = kid => {
     const f = pf(), d = today(); if (f.rollDay !== d) { f.rollDay = d; f.rollN = 0; }
     v.effects.burst(snow ? '❄️' : '🍉', goal.clone().setY(1.2), 24, 0.8); sfx.coin();
+    if (snow) { buildSnowman(); app.ui.toast('⛄ ' + L('눈사람 완성!', 'Snowman built!'), 2000); }
     if (f.rollN >= ROLL_PER_DAY) { app.ui.toast((snow ? '⛄ ' : '🍉 ') + L('골인! 오늘 선물은 다 받았어요. 내일 또 해요!', 'Goal! No more prizes today.'), 3000); return; }
     f.rollN++;
     let what;
