@@ -10,6 +10,7 @@ import { app } from './app.js';
 import { engine } from './engine.js';
 import { pf, seeded, billboard } from './fun.js';
 import { model, wideSpot, holdTool } from './grass.js';
+import { loadTiles, TILE_SETS } from './data/tiles.js';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 /** 하루 횟수: key 별로 n번 */
@@ -300,28 +301,34 @@ async function addNeonTrack(v) {
 
 // ---------- 🔥 불마을: 용암 징검다리 (바위만 밟고 건너서 가운데 섬의 보물 열기) ----------
 async function addLavaHop(v) {
-  const rnd = seeded('lava' + v.vid), C = wideSpot(v, rnd, 7.5, 8);
-  const R0 = 2.2, R1 = 6;
+  const rnd = seeded('lava' + v.vid), C = wideSpot(v, rnd, 8.8, 8);
+  const R1 = 7.6; // 바위 6개를 건너야 하는 넓은 용암
   const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, '#ff7a1a'); gr.addColorStop(0.5, '#ffb347'); gr.addColorStop(1, '#ff4d1a'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,${200 + Math.random() * 55},80,${0.3 + Math.random() * 0.4})`; g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 7, 0, 7); g.fill(); } const t2 = new THREE.CanvasTexture(c); t2.wrapS = t2.wrapT = THREE.RepeatWrapping; t2.repeat.set(4, 4); t2.colorSpace = THREE.SRGBColorSpace; return t2; })();
-  const lava = new THREE.Mesh(new THREE.RingGeometry(R0, R1, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  const lava = new THREE.Mesh(new THREE.CircleGeometry(R1, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   lava.rotation.x = -Math.PI / 2; lava.position.copy(C).setY(0.03); v.scene.add(lava);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(R1, 0.18, 8, 64), new THREE.MeshStandardMaterial({ color: '#4a3a35', roughness: 1 })); rim.rotation.x = -Math.PI / 2; rim.position.copy(C).setY(0.05); v.scene.add(rim);
-  const isle = new THREE.Mesh(new THREE.CircleGeometry(R0, 40), new THREE.MeshStandardMaterial({ color: '#8a6a50', roughness: 1 })); isle.rotation.x = -Math.PI / 2; isle.position.copy(C).setY(0.04); v.scene.add(isle);
+  // 가운데도 용암: 마지막엔 큰 징검다리 바위 위에 보물상자가 있어요
   // 바위 길: 바깥 → 섬, 지그재그
   const A0 = rnd() * Math.PI * 2, dirX = Math.cos(A0), dirZ = Math.sin(A0), sideX = -dirZ, sideZ = dirX;
   const stones = [];
   const rockMade = () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.35, 9), new THREE.MeshStandardMaterial({ color: '#5b5552', roughness: 1, flatShading: true })); m.position.y = 0.17; m.castShadow = m.receiveShadow = true; g.add(m); return g; };
-  for (let i = 0; i < 4; i++) {
-    const r = R1 - 0.75 - i * 0.95, side = (i % 2 ? 1 : -1) * 0.45;
+  const STONES = 6, gap = (R1 - 0.75 - 2.1) / (STONES - 1); // 6개를 밟고 가운데 큰 바위로
+  for (let i = 0; i < STONES; i++) {
+    const r = R1 - 0.75 - i * gap, side = (i % 2 ? 1 : -1) * 0.45;
     const p = C.clone().add(new THREE.Vector3(dirX * r + sideX * side, 0, dirZ * r + sideZ * side));
-    const m = (await A.fileOr('common/lava_rock', 0, 0.55, rockMade)); m.position.copy(p); m.rotation.y = i; v.scene.add(m);
-    stones.push(p);
+    const m = (await A.fileOr('common/lava_rock', 0, 0.55, rockMade)); m.scale.y *= 0.55; m.position.copy(p); m.rotation.y = i; v.scene.add(m);
+    stones.push({ x: p.x, z: p.z, r: 0.78 });
   }
+  const big = await A.fileOr('common/lava_rock', 0, 0.55, rockMade); // 마지막 큰 바위
+  { const b0 = new THREE.Box3().setFromObject(big), sz = b0.getSize(new THREE.Vector3()), k = 2.6 / Math.max(sz.x, sz.z); big.scale.set(big.scale.x * k, big.scale.y * k * 0.3, big.scale.z * k); }
+  big.position.copy(C); v.scene.add(big);
+  const topY = new THREE.Box3().setFromObject(big).max.y;
+  stones.push({ x: C.x, z: C.z, r: 1.35 });
   const startPt = C.clone().add(new THREE.Vector3(dirX * (R1 + 1.2), 0, dirZ * (R1 + 1.2)));
   v.label('🔥 ' + L('용암 징검다리', 'Lava Stepping Stones'), startPt, 2.4, 0.5);
-  const chest = await A.fileOr('common/treasure', 0, 1.1, () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(1, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: '#c58a3a' })); b.position.y = 0.35; g.add(b); return g; });
-  chest.position.copy(C); v.scene.add(chest);
-  const gl = glow('#ffd36b', 2.2); gl.position.copy(C).setY(1.4); v.scene.add(gl);
+  const chest = (await A.decoModel('chest', 'fire', 1, 1.1, true)) || await A.fileOr('common/treasure', 0, 1.1, () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(1, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: '#c58a3a' })); b.position.y = 0.35; g.add(b); return g; }); // 불마을 보물상자
+  chest.scale.multiplyScalar(0.8); chest.position.copy(C).setY(topY - 0.02); chest.rotation.y = Math.atan2(Math.cos(A0), Math.sin(A0)); v.scene.add(chest);
+  const gl = glow('#ffd36b', 2.2); gl.position.copy(C).setY(topY + 1.2); v.scene.add(gl);
   v.addInteract({ pos: C, r: 1.6, label: '🔥 ' + L('화산 보물 열기', 'Open the volcano treasure'), use: () => {
     const dl = daily('lava', 3);
     if (dl.left <= 0) { app.ui.toast('🔥 ' + L('오늘 보물은 다 열었어요! 내일 또 건너요.', 'No more treasure today!'), 2800); return; }
@@ -331,11 +338,11 @@ async function addLavaHop(v) {
   let cool = 0;
   return (dt, time) => {
     tex.offset.x = time * 0.03; tex.offset.y = time * 0.02; gl.material.opacity = 0.6 + Math.sin(time * 3) * 0.3;
-    if (Math.random() < dt * 2) { const a = Math.random() * 6.28, r = R0 + 0.4 + Math.random() * (R1 - R0 - 0.8); v.effects.spawn('🫧', C.clone().add(new THREE.Vector3(Math.cos(a) * r, 0.2, Math.sin(a) * r)), { size: 0.3, life: 0.8, rise: 0.4 }); }
+    if (Math.random() < dt * 2) { const a = Math.random() * 6.28, r = 1.6 + Math.random() * (R1 - 2.2); v.effects.spawn('🫧', C.clone().add(new THREE.Vector3(Math.cos(a) * r, 0.2, Math.sin(a) * r)), { size: 0.3, life: 0.8, rise: 0.4 }); }
     cool -= dt;
     for (const kid of v.kids) {
       const d = Math.hypot(kid.pos.x - C.x, kid.pos.z - C.z);
-      if (d > R0 + 0.15 && d < R1 - 0.1 && cool <= 0 && !stones.some(s => Math.hypot(kid.pos.x - s.x, kid.pos.z - s.z) < 0.78)) {
+      if (d < R1 - 0.1 && cool <= 0 && !stones.some(s => Math.hypot(kid.pos.x - s.x, kid.pos.z - s.z) < s.r)) {
         cool = 1; sfx.error?.(); v.effects.burst('💥', kid.pos.clone().setY(0.6), 8, 0.45);
         kid.say?.(L('앗 뜨거!', 'Hot hot!'), 1.6);
         kid.pos.copy(startPt); kid.motion?.setMode('happy');
