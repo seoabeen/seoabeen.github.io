@@ -68,19 +68,19 @@ export class RaceTrack {
     // 펫 선수들
     for (let i = 0; i < this.runners.length; i++) {
       const r = this.runners[i];
-      const pet = await new Pet(r.pid, r.who ? { owner: r.who } : {}).load();
+      const pet = await new Pet(r.pid, { wear: {} }).load(); r.who ||= [];
       pet.pos.set(X0 - 0.6, 0, laneZ(i)); pet.yaw = Math.PI / 2; pet.root.rotation.y = pet.yaw; pet.root.rotation.order = 'YXZ'; pet.root.scale.setScalar(1.35);
       this.scene.add(pet.root);
-      const emo = r.who ? (PROFILES.find(p => p.id === r.who)?.emoji || '⭐') + ' ' : '';
-      const tag = A.textSprite(emo + pname(r.pid), { size: 0.6, bg: r.who ? 'rgba(255,236,150,0.95)' : 'rgba(255,255,255,0.9)' });
+      const emo = r.who.length ? r.who.map(w => PROFILES.find(p => p.id === w)?.emoji || '⭐').join('') + ' ' : '';
+      const tag = A.textSprite(emo + pname(r.pid), { size: 0.6, bg: r.who.length ? 'rgba(255,236,150,0.95)' : 'rgba(255,255,255,0.9)' });
       tag.position.y = pet.height + 0.45; pet.root.add(tag);
       Object.assign(r, { pet, x: X0 - 0.6, v: 0, base: 4, ev: null, evT: 0, roll: 0, done: 0 });
       this.pets.push(pet);
     }
     // 응원하는 아이들: 결승선 옆에서 기다림
     let k = 0;
-    for (const r of this.runners.filter(x => x.who)) {
-      const kid = await new Kid(r.who, k).load();
+    for (const who of [...new Set(this.runners.flatMap(x => x.who))]) {
+      const kid = await new Kid(who, k).load();
       kid.pos.set(X1 + 2.5, 0, trackW / 2 + 1.6 + k * 1.4); kid.yaw = -0.4; kid.root.rotation.y = kid.yaw;
       this.scene.add(kid.root); (this.kids ||= []).push(kid); k++;
     }

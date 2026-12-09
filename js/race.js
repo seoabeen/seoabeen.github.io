@@ -41,29 +41,32 @@ export const raceUI = {
   openRace() {
     const f = pf();
     if (f.raceDay !== today()) { f.raceDay = today(); f.raceN = 0; }
-    const mine = ownedIds();
-    if (!mine.length) { this.toast(L('응원할 펫이 아직 없어요!', 'You have no pets to cheer for yet!'), 2600); return; }
     if (!raceLeft(f)) {
       this.open('🏁 ' + L('펫 달리기 시합', 'Pet Race'), h('div', { class: 'center' }, h('div', { class: 'qe-big' }, '🏁'), h('p', {}, L('오늘 시합은 다 했어요. 내일 또 달려요!', 'All races done for today. Race again tomorrow!'))), { color: 'orange' });
       return;
     }
-    this.raceSetup = { [state.profile]: null };
+    // 출전 선수: 일반 등급 펫 중 4마리 (되도록 서로 다른 마을)
+    const common = PETS.filter(p => p.grade === 'common').sort(() => Math.random() - 0.5), pick = [];
+    for (const p of common) { if (pick.length < 4 && !pick.some(q => q.el === p.el)) pick.push(p); }
+    for (const p of common) { if (pick.length < 4 && !pick.includes(p)) pick.push(p); }
+    this.raceRunners = pick.map(p => ({ pid: p.id, who: [] }));
+    this.raceAsked = false;
     this.racePick(state.profile);
   },
   racePick(who) {
-    const ids = ownedIds(who).sort((a, b) => (P(who).dex[b]?.fr || 0) - (P(who).dex[a]?.fr || 0));
     const sib = sibling();
     const body = h('div', {},
-      h('p', { class: 'center' }, t(L('{k}, 누구를 응원할까요?', '{k}, who will you cheer for?'), { k: kidName(who) })),
-      h('div', { class: 'grid scroll race-pick' }, ...ids.map(x => h('button', { class: 'cell', onclick: () => {
-        this.raceSetup[who] = x;
-        if (who === state.profile && sib && ownedIds(sib).length && !(sib in this.raceSetup)) this.raceAskSibling(sib);
+      h('p', { class: 'center' }, L('오늘의 선수 4마리!', "Today's 4 runners!") + ' ' + t(L('{k}, 누구를 응원할까요?', '{k}, who will you cheer for?'), { k: kidName(who) })),
+      h('div', { class: 'grid race-pick' }, ...this.raceRunners.map(r => h('button', { class: 'cell', onclick: () => {
+        r.who.push(who);
+        if (who === state.profile && sib && !this.raceAsked) this.raceAskSibling(sib);
         else this.raceGo();
-      } }, petThumb(x, { size: 72, profileId: who }), h('div', { class: 'cname' }, pname(x))))));
+      } }, petThumb(r.pid, { size: 84 }), h('div', { class: 'cname' }, pname(r.pid)),
+        r.who.length ? h('small', {}, r.who.map(w => PROFILES.find(p => p.id === w)?.emoji || '').join(' ') + ' ' + L('응원 중', 'cheering')) : null))));
     this.open('🏁 ' + L('펫 달리기 시합', 'Pet Race') + ` (${raceLeft()}/${RACE_PER_DAY})`, body, { wide: true, color: 'orange' });
   },
   raceAskSibling(sib) {
-    this.raceSetup[sib] = null;
+    this.raceAsked = true;
     const body = h('div', { class: 'center' },
       h('p', {}, t(L('{k}도 같이 응원할래요?', 'Is {k} cheering too?'), { k: kidName(sib) })),
       h('div', { class: 'row' },
@@ -72,36 +75,34 @@ export const raceUI = {
     this.open('🏁 ' + L('펫 달리기 시합', 'Pet Race'), body, { color: 'orange' });
   },
   raceGo() {
-    const picks = Object.entries(this.raceSetup).filter(([, pid]) => pid);
-    const used = new Set(picks.map(([, pid]) => pid));
-    const pool = [...new Set([...ownedIds('seoah'), ...ownedIds('seobin')])].filter(x => !used.has(x));
-    const others = (pool.length >= 4 - picks.length ? pool : PETS.map(p => p.id).filter(x => !used.has(x)));
-    const runners = picks.map(([who, pid]) => ({ pid, who }));
-    while (runners.length < 4) { const x = rand(others.filter(o => !runners.some(r => r.pid === o))); runners.push({ pid: x, who: null }); }
-    runners.sort(() => Math.random() - 0.5);
+    const runners = this.raceRunners.sort(() => Math.random() - 0.5);
     const f = pf(); f.raceN = (f.raceN || 0) + 1; save();
     this.close(true); app.go.race(runners);
   },
   raceResult(finish) {
     const lines = [];
-    const give = (who, n) => { P(who).dust += n; save(who); };
+    const emo = w => PROFILES.find(p => p.id === w)?.emoji || '';
     finish.forEach((r, i) => {
-      if (!r.who) return;
-      const n = i === 0 ? WIN_DUST : i === 1 ? SECOND_DUST : 1;
-      give(r.who, n);
-      lines.push(t(L('{k}의 {p}: {r}등 · 별가루 +{n}', "{k}'s {p}: #{r} · +{n} star dust"), { k: kidName(r.who), p: pname(r.pid), r: i + 1, n }));
+      for (const who of r.who || []) {
+        const n = i === 0 ? WIN_DUST : i === 1 ? SECOND_DUST : 1;
+        P(who).dust += n; save(who);
+        lines.push(t(L('{k} 응원한 {p}: {r}등 · 별가루 +{n}', "{k} cheered {p}: #{r} · +{n} star dust"), { k: LANG === 'ko' ? josa(kidName(who), '이가', '가') : kidName(who), p: pname(r.pid), r: i + 1, n }));
+      }
     });
     this.refreshHud();
     const win = finish[0];
     const body = h('div', { class: 'center race-result' },
-      h('div', { class: 'qe-big' }, win.who ? '🏆' : '🎉'),
-      petThumb(win.pid, { size: 120, profileId: win.who || state.profile }),
+      h('div', { class: 'qe-big' }, win.who?.length ? '🏆' : '🎉'),
+      petThumb(win.pid, { size: 120 }),
       h('div', { class: 'qe-title' }, t(L('{p} 1등!', '{p} wins!'), { p: pname(win.pid) })),
-      h('ol', { class: 'race-rank' }, ...finish.map(r => h('li', {}, pname(r.pid) + (r.who ? ' ' + (PROFILES.find(p => p.id === r.who)?.emoji || '') : '')))),
+      h('ol', { class: 'race-rank' }, ...finish.map(r => h('li', {}, pname(r.pid) + ((r.who || []).length ? ' ' + r.who.map(emo).join('') : '')))),
       ...lines.map(x => h('div', { class: 'quiz-msg' }, x)),
-      raceLeft() ? h('button', { class: 'btn big', onclick: () => this.openRace() }, '🏁 ' + t(L('한 번 더! (오늘 {n}번 남음)', 'Again! ({n} left today)'), { n: raceLeft() }))
-        : h('p', {}, L('오늘 시합 끝! 내일 또 달려요.', "That's all for today. Race again tomorrow!")),
-      h('button', { class: 'btn pink', onclick: () => { this.close(); app.go.back(); } }, app.backLabel()));
-    this.open('🏁 ' + L('시합 결과', 'Race Results'), body, { color: 'orange' });
+      raceLeft() ? h('button', { class: 'btn big', onclick: () => { this.raceAgain = true; this.openRace(); } }, '🏁 ' + t(L('한 번 더! (오늘 {n}번 남음)', 'Again! ({n} left today)'), { n: raceLeft() }))
+        : h('div', { class: 'qe-title' }, '🌙 ' + L('오늘의 펫 달리기는 끝났어요~', "Today's pet races are all done~")),
+      raceLeft() ? h('button', { class: 'btn pink', onclick: () => this.close() }, app.backLabel()) : h('p', { class: 'small' }, L('잠시 후 돌아가요…', 'Heading back…')));
+    this.raceAgain = false;
+    // 결과 창을 닫으면 언제나 원래 있던 곳으로 (경기장에 남지 않게)
+    this.open('🏁 ' + L('시합 결과', 'Race Results'), body, { color: 'orange', onClose: () => { if (!this.raceAgain) setTimeout(() => app.go.back(), 0); } });
+    if (!raceLeft()) setTimeout(() => { if (body.isConnected) this.close(); }, 4000);
   },
 };
