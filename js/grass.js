@@ -10,9 +10,19 @@ import { pf, seeded, billboard } from './fun.js';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 // 넓은 빈자리 찾기 (밭·나무처럼 큰 것용)
-export function wideSpot(v, rnd, need, minR = 9) {
-  for (let k = 0; k < 80; k++) { const p = v.randomFreeSpot(rnd, minR); if (v.free(p.x, p.z, need)) return p; }
-  return v.randomFreeSpot(rnd, minR);
+// 마을 가운데에서 가까운 넓은 빈자리 (놀이끼리 겹치지 않게 자리를 맡아 둠). ok(p) 로 추가 조건
+export function wideSpot(v, rnd, need, minR = 8, ok = null) {
+  const resv = (v._resv ||= []), cands = [];
+  for (let k = 0; k < 140; k++) {
+    const p = v.randomFreeSpot(rnd, minR);
+    if (!v.free(p.x, p.z, need) || resv.some(r => Math.hypot(p.x - r.x, p.z - r.z) < r.r + need + 1.5)) continue;
+    if (ok && !ok(p)) continue;
+    cands.push(p);
+  }
+  cands.sort((a, b) => Math.hypot(a.x - v.center.x, a.z - v.center.z) - Math.hypot(b.x - v.center.x, b.z - v.center.z));
+  const p = cands[Math.min(cands.length - 1, Math.floor(rnd() * Math.min(3, cands.length)))] || v.randomFreeSpot(rnd, minR);
+  resv.push({ x: p.x, z: p.z, r: need });
+  return p;
 }
 const pickW = list => { let r = Math.random() * list.reduce((s, x) => s + x.w, 0); for (const x of list) if ((r -= x.w) <= 0) return x; return list[0]; };
 
@@ -28,6 +38,7 @@ export const BUGS = [
 export const BUG_PER_DAY = 5;
 export const FARM_PER_DAY = 4;
 export const CATCH_GAME_PER_DAY = 3;
+const GROW_MS = 30000; // 물 3번 준 뒤 다 자랄 때까지
 export const bugName = b => L(b.ko, b.en);
 export function bugsLeft(f = pf()) { return f.bugDay === today() ? Math.max(0, BUG_PER_DAY - (f.bugN || 0)) : BUG_PER_DAY; }
 
@@ -135,10 +146,11 @@ async function addFarm(v) {
   const offs = [[-0.95, -0.95], [0.95, -0.95], [-0.95, 0.95], [0.95, 0.95]];
   const show = async (i) => {
     const c = cells[i], st = f.farm.cells[i];
-    c.it.label = !st.crop ? '🌱 ' + L('씨앗 심기', 'Plant a seed') : st.water < 3 ? '💦 ' + t(L('물 주기 ({n}/3)', 'Water ({n}/3)'), { n: st.water }) : '🧺 ' + L('수확하기!', 'Harvest!');
+    const wait = st.crop && st.water >= 3 ? Math.ceil(((st.readyAt || 0) - Date.now()) / 1000) : 0;
+    c.it.label = !st.crop ? '🌱 ' + L('씨앗 심기', 'Plant a seed') : st.water < 3 ? '💦 ' + t(L('물 주기 ({n}/3)', 'Water ({n}/3)'), { n: st.water }) : wait > 0 ? '⏳ ' + t(L('자라는 중… {n}초', 'Growing… {n}s'), { n: wait }) : '🧺 ' + L('수확하기!', 'Harvest!');
     if (c.obj) { P.remove(c.obj); c.obj = null; }
-    if (st.crop && st.water >= 3) { const cr = CROPS.find(x => x.id === st.crop); c.obj = await model(cr.folder, 0, 1.0); }
-    else if (st.crop) { c.obj = await model('farm_sprout', 0, 0.45 + st.water * 0.18); }
+    if (st.crop && st.water >= 3 && Date.now() >= (st.readyAt || 0)) { const cr = CROPS.find(x => x.id === st.crop); c.obj = await model(cr.folder, 0, 1.0); }
+    else if (st.crop) { c.obj = await model('farm_sprout', 0, 0.45 + st.water * 0.18 + (st.water >= 3 ? 0.2 : 0)); }
     if (c.obj) { c.obj.position.set(offs[i][0], 0.12, offs[i][1]); P.add(c.obj); }
   };
   const use = async (i, kid) => {
@@ -153,7 +165,9 @@ async function addFarm(v) {
       st.water++; holdTool(kid, null, 0.6, 900, false, 'tool_can');
       v.effects.spawn('💧', P.position.clone().add(new THREE.Vector3(offs[i][0], 1.3, offs[i][1])), { n: 5, size: 0.28, rise: -1.2, spread: 0.5, life: 0.9 });
       sfx.pop?.();
-      if (st.water >= 3) { sfx.coin(); v.effects.sparkle(P.position.clone().add(new THREE.Vector3(offs[i][0], 0.9, offs[i][1])), 12); app.ui.toast('✨ ' + L('쑥쑥! 다 자랐어요. 수확해요!', 'It grew! Time to harvest!'), 2200); }
+      if (st.water >= 3) { st.readyAt = Date.now() + GROW_MS; sfx.coin(); v.effects.sparkle(P.position.clone().add(new THREE.Vector3(offs[i][0], 0.9, offs[i][1])), 12); app.ui.toast('🌿 ' + L('쑥쑥 자라는 중! 30초 뒤에 수확해요.', 'Growing! Harvest in 30 seconds.'), 2600); }
+    } else if (Date.now() < (st.readyAt || 0)) {
+      app.ui.toast('⏳ ' + t(L('아직 자라는 중이에요! {n}초만 기다려요.', 'Still growing! Wait {n}s.'), { n: Math.ceil((st.readyAt - Date.now()) / 1000) }), 1800); return;
     } else {
       const cr = CROPS.find(x => x.id === st.crop);
       f.farm.cells[i] = {}; f.farm.n++;
@@ -165,10 +179,27 @@ async function addFarm(v) {
   };
   for (let i = 0; i < 4; i++) {
     const pos = spot.clone().add(new THREE.Vector3(offs[i][0], 0, offs[i][1]));
-    cells.push({ obj: null, it: v.addInteract({ pos, r: 1.15, label: '', radar: false, use: kid => use(i, kid) }) });
+    cells.push({ obj: null, tag: null, shown: '', it: v.addInteract({ pos, r: 1.15, label: '', radar: false, use: kid => use(i, kid) }) });
     await show(i);
   }
-  return null;
+  // 자라는 칸 위에 남은 시간 표시, 다 자라면 작물로 바뀜
+  let acc = 1;
+  return (dt) => {
+    acc += dt; if (acc < 0.5) return; acc = 0;
+    cells.forEach((c, i) => {
+      const st = f.farm.cells[i];
+      const wait = st.crop && st.water >= 3 ? Math.ceil(((st.readyAt || 0) - Date.now()) / 1000) : 0;
+      const txt = wait > 0 ? `⏳ ${wait}` : st.crop && st.water >= 3 ? '🧺!' : '';
+      if (txt !== c.shown) {
+        if (c.tag) { P.remove(c.tag); c.tag = null; }
+        if (txt) { c.tag = A.textSprite(txt, { size: 0.42, bg: wait > 0 ? 'rgba(30,45,58,0.85)' : 'rgba(255,190,60,0.95)', color: '#fff' }); c.tag.position.set(offs[i][0], 1.7, offs[i][1]); P.add(c.tag); }
+        if (c.shown.startsWith('⏳') && !wait) { sfx.coin(); v.effects.sparkle(P.position.clone().add(new THREE.Vector3(offs[i][0], 0.9, offs[i][1])), 12); }
+        c.shown = txt; show(i);
+      } else if (wait > 0) {
+        c.it.label = '⏳ ' + t(L('자라는 중… {n}초', 'Growing… {n}s'), { n: wait });
+      }
+    });
+  };
 }
 
 // 3) 우르르 열매 받기: 큰 사과나무 아래 발판을 밟으면 30초 동안 열매가 떨어져요. 그림자를 보고 받기! (둘이 같이 하면 목표 합산)
@@ -190,13 +221,13 @@ async function addFruitCatch(v) {
     if (game.on) return;
     const f = pf(), d = today(); if (f.fruitDay !== d) { f.fruitDay = d; f.fruitN = 0; }
     if (f.fruitN >= CATCH_GAME_PER_DAY) { app.ui.toast('🍎 ' + L('오늘 열매 받기는 끝! 내일 또 해요.', 'No more fruit catching today!'), 2800); return; }
-    f.fruitN++; save();
+    f.fruitN++; save(); startIt.hidden = true; pad.visible = false;
     Object.assign(game, { on: true, t: -2.2, n: 0, gold: 0, next: 0, goal: v.kids.length > 1 ? 25 : 15 });
     for (const k of v.kids) holdTool(k, 'basket', 0.55, 33000, false);
     hud = Object.assign(document.createElement('div'), { className: 'race-say3d' }); document.body.append(hud);
     hud.textContent = L('준비~ 나무 아래로!', 'Ready~ get under the tree!'); sfx.button();
   };
-  v.addInteract({ pos: front, r: 1.6, label: '🧺 ' + t(L('열매 받기 시작 (30초)', 'Start Fruit Catch (30s)'), {}), use: start });
+  const startIt = v.addInteract({ pos: front, r: 1.6, label: '🧺 ' + L('열매 받기 시작 (30초)', 'Start Fruit Catch (30s)'), use: start });
   const end = () => {
     game.on = false; for (const it of items) v.scene.remove(it.s, it.sh); items.length = 0;
     hud?.remove(); hud = null;
@@ -205,7 +236,16 @@ async function addFruitCatch(v) {
     for (const id of v.kids.map(k => k.profileId)) { addSnack('apple', apples, id); }
     me().dust += dust; save(); app.ui.refreshHud();
     v.effects.burst(ok ? '🎉' : '🍎', front.clone().setY(1.5), 18, 0.5); sfx.hatch(ok ? 'legend' : 'common');
-    app.ui.toast(`${ok ? '🎉 ' + L('목표 성공!', 'Goal reached!') : '🍎 ' + L('잘했어요!', 'Nice!')} ${game.n}${L('개', '')} · 🍎×${apples} · ✨${dust}${game.gold ? ' · 🌟×' + game.gold : ''}`, 4000);
+    startIt.hidden = false; pad.visible = true;
+    const left = CATCH_GAME_PER_DAY - (pf().fruitN || 0);
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; return e; };
+    const box = document.createElement('div'); box.className = 'center';
+    box.append(el('div', 'qe-big', ok ? '🎉' : '🍎'), el('div', 'qe-title', L('열매 받기 놀이가 끝났어요!', 'Fruit Catch is over!')),
+      el('p', 'big', t(L('받은 열매 {n}개 (목표 {g}개)', 'Caught {n} (goal {g})'), { n: game.n, g: game.goal }) + (ok ? ' · ' + L('목표 성공!', 'Goal reached!') : '')),
+      el('p', '', `🍎 ×${apples}  ·  ✨ ${dust}` + (game.gold ? `  ·  🌟 ×${game.gold}` : '')),
+      el('p', 'small', left > 0 ? t(L('오늘 {n}번 더 할 수 있어요.', '{n} more today.'), { n: left }) : L('오늘 열매 받기는 끝! 내일 또 해요.', 'All done for today!')));
+    const okb = el('button', 'btn', L('좋아!', 'Yay!')); okb.onclick = () => app.ui.close(); box.append(okb);
+    app.ui.open('🍎 ' + L('열매 받기 결과', 'Fruit Catch Results'), box, { color: 'green' });
   };
   return (dt, time) => {
     pad.material.opacity = 0.5 + Math.sin(time * 4) * 0.3;

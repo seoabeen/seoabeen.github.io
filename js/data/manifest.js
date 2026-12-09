@@ -489,6 +489,9 @@ window.ASSET_MANIFEST = {
   "common/lantern": [
    "assets/common/lantern/lantern.glb"
   ],
+  "common/lava_rock": [
+   "assets/common/lava_rock/rock.glb"
+  ],
   "common/mailbox": [
    "assets/common/mailbox/mailbox.glb"
   ],
@@ -531,6 +534,12 @@ window.ASSET_MANIFEST = {
   ],
   "common/snowball": [
    "assets/common/snowball/snowball.glb"
+  ],
+  "common/snowman": [
+   "assets/common/snowman/snowman.glb"
+  ],
+  "common/snowman_stand": [
+   "assets/common/snowman_stand/stand.glb"
   ],
   "common/target_duck": [
    "assets/common/target_duck/duck.glb"

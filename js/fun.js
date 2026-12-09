@@ -722,7 +722,7 @@ async function addRollGame(v, kind) {
   // 얼음마을: 골인 자리에 눈사람 받침대. 굴려 넣으면 눈사람이 완성돼요
   let snowman = null;
   if (snow) {
-    const stand = await A.fileOr('common/snowman_stand', 0, 0.6, () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.15, 0.5, 18), new THREE.MeshStandardMaterial({ color: '#cfe6f2', roughness: 1 })); m.position.y = 0.25; m.castShadow = m.receiveShadow = true; g.add(m); return g; });
+    const stand = await A.fileOr('common/snowman_stand', 0, 0.65, () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.15, 0.5, 18), new THREE.MeshStandardMaterial({ color: '#cfe6f2', roughness: 1 })); m.position.y = 0.25; m.castShadow = m.receiveShadow = true; g.add(m); return g; });
     stand.position.copy(goal); v.scene.add(stand);
   }
   const buildSnowman = async () => {
@@ -736,7 +736,7 @@ async function addRollGame(v, kind) {
       for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: '#222' })); e.position.set(s * 0.17, 1.8, 0.45); g.add(e); }
       g.add(b1, b2, nose, hat, sc); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
     });
-    snowman.position.copy(goal).setY(snow ? 0.5 : 0); snowman.scale.setScalar(0.01); v.scene.add(snowman);
+    snowman.position.copy(goal).setY(0.55); snowman.scale.setScalar(0.01); v.scene.add(snowman);
     const t0 = performance.now(); const grow = () => { const k = Math.min(1, (performance.now() - t0) / 600); snowman.scale.setScalar(k < 0.75 ? k / 0.75 * 1.15 : 1.15 - (k - 0.75) / 0.25 * 0.15); if (k < 1) requestAnimationFrame(grow); }; requestAnimationFrame(grow);
     v.effects.burst('❄️', goal.clone().setY(2.5), 20, 0.6);
   };

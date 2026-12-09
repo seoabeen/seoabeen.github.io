@@ -45,7 +45,7 @@ async function addLanterns(v) {
   const rnd = seeded('lamps' + v.vid), lamps = [];
   let lit = 0, aurora = null, auroraT = 0;
   for (let i = 0; i < 5; i++) {
-    const sp = wideSpot(v, rnd, 1.2, 7);
+    const sp = wideSpot(v, rnd, 1.2, 6 + i * 4);
     const m = await model('lantern', 0, 2.6); if (!m) continue;
     const mats = [];
     m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mats.push({ m: o.material, c: o.material.color?.clone(), e: o.material.emissive?.clone(), ei: o.material.emissiveIntensity }); o.material.color?.multiplyScalar(0.35); if (o.material.emissive) o.material.emissive.set(0); } });
@@ -61,7 +61,8 @@ async function addLanterns(v) {
     } });
     lamps.push(L1);
   }
-  v.label?.('🏮 ' + L('꺼진 가로등 5개를 찾아요!', 'Find 5 dark lamps!'), lamps[0]?.sp || v.center, 3.4, 0.45);
+  if (!lamps.length) return null;
+  v.label?.('🏮 ' + L('꺼진 가로등 5개를 찾아요!', 'Find 5 dark lamps!'), lamps[0].sp, 3.4, 0.45);
   const finish = () => {
     // 오로라: 하늘에 넘실대는 빛 커튼
     aurora = new THREE.Group();
@@ -96,7 +97,7 @@ async function addLanterns(v) {
 
 // ---------- ✨ 빛마을: 무지개 프리즘 빛 잇기 (반짝이는 순서 기억해서 기둥 찾아가기) ----------
 async function addPrism(v) {
-  const rnd = seeded('prism' + v.vid), C = wideSpot(v, rnd, 5, 9);
+  const rnd = seeded('prism' + v.vid), C = wideSpot(v, rnd, 5, 7);
   const COLS = ['#ff6b6b', '#ffb347', '#ffe066', '#6bdc8b', '#6bb8ff'];
   const pillars = [];
   for (let i = 0; i < 5; i++) {
@@ -107,6 +108,7 @@ async function addPrism(v) {
     const gl = glow(COLS[i], 3); gl.position.set(p.x, 1.4, p.z); gl.material.opacity = 0; v.scene.add(gl);
     pillars.push({ p, m, mats, gl, k: 0 });
   }
+  if (pillars.length < 5) return null; // 3D를 못 읽었으면 놀이를 놓지 않음
   const pad = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: 0.8 }));
   pad.rotation.x = -Math.PI / 2; pad.position.copy(C).setY(0.04); v.scene.add(pad);
   v.label('🌈 ' + L('프리즘 빛 잇기', 'Prism Light Path'), C, 2.4, 0.5);
@@ -169,15 +171,18 @@ async function addPrism(v) {
 
 // ---------- 💧 물마을: 물총 과녁 맞히기 (뿅 튀어나온 오리·조개를 눌러서 쏘기) ----------
 async function addWaterGun(v) {
-  const rnd = seeded('gun' + v.vid), C = wideSpot(v, rnd, 4.5, 9);
+  const rnd = seeded('gun' + v.vid);
+  const arc = (C, i) => { const a = -0.7 + i * 0.35; return C.clone().add(new THREE.Vector3(Math.sin(a) * 6.5, 0, -Math.cos(a) * 6.5)); };
+  const C = wideSpot(v, rnd, 2, 7, p => [0, 1, 2, 3, 4].every(i => { const q = arc(p, i); return v.free(q.x, q.z, 0.8); }) && v.free(p.x, p.z - 3.2, 2.5));
   const stand = C.clone(), slots = [];
   for (let i = 0; i < 5; i++) {
-    const a = -0.7 + i * 0.35, p = C.clone().add(new THREE.Vector3(Math.sin(a) * 6.5, 0, -Math.cos(a) * 6.5));
+    const p = arc(C, i);
     const duck = i % 2 === 0;
     const m = await model(duck ? 'target_duck' : 'target_shell', 0, 1.1); if (!m) continue;
     const holder = new THREE.Group(); holder.position.copy(p); holder.add(m); m.rotation.y = Math.atan2(C.x - p.x, C.z - p.z); m.position.y = -1.3; v.scene.add(holder);
     slots.push({ p, m, duck, up: 0, t: 0 });
   }
+  if (!slots.length) return null;
   const pad = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: 0.8 }));
   pad.rotation.x = -Math.PI / 2; pad.position.copy(stand).setY(0.04); v.scene.add(pad);
   const sign = billboard('tool_watergun', 1); sign.position.copy(stand).setY(2.2); v.scene.add(sign);
@@ -226,7 +231,7 @@ async function addWaterGun(v) {
   };
   return (dt, time) => {
     pad.material.opacity = 0.5 + Math.sin(time * 4) * 0.3; sign.position.y = 2.2 + Math.sin(time * 2) * 0.1;
-    for (const s of slots) { s.up += ((s.t > 0 ? 1 : 0) - s.up) * Math.min(1, dt * 10); s.m.position.y = -1.3 + s.up * 1.3; if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.t = -1; } }
+    for (const s of slots) { s.up += (((g.on ? s.t > 0 : true) ? 1 : 0) - s.up) * Math.min(1, dt * 10); /* 쉬는 동안엔 과녁이 다 서 있어요 */ s.m.position.y = -1.3 + s.up * 1.3; if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.t = -1; } }
     if (!g.on) return;
     g.t += dt; if (g.t < 0) return;
     if (g.t >= 30) { end(); return; }
@@ -242,6 +247,7 @@ async function addNeonTrack(v) {
   let C = null, R = 10;
   for (let k = 0; k < 40 && !C; k++) { const c = v.randomFreeSpot(rnd, 6); for (const r of [11, 9.5, 8]) { let ok = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; if (v.free(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, 1)) ok++; } if (ok >= 11) { C = c; R = r; break; } } }
   if (!C) { C = v.randomFreeSpot(rnd, 6); R = 8; }
+  (v._resv ||= []).push({ x: C.x, z: C.z, r: R + 1.5 });
   const N = 6, gates = [];
   for (let i = 0; i < N; i++) {
     const a = i / N * Math.PI * 2, p = C.clone().add(new THREE.Vector3(Math.cos(a) * R, 0, Math.sin(a) * R));
@@ -255,6 +261,7 @@ async function addNeonTrack(v) {
     if (pad) { pad.scale.multiplyScalar(1.4 / Math.max(0.2, (pad.userData.radius || 0.5) * 2)); pad.position.copy(p2); pad.rotation.y = Math.atan2(-Math.sin(a2), Math.cos(a2)) + Math.PI; v.scene.add(pad); }
     gates[gates.length - 1].pad = p2;
   }
+  if (gates.length < N) return null;
   const arrow = A.textSprite('⬇️', { bg: null, emoji: true, font: '96px sans-serif' }); arrow.scale.set(1, 1, 1); arrow.visible = false; v.scene.add(arrow);
   v.label('⚡ ' + L('네온 트랙', 'Neon Track'), gates[0].p, 3.4, 0.55);
   const g = { on: false, t: 0, next: 1 }; let hud = null;
@@ -293,7 +300,7 @@ async function addNeonTrack(v) {
 
 // ---------- 🔥 불마을: 용암 징검다리 (바위만 밟고 건너서 가운데 섬의 보물 열기) ----------
 async function addLavaHop(v) {
-  const rnd = seeded('lava' + v.vid), C = wideSpot(v, rnd, 7.5, 10);
+  const rnd = seeded('lava' + v.vid), C = wideSpot(v, rnd, 7.5, 8);
   const R0 = 2.2, R1 = 6;
   const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, '#ff7a1a'); gr.addColorStop(0.5, '#ffb347'); gr.addColorStop(1, '#ff4d1a'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,${200 + Math.random() * 55},80,${0.3 + Math.random() * 0.4})`; g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 7, 0, 7); g.fill(); } const t2 = new THREE.CanvasTexture(c); t2.wrapS = t2.wrapT = THREE.RepeatWrapping; t2.repeat.set(4, 4); t2.colorSpace = THREE.SRGBColorSpace; return t2; })();
   const lava = new THREE.Mesh(new THREE.RingGeometry(R0, R1, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
@@ -307,7 +314,7 @@ async function addLavaHop(v) {
   for (let i = 0; i < 4; i++) {
     const r = R1 - 0.75 - i * 0.95, side = (i % 2 ? 1 : -1) * 0.45;
     const p = C.clone().add(new THREE.Vector3(dirX * r + sideX * side, 0, dirZ * r + sideZ * side));
-    const m = (await A.fileOr('common/lava_rock', 0, 0.4, rockMade)); m.position.copy(p); m.rotation.y = i; v.scene.add(m);
+    const m = (await A.fileOr('common/lava_rock', 0, 0.55, rockMade)); m.position.copy(p); m.rotation.y = i; v.scene.add(m);
     stones.push(p);
   }
   const startPt = C.clone().add(new THREE.Vector3(dirX * (R1 + 1.2), 0, dirZ * (R1 + 1.2)));
