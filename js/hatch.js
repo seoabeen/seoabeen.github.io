@@ -118,7 +118,7 @@ export class Hatchery {
     this.effects.update(dt);
   }
   tap(x, y) {
-    if (this.egg) { const hit = engine.pick(x, y, this.camera, [this.egg]); if (hit) { this.tapEgg(); return true; } }
+    if (this.egg) { this.tapEgg(); return true; } // 화면 어디를 눌러도 알을 두드림 (휴대폰에서 알이 글씨에 가려도 OK)
     return false;
   }
   dispose() { app.ui.clearBackdrop(this); app.ui.closeHatchPanel(this); disposeScene(this.scene); }

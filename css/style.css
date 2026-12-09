@@ -207,6 +207,7 @@ body.photo-mode #hud, body.photo-mode #prompts, body.photo-mode #playPanel, body
 
 /* 알 부화 */
 #hatchPanel { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(900px, 80vw); }
+#hatchPanel { pointer-events: none; } #hatchPanel .eggs, #hatchPanel button { pointer-events: auto; } .hatch-msg { pointer-events: none; }
 .hatch-msg { font-size: 22px; font-weight: 900; background: rgba(255,255,255,.92); padding: 8px 20px; border-radius: 999px; }
 .hatch-msg:empty { display: none; }
 .eggs { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; padding: 6px; touch-action: pan-x; }
@@ -522,3 +523,14 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 @media (max-height: 500px) { .race-say3d { top: 44px; font-size: 16px; padding: 4px 14px; border-width: 3px; } }
 .race-say3d.bump { animation: hudbump .35s ease-out; }
 @keyframes hudbump { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+
+/* 휴대폰 가로: 알 둥지 글씨·알 목록을 위로 올려서 가운데 알을 가리지 않게 */
+@media (max-height: 500px) {
+  #hatchPanel { bottom: auto; top: 50px; gap: 4px; width: min(700px, 70vw); }
+  .hatch-msg { font-size: 15px; padding: 4px 14px; }
+  .eggs { padding: 2px; gap: 5px; }
+  .egg { width: 40px; height: 50px; font-size: 14px; }
+  .egg small { font-size: 10px; }
+  img.egg-pic.egg-img { width: 28px; height: 28px; }
+  #hatchPanel .btn { font-size: 13px; padding: 4px 14px; }
+}
