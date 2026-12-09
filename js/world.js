@@ -155,15 +155,16 @@ export class World {
   // ---------- 카메라: 아이 뒤에서 따라가기, 오른쪽 끌기로 회전, 휠로 확대 ----------
   updateCamera(dt) {
     const cam = input.takeCam();
-    if (!app.ui.modalOpen) { this.camYaw -= cam.d * 0.006; this.camPitch = Math.max(-0.36, Math.min(0.6, this.camPitch + cam.dy * 0.004)); this.camZoom = Math.max(0.5, Math.min(2.2, this.camZoom + cam.z * 0.001)); }
+    if (!app.ui.modalOpen) { this.camYaw -= cam.d * 0.006; this.camPitch = Math.max(-0.36, Math.min(0.6, this.camPitch + cam.dy * 0.004)); this.camZoom = Math.max(0.16, Math.min(2.2, this.camZoom * Math.exp(cam.z * 0.0011))); }
     const c = this.kids.reduce((a, k) => a.add(k.pos), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, this.kids.length));
     const spread = this.kids.length === 2 ? this.kids[0].pos.distanceTo(this.kids[1].pos) : 0;
     const zoom = this.camZoom * (1 + Math.min(0.9, spread / 14));
     // 위아래 시점: 각도를 낮추면 카메라가 내려와서 먼 곳(하늘 쪽)을 보고, 올리면 위에서 내려다봄
     const R = Math.hypot(WORLD.camHeight, WORLD.camDist) * zoom * (1 + Math.min(0, this.camPitch) * 0.8), a0 = Math.atan2(WORLD.camHeight, WORLD.camDist);
-    const ang = Math.max(0.22, Math.min(1.3, a0 + this.camPitch));
+    const close = Math.max(0, (0.5 - this.camZoom) / 0.34); // 아주 가까이 오면 눈높이 쪽으로 살짝 내려옴
+    const ang = Math.max(0.22 - close * 0.1, Math.min(1.3, a0 + this.camPitch - close * 0.25));
     const off = new THREE.Vector3(0, Math.sin(ang) * R, Math.cos(ang) * R).applyAxisAngle(UP, this.camYaw);
-    const lookY = 0.8 + Math.max(0, a0 - ang) * 7;
+    const lookY = 0.8 - close * 0.15 + Math.max(0, a0 - ang - close * 0.35) * 7;
     const wantPos = c.clone().add(off);
     if (!this.camInit) { this.camPos.copy(wantPos); this.camLook.copy(c).setY(lookY); this.camInit = true; }
     this.camPos.lerp(wantPos, Math.min(1, dt * 5)); this.camLook.lerp(c.clone().setY(lookY), Math.min(1, dt * 6));
