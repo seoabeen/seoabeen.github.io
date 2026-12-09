@@ -529,6 +529,15 @@ window.ASSET_MANIFEST = {
    "assets/common/rugs/rug1.glb",
    "assets/common/rugs/rug2.glb"
   ],
+  "common/sky_cotton": [
+   "assets/common/sky_cotton/cotton.glb"
+  ],
+  "common/sky_rainbow_star": [
+   "assets/common/sky_rainbow_star/star.glb"
+  ],
+  "common/sky_star": [
+   "assets/common/sky_star/star.glb"
+  ],
   "common/snack_shop": [
    "assets/common/snack_shop/shop.glb"
   ],

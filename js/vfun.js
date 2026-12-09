@@ -366,36 +366,45 @@ async function addUpdraft(v) {
   }
   const gl = glow('#bfe8ff', 2.4); gl.material.opacity = 0.45; gl.position.y = 1.6; swirl.add(gl);
   v.label('🌪️ ' + L('상승 기류 타기', 'Ride the Updraft'), C, 4.6, 0.5);
-  const g = { on: false, phase: '', stars: [], n: 0, rb: 0, kid: null }; let hud = null;
-  const star = (pos, rainbow) => {
-    const s = A.textSprite(rainbow ? '🌈' : '⭐', { bg: null, emoji: true, font: '96px sans-serif' }); s.scale.setScalar(rainbow ? 0.9 : 0.7); s.position.copy(pos); v.scene.add(s);
-    g.stars.push({ s, rainbow, ph: Math.random() * 6 });
+  const g = { on: false, phase: '', stars: [], n: 0, rb: 0, ct: 0, kid: null }; let hud = null;
+  // 하늘 간식: ⭐ 별(3) · 🌈 무지개 별(15) · 🍭 솜사탕(간식 1개 + 5)
+  const KIND = { star: { f: 'sky_star', h: 1.0, dust: 3 }, rainbow: { f: 'sky_rainbow_star', h: 1.15, dust: 15 }, cotton: { f: 'sky_cotton', h: 1.2, dust: 5 } };
+  const star = async (pos, kind) => {
+    const k = KIND[kind];
+    let s = await model(k.f, 0, k.h);
+    if (!s) { s = A.textSprite(kind === 'rainbow' ? '🌈' : kind === 'cotton' ? '🍭' : '⭐', { bg: null, emoji: true, font: '96px sans-serif' }); s.scale.setScalar(0.8); }
+    const holder = new THREE.Group(); holder.position.copy(pos); holder.add(s); s.position.y = -k.h / 2; v.scene.add(holder);
+    const halo = glow(kind === 'cotton' ? '#ffc4ee' : kind === 'rainbow' ? '#d9b8ff' : '#fff1a0', k.h * 2); holder.add(halo); halo.material.opacity = 0.45;
+    g.stars.push({ s: holder, kind, ph: Math.random() * 6, y0: pos.y });
   };
   const it = v.addInteract({ pos: C, r: 1.6, label: '🌪️ ' + L('바람 타고 날아오르기!', 'Fly up on the wind!'), use: kid => {
     if (g.on) return;
     const dl = daily('wind', 3);
     if (dl.left <= 0) { app.ui.toast('🌪️ ' + L('오늘 바람 타기는 끝! 내일 또 날아요.', 'No more flying today!'), 2800); return; }
-    dl.use(); Object.assign(g, { on: true, phase: 'up', n: 0, rb: 0, kid }); it.hidden = true;
+    dl.use(); Object.assign(g, { on: true, phase: 'up', n: 0, rb: 0, ct: 0, kid, zoom0: v.camZoom }); it.hidden = true; v.camZoom = Math.min(v.camZoom, 0.7); // 날 때는 가까이서 보기
     kid.pos.set(C.x, 0, C.z); sfx.whoosh?.() || sfx.coin();
     // 별: 바람 둘레 하늘에 흩어 놓기 (위로 갈수록 조금 더 멀리)
     for (let i = 0; i < 24; i++) {
       const h = 1.5 + (i / 24) * (TOP - 2), a = Math.random() * Math.PI * 2, r = 1 + Math.random() * (2 + h * 0.3);
       const x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r;
-      star(new THREE.Vector3(x, h, z), i % 9 === 4);
+      star(new THREE.Vector3(x, h, z), i % 9 === 4 ? 'rainbow' : i % 8 === 6 ? 'cotton' : 'star');
     }
     hud = banner(); hud.textContent = L('슝~ 날아올라요!', 'Whoosh~ up we go!');
   } });
   const end = () => {
     for (const st of g.stars) v.scene.remove(st.s); g.stars = [];
-    g.on = false; it.hidden = false; v.camLift = 0; hud?.remove(); hud = null;
-    const dust = g.n * 3 + g.rb * 15;
+    g.on = false; it.hidden = false; v.camLift = 0; v.camZoom = g.zoom0 ?? 1; hud?.remove(); hud = null;
+    const dust = g.n * 3 + g.rb * 15 + g.ct * 5;
+    if (g.ct) addSnack('cottoncandy', g.ct);
     me().dust += dust; save(); app.ui.refreshHud(); sfx.hatch(g.n >= 12 ? 'legend' : 'common');
     v.effects.burst('⭐', g.kid.pos.clone().setY(1.4), 14, 0.45);
-    app.ui.toast(`☁️ ${L('사뿐히 착지!', 'Soft landing!')} ⭐×${g.n}${g.rb ? ' 🌈×' + g.rb : ''} · ✨${dust}`, 4000);
+    app.ui.toast(`☁️ ${L('사뿐히 착지!', 'Soft landing!')} ⭐×${g.n}${g.rb ? ' 🌈×' + g.rb : ''}${g.ct ? ' 🍭×' + g.ct : ''} · ✨${dust}`, 4500);
   };
   return (dt, time) => {
     swirl.rotation.y += dt * 2.4; rings.forEach((r, i) => { r.rotation.z += dt * (1.5 + i * 0.3); r.material.opacity = 0.35 + Math.sin(time * 3 + i) * 0.2; });
-    for (const st of g.stars) { st.s.position.y += Math.sin(time * 2 + st.ph) * 0.004; }
+    for (const st of g.stars) { if (st.got) continue; st.s.position.y = st.y0 + Math.sin(time * 2 + st.ph) * 0.15; st.s.rotation.y += dt * 1.5; }
+    // 먹은 것: 아이에게 쏙 빨려 들어가며 작아짐
+    for (let i = (g.fly || []).length - 1; i >= 0; i--) { const f = g.fly[i]; f.t += dt * 3; const k = g.kid; if (!k || f.t >= 1) { v.scene.remove(f.s); g.fly.splice(i, 1); continue; } f.s.position.lerp(new THREE.Vector3(k.pos.x, k.jumpY + 0.8, k.pos.z), f.t); f.s.scale.setScalar(Math.max(0.05, (1 + Math.sin(f.t * Math.PI) * 0.6) * (1 - f.t))); }
     if (!g.on) return;
     const kid = g.kid;
     if (g.phase === 'up') {
@@ -405,17 +414,20 @@ async function addUpdraft(v) {
     } else {
       kid.vy = (kid.jumpY > 0.05) ? -FALL : 0;
       if (kid.jumpY <= 0.05) { kid.jumpY = 0; kid.vy = 0; kid.root.position.y = 0; end(); return; }
-      hud.textContent = `⭐ ${g.n}${g.rb ? '  🌈 ' + g.rb : ''}  ·  ☁️ ${Math.ceil(kid.jumpY)}m`;
+      hud.textContent = `⭐ ${g.n}${g.rb ? '  🌈 ' + g.rb : ''}${g.ct ? '  🍭 ' + g.ct : ''}  ·  ☁️ ${Math.ceil(kid.jumpY)}m`;
     }
     v.camLift = Math.max(0, kid.jumpY - 0.5) * 0.9;
     // 별 먹기
     const ky = kid.jumpY + 0.6;
     for (let i = g.stars.length - 1; i >= 0; i--) {
       const st = g.stars[i], p = st.s.position;
-      if (Math.hypot(p.x - kid.pos.x, p.z - kid.pos.z) < 1.0 && Math.abs(p.y - ky) < 1.0) {
-        if (st.rainbow) { g.rb++; sfx.hatch('legend'); } else { g.n++; sfx.coin(); }
-        v.effects.spawn(st.rainbow ? '🌈' : '✨', p.clone(), { n: 4, size: 0.35, life: 0.6, spread: 0.4 });
-        v.scene.remove(st.s); g.stars.splice(i, 1);
+      if (Math.hypot(p.x - kid.pos.x, p.z - kid.pos.z) < 1.3 && Math.abs(p.y - ky) < 1.2) {
+        if (st.kind === 'rainbow') { g.rb++; sfx.hatch('legend'); } else if (st.kind === 'cotton') { g.ct++; sfx.heart?.() || sfx.coin(); } else { g.n++; sfx.coin(); }
+        const plus = st.kind === 'rainbow' ? '+15' : st.kind === 'cotton' ? '🍭+1' : '+3';
+        v.effects.spawn(plus, p.clone().add(new THREE.Vector3(0, 0.6, 0)), { size: 0.55, life: 0.9, rise: 1.6, spread: 0 });
+        v.effects.spawn(st.kind === 'rainbow' ? '🌈' : '✨', p.clone(), { n: 6, size: 0.4, life: 0.7, spread: 0.6 });
+        st.got = true; g.stars.splice(i, 1); (g.fly ||= []).push({ s: st.s, t: 0 });
+        if (hud) { hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump'); }
       }
     }
   };

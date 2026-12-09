@@ -520,3 +520,5 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .race-result .thumb { margin: 0 auto; }
 .race-say3d { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; pointer-events: none; background: rgba(255,255,255,.92); border: 4px solid #ffb347; border-radius: 999px; padding: 6px 22px; font-size: 24px; font-weight: 900; color: #c2551b; white-space: nowrap; box-shadow: 0 4px 0 rgba(0,0,0,.12); }
 @media (max-height: 500px) { .race-say3d { top: 44px; font-size: 16px; padding: 4px 14px; border-width: 3px; } }
+.race-say3d.bump { animation: hudbump .35s ease-out; }
+@keyframes hudbump { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
