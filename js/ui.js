@@ -1,5 +1,7 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
 import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js';
+import { raceUI } from './race.js';
+import { morphBlocks, morphOf } from './actors.js';
 import { S, t, LANG } from './strings.js';
 import { store, P, F, today } from './save.js';
 import * as A from './assets.js';
@@ -171,7 +173,8 @@ export const ui = {
         h('button', { class: 'hud-pill prof', onclick: () => state.together ? this.switchProfile() : app.go.title(true) }, prof.emoji + ' ' + prof.en + (state.together ? ' ⇄' : ' ▾')),
         zone ? h('div', { class: 'hud-pill zone' }, zone) : null,
         weather ? h('div', { class: 'hud-pill weather' }, weather.emoji + ' ' + weather.en) : null,
-        this.mode === 'hatch' || this.mode === 'play' ? h('button', { class: 'hud-pill back', onclick: () => app.go.back() }, app.backLabel()) : null),
+        this.mode === 'hatch' || this.mode === 'play' ? h('button', { class: 'hud-pill back', onclick: () => app.go.back() }, app.backLabel()) : null,
+        this.mode === 'world' && morphOf(state.profile) ? h('button', { class: 'hud-pill back', onclick: () => app.go.morph(state.profile, null) }, '🙋 ' + (LANG === 'ko' ? '사람으로 돌아오기' : 'Turn back')) : null),
       this.mode === 'world' ? h('button', { id: 'goal-banner', onclick: () => (p.eggs.length && !f.dreamReady && !f.bigEgg) ? this.openBag('eggs') : this.openMissions() }, h('div', { class: 'goal-label' }, S.goalLabel), h('div', { class: 'goal-text' }, this.goalText())) : null,
       h('div', { id: 'top-right' },
         h('button', { class: 'res-pill', title: S.res.stars, onclick: () => this.toast('🌟 ' + S.res.stars, 4000) }, '🌟 ', stars),
@@ -228,11 +231,11 @@ export const ui = {
       const key = kid.index + ':' + (it.label || ''); seenNow.add(key);
       let b = this.prompts.get(key);
       if (!b) {
-        b = h('button', { class: 'iprompt' + (state.together ? (kid.index ? ' p2' : ' p1') : ''), onclick: () => it.use(kid) },
+        b = h('button', { class: 'iprompt' + (state.together ? (kid.index ? ' p2' : ' p1') : ''), onclick: () => { if (!morphBlocks(kid, it)) it.use(kid); } },
           h('span', {}, it.label), h('span', { class: 'e-key' }, state.together ? (kid.index ? 'Enter' : 'E') : 'E / Tap'));
         this.promptLayer.append(b); this.prompts.set(key, b);
       }
-      b.onclick = () => { sfx.button(); it.use(kid); };
+      b.onclick = () => { if (morphBlocks(kid, it)) return; sfx.button(); it.use(kid); };
     }
     for (const [k, b] of this.prompts) if (!seenNow.has(k)) { b.remove(); this.prompts.delete(k); }
   },
@@ -416,6 +419,8 @@ export const ui = {
         p.partner === pid ? h('div', { class: 'tag on' }, '💗 ' + S.card.isPartner) : h('button', { class: 'btn', onclick: () => { setPartner(pid); this.toast('💗 ' + info.en); this.close(); app.go.refreshActors(); } }, '💗 ' + S.card.partner),
         p.team.includes(pid) ? h('div', { class: 'tag on' }, '⭐ ' + S.card.inTeam) : p.partner !== pid ? h('button', { class: 'btn', onclick: () => this.tryAddTeam(pid) }, '⭐ ' + S.card.team) : null,
         h('button', { class: 'btn pink', onclick: () => this.openWear(pid) }, '🎀 ' + S.card.decorate),
+        morphOf(profileId) === pid ? h('button', { class: 'btn gray', onclick: () => { this.close(); app.go.morph(profileId, null); } }, '🙋 ' + (LANG === 'ko' ? '사람으로 돌아오기' : 'Turn back'))
+          : h('button', { class: 'btn purple', onclick: () => { this.close(); app.go.morph(profileId, pid); this.toast('🪄 ' + (LANG === 'ko' ? `짠! ${info.ko} 변신!` : `You became ${info.en}!`), 2600); } }, '🪄 ' + (LANG === 'ko' ? '변신하기' : 'Transform')),
         tr ? h('button', { class: 'btn gray', onclick: () => { undoTrade(tr); this.toast(S.trade.undone); this.close(); } }, '↩️ ' + S.card.undo) : null) : null);
     this.open(info.en, body, { wide: true, color: 'coral' });
   },
@@ -965,4 +970,4 @@ function resizeImage(file, max) {
     }; img.src = URL.createObjectURL(file);
   });
 }
-Object.assign(ui, funUI); // 놀이 모음 화면들
+Object.assign(ui, funUI, raceUI); // 놀이 모음 화면들, 펫 달리기

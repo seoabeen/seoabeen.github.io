@@ -142,7 +142,7 @@ body.photo-mode #hud, body.photo-mode #prompts, body.photo-mode #playPanel, body
 .panel-body { overflow: auto; padding: 12px 18px 18px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .btn { background: linear-gradient(180deg, #ff8fb8, #e91e63); color: #fff; font-size: 18px; font-weight: 900; padding: 11px 20px; border-radius: 16px; box-shadow: 0 4px 0 rgba(0,0,0,.18); min-height: 48px; }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
-.btn.pink { background: linear-gradient(180deg, #b48cff, #7b5cbf); } .btn.gray { background: #90a4ae; }
+.btn.pink { background: linear-gradient(180deg, #b48cff, #7b5cbf); } .btn.purple { background: linear-gradient(180deg, #8f7bff, #5a48c9); } .btn.gray { background: #90a4ae; }
 .btn.green { background: #43a047; } .btn.gold { background: #ffa000; } .btn.teal { background: #00897b; } .btn.orange { background: #ff9800; }
 .btn.small { font-size: 15px; padding: 7px 14px; min-height: 38px; } .btn.tiny { font-size: 13px; padding: 6px 10px; min-height: 32px; border-radius: 10px; width: 100%; }
 .btn.big { font-size: 22px; padding: 15px 28px; }
@@ -499,3 +499,23 @@ button.res-pill { cursor: pointer; font-family: inherit; }
   /* 타이틀 그림이 잘리지 않게 */
   .title-screen.has-bg { background-size: contain; background-repeat: no-repeat; background-color: #fff6fb; padding-bottom: 4vh; }
 }
+
+/* 펫 달리기 시합 */
+.race-box { display: flex; flex-direction: column; gap: 8px; }
+.race-say { text-align: center; font-size: 22px; font-weight: 900; color: #c2551b; min-height: 32px; }
+.race-track { position: relative; border-radius: 16px; background: repeating-linear-gradient(90deg, #8fd16b 0 60px, #82c65f 60px 120px); padding: 6px 0; box-shadow: inset 0 0 0 4px #fff; overflow: hidden; }
+.race-lane { position: relative; height: 70px; border-bottom: 3px dashed rgba(255,255,255,.8); }
+.race-lane:last-child { border-bottom: 0; }
+.race-lane.cheer { background: rgba(255,240,150,.35); }
+.race-num { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); font-size: 18px; z-index: 1; }
+.race-runner { position: absolute; left: 0; top: 6px; margin-left: 24px; will-change: left, transform; }
+.race-runner .thumb, .race-runner > * { border-radius: 50%; }
+.race-fx { position: absolute; top: -8px; right: -12px; font-size: 24px; }
+.race-who { position: absolute; right: 52px; top: 50%; transform: translateY(-50%); font-size: 22px; background: #fff; border-radius: 50%; padding: 2px 5px; z-index: 1; }
+.race-who.seobin { box-shadow: 0 0 0 3px #6fb8ff; } .race-who.seoah { box-shadow: 0 0 0 3px #ff8fb8; }
+.race-finish { position: absolute; top: 0; bottom: 0; right: 40px; width: 14px; background: repeating-conic-gradient(#222 0 25%, #fff 0 50%) 0 0 / 14px 14px; }
+.race-names { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 14px; font-weight: 800; color: #6a5a7a; }
+.race-rank { text-align: left; display: inline-block; font-weight: 800; font-size: 17px; margin: 6px 0; }
+.race-result .thumb { margin: 0 auto; }
+.race-say3d { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; pointer-events: none; background: rgba(255,255,255,.92); border: 4px solid #ffb347; border-radius: 999px; padding: 6px 22px; font-size: 24px; font-weight: 900; color: #c2551b; white-space: nowrap; box-shadow: 0 4px 0 rgba(0,0,0,.12); }
+@media (max-height: 500px) { .race-say3d { top: 44px; font-size: 16px; padding: 4px 14px; border-width: 3px; } }

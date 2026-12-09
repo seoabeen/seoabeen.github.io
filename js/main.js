@@ -13,6 +13,7 @@ import { Interior } from './interior.js';
 import { Playground } from './playground.js';
 import { Hatchery } from './hatch.js';
 import { Pet } from './actors.js';
+import { applyRide } from './rides.js';
 import { playBgm, sfx } from './audio.js';
 import { PROFILES, VILLAGE_BY_ID, VILLAGES } from './config.js';
 import { initPack } from './pack.js';
@@ -20,6 +21,7 @@ import { net } from './net.js';
 import * as A from './assets.js';
 import { applyLang } from './i18n.js';
 import { Mine } from './mine.js';
+import { RaceTrack } from './racetrack.js';
 
 function blank() { const s = engine.makeScene({ bgTransparent: true, fog: false }); return { ...s, update() {} }; }
 
@@ -57,7 +59,7 @@ function modeFor(sc) {
   if (sc instanceof Village || sc instanceof Plaza || sc instanceof Mine) return 'world';
   if (sc instanceof Interior) return sc.kind === 'myhouse' ? 'house' : 'room';
   if (sc instanceof Hatchery) return 'hatch';
-  if (sc instanceof Playground) return 'play';
+  if (sc instanceof Playground || sc instanceof RaceTrack) return 'play';
   return 'none';
 }
 // 놀이터·부화 화면에 들어가기 전 위치를 기억 → '돌아가기' 버튼
@@ -66,7 +68,7 @@ function rememberReturn() {
   if (sc instanceof Village) app.returnTo = { village: sc.vid, spot: from.spot };
   else if (sc instanceof Interior) app.returnTo = sc.kind === 'myhouse' ? { house: sc.owner } : sc.kind === 'hideout' ? { spot: 'treehouse' } : { village: sc.vid };
   else if (sc instanceof Plaza) app.returnTo = { spot: from.plazaSpot };
-  else if (!(sc instanceof Hatchery || sc instanceof Playground)) app.returnTo = null;
+  else if (!(sc instanceof Hatchery || sc instanceof Playground || sc instanceof RaceTrack)) app.returnTo = null;
   app.cameFrom = null;
 }
 app.backLabel = () => {
@@ -137,6 +139,7 @@ app.go = {
   },
   // 마을(또는 마을 건물 안)에서 놀이터·부화로 갈 때는 마을을 지우지 않고 그대로 두었다가, 돌아오면 있던 자리에 그대로
   playground() { rememberReturn(); return goScene(() => new Playground(), { keepVillage: !!app.village && !!app.returnTo?.village }); },
+  race(runners) { if (!(engine.current instanceof RaceTrack)) rememberReturn(); return goScene(() => new RaceTrack(runners), { keepVillage: !!app.village && !!app.returnTo?.village }); },
   hatch() { rememberReturn(); return goScene(() => new Hatchery(), { keepVillage: !!app.village && !!app.returnTo?.village }); },
   back() { // 놀이터·부화 화면에서 원래 있던 곳으로
     const r = app.returnTo || {}; app.returnTo = null;
@@ -170,11 +173,28 @@ app.go = {
     if (sc instanceof Playground) return app.go.playground();
     if (sc?.kids?.length) { // 광장·마을·집 모두 파트너 펫을 바로 바꿈
       for (const kid of sc.kids) {
+        const oldPid = kid.partner?.pid;
         if (kid.partner) sc.scene.remove(kid.partner.root);
         const pid = P(kid.profileId).partner; kid.partner = null;
-        if (pid) { const pet = await new Pet(pid, { owner: kid.profileId }).load(); pet.pos.copy(kid.pos).add(new THREE.Vector3(0.8, 0, 0.8)); sc.scene.add(pet.root); kid.partner = pet; }
+        if (pid) {
+          const pet = await new Pet(pid, { owner: kid.profileId }).load(); pet.pos.copy(kid.pos).add(new THREE.Vector3(0.8, 0, 0.8)); sc.scene.add(pet.root); kid.partner = pet;
+          if (pid !== oldPid) { sc.effects?.summon(pet, petInfo(pid)?.grade); sfx.hatch(petInfo(pid)?.grade || 'common'); }
+        }
       }
     }
+  },
+  /** 펫 변신 산책: pid 가 없으면 사람으로 돌아옴 */
+  async morph(profileId, pid) {
+    app.morph ||= {}; if (pid) app.morph[profileId] = pid; else delete app.morph[profileId];
+    const sc = engine.current;
+    for (const kid of sc?.kids || []) {
+      if (kid.profileId !== profileId) continue;
+      sc.effects?.spawn('💨', kid.pos.clone().setY(0.5), { n: 8, size: 0.8, spread: 1.4, rise: 0.6, life: 1.2 });
+      await kid.remodel(pid || null); await applyRide(kid);
+      sc.effects?.sparkle(kid.pos.clone().setY(kid.height * 0.7), 8); sfx.pop();
+      if (sc.camZoom !== undefined) sc.camZoom = pid ? Math.min(sc.camZoom, Math.max(0.45, kid.height * 0.55)) : Math.max(sc.camZoom, 1);
+    }
+    ui.refreshHud();
   },
   redress(pid, wear) {
     const sc = engine.current; if (!sc) return;

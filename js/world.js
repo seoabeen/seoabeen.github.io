@@ -1,10 +1,11 @@
 // 걸어 다니는 3D 장소(광장·마을)의 공통 기능: 충돌, 아이 이동·점프, 카메라(회전·줌), 가림 처리
 import * as THREE from 'three';
+import { chatterUpdate } from './chatter.js';
 import { applyRide, RIDE_SPEED } from './rides.js';
 import { engine, disposeScene } from './engine.js';
 import { WORLD, VILLAGE_BY_ID } from './config.js';
 import * as A from './assets.js';
-import { Kid, Pet } from './actors.js';
+import { Kid, Pet, morphBlocks } from './actors.js';
 import { Effects } from './effects.js';
 import { input } from './input.js';
 import { sfx } from './audio.js';
@@ -118,6 +119,7 @@ export class World {
       }
     }
     this.camYaw = yaw - Math.PI; // 아이 등 뒤에서 시작
+    const mk = this.kids.find(k => k.morph); if (mk) this.camZoom = Math.max(0.45, Math.min(1, mk.height * 0.55)); // 작은 펫으로 변신했으면 가까이
     await setupTrain(this);
   }
   setupTrain() { return setupTrain(this); }
@@ -146,7 +148,7 @@ export class World {
       kid.stepMoved = kid.moved || 0; kid.walked = (kid.walked || 0) + kid.stepMoved;
       kid.tick(dt);
       if (kid.partner) { kid.partner.followUpdate(dt, kid, this, time); this.bondUpdate(kid, dt); kid.partner.tick(dt); }
-      if (input.takeAction(kid.index) && !app.ui.modalOpen) { const it = this.nearestFor(kid); if (it) { sfx.button(); it.use(kid); } }
+      if (input.takeAction(kid.index) && !app.ui.modalOpen) { const it = this.nearestFor(kid); if (it && !morphBlocks(kid, it)) { sfx.button(); it.use(kid); } }
       for (const it of this.interact) if (it.auto && !app.ui.modalOpen && (this.autoCooldown || 0) <= 0 && kid.pos.distanceTo(it.pos) < it.auto) { this.autoCooldown = 2; it.use(kid); }
     }
     this.autoCooldown = Math.max(0, (this.autoCooldown || 0) - dt);
@@ -252,6 +254,7 @@ export class World {
       if (n.partner) { if (n.partner.pos.distanceTo(n.pos) > 2.2) n.partner.moveTo(n.pos, WORLD.walkSpeed * 0.6, dt, this, 1.6); else n.partner.moved = 0; n.partner.tick(dt); }
     }
     this.tick(dt, time);
+    chatterUpdate(this, dt, [...this.pets, ...this.kids.flatMap(k => [k.partner, ...(k.train || [])])]);
     this.effects.update(dt);
     this.updateFeet(dt);
     this.updateCamera(dt);

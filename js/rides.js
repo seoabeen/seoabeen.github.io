@@ -49,7 +49,7 @@ export async function applyRide(kid) {
   const id = P(kid.profileId)?.riding, r = id && RIDE_BY_ID[id];
   if (kid.rideObj) { kid.root.remove(kid.rideObj); kid.rideObj = null; }
   if (kid.model) kid.model.position.y = 0;
-  if (!r) return;
+  if (!r || kid.morph) return;
   const m = await rideModel(r); if (!m || P(kid.profileId)?.riding !== id) return;
   m.traverse(o => { if (o.isMesh) o.castShadow = true; });
   kid.root.add(m); kid.rideObj = m;

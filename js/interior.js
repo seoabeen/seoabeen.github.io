@@ -1,5 +1,6 @@
 // 건물 내부(2.5D): 마을당 빈 방 그림 1장 + 3D 가구·러그·NPC·펫, 그리고 '내 집 꾸미기'
 import { makeFrames } from './fun.js';
+import { chatterUpdate } from './chatter.js';
 import * as THREE from 'three';
 import { engine, disposeScene } from './engine.js';
 import { VILLAGE_BY_ID, WORLD, SIZES, FURNITURE_PRICE, HOUSE_COLORS, BUILDINGS, HOUSE_SIZES } from './config.js';
@@ -345,6 +346,7 @@ export class Interior {
     }
     for (const p of this.pets) { p.wanderUpdate(dt, this, this.kids, this.effects); p.tick(dt); }
     for (const n of this.npcs) { n.update(dt, this, this.kids); n.tick(dt); }
+    chatterUpdate(this, dt, [...this.pets, ...this.kids.map(k => k.partner)]);
     this.effects.update(dt);
     app.ui.updatePrompts(this);
   }

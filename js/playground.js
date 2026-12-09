@@ -1,5 +1,6 @@
 // 놀이터: 파트너 1 + 우리 팀 6마리와 교감(쓰다듬기·간식·공놀이·재주), 단체 사진, 펫 재우기
 import * as THREE from 'three';
+import { chatterUpdate } from './chatter.js';
 import { pf, funImg, fishLove } from './fun.js';
 import { engine, disposeScene } from './engine.js';
 import { SNACKS, RULES } from './config.js';
@@ -174,6 +175,7 @@ export class Playground {
       if (c) { if (c.moveTo(b.m.position, 5, dt, this, 0.4) && b.t > 1) { c.motion.setMode('happy'); this.effects.hearts(c.pos.clone().setY(c.height)); friendship(c.pid, 2); this.scene.remove(b.m); this.ball = null; c.target = c.home.clone(); c.state = 'walk'; c.stateT = 0; } }
     }
     for (const p of this.pets) { if (this.ball?.chaser === p) { p.tick(dt); continue; } if (p.motion.mode === 'sleep') { p.moved = 0; p.tick(dt); continue; } p.wanderUpdate(dt, this, [], this.effects); p.tick(dt); }
+    chatterUpdate(this, dt, this.pets);
     this.effects.update(dt);
   }
   dispose() { app.ui.clearBackdrop(this); app.ui.closePlayPanel(this); disposeScene(this.scene); }

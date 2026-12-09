@@ -8,6 +8,18 @@ import { WORLD, VILLAGE_BY_ID } from './config.js';
 import { attachIcon } from './effects.js';
 import { tierOf } from './game.js';
 import { P } from './save.js';
+import { app } from './app.js';
+import { LANG } from './strings.js';
+
+/** 펫 변신: app.morph[아이] = 펫 번호 (이번 접속 동안만) */
+export const morphOf = id => (app.morph || {})[id] || null;
+const TOOL = /^(🎣|⛏️|🦋|🧺|💦|🔫)/;
+/** 변신 중에는 도구를 못 써요 → true 면 막힘 */
+export function morphBlocks(kid, it) {
+  if (!kid?.morph || !TOOL.test(it?.label || '')) return false;
+  app.ui?.toast(LANG === 'ko' ? '🙋 도구는 사람으로 돌아와야 쓸 수 있어요!' : '🙋 Turn back into yourself to use tools!', 2600);
+  return true;
+}
 
 const tmp = new THREE.Vector3();
 
@@ -67,7 +79,19 @@ export class Actor {
 
 export class Kid extends Actor {
   constructor(profileId, index = 0) { super(); this.profileId = profileId; this.index = index; this.follower = new Follower(0.5); }
-  async load() { this.setModel(await kidModel(this.profileId), STYLE.kid); return this; }
+  async load() {
+    const pid = morphOf(this.profileId);
+    if (pid) { this.morph = pid; this.setModel(await petModel(pid, {}), styleForPet(petInfo(pid))); }
+    else this.setModel(await kidModel(this.profileId), STYLE.kid);
+    return this;
+  }
+  /** 펫으로 변신하거나(pid) 사람으로 돌아오기(null) */
+  async remodel(pid) {
+    const m = pid ? await petModel(pid, {}) : await kidModel(this.profileId);
+    if (this.model) this.pivot.remove(this.model);
+    this.morph = pid || null;
+    this.setModel(m, pid ? styleForPet(petInfo(pid)) : STYLE.kid);
+  }
 }
 
 export class Pet extends Actor {
