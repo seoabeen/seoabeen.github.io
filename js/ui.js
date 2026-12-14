@@ -1,27 +1,27 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141724';
-import { raceUI } from './race.js?v=12141724';
-import { morphBlocks, morphOf } from './actors.js?v=12141724';
-import { S, t, LANG } from './strings.js?v=12141724';
-import { store, P, F, today } from './save.js?v=12141724';
-import * as A from './assets.js?v=12141724';
-import { engine } from './engine.js?v=12141724';
-import { input } from './input.js?v=12141724';
-import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141724';
-import { app } from './app.js?v=12141724';
-import { shopList, itemById } from './accessories.js?v=12141724';
-import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141724';
-import { applyLang, otherName } from './i18n.js?v=12141724';
-import { openLayoutEditor } from './editor.js?v=12141724';
-import { villageMapImage, toU, toV } from './layout.js?v=12141724';
-import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141724';
-import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141724';
-import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141724';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141731';
+import { raceUI } from './race.js?v=12141731';
+import { morphBlocks, morphOf } from './actors.js?v=12141731';
+import { S, t, LANG } from './strings.js?v=12141731';
+import { store, P, F, today } from './save.js?v=12141731';
+import * as A from './assets.js?v=12141731';
+import { engine } from './engine.js?v=12141731';
+import { input } from './input.js?v=12141731';
+import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141731';
+import { app } from './app.js?v=12141731';
+import { shopList, itemById } from './accessories.js?v=12141731';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141731';
+import { applyLang, otherName } from './i18n.js?v=12141731';
+import { openLayoutEditor } from './editor.js?v=12141731';
+import { villageMapImage, toU, toV } from './layout.js?v=12141731';
+import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141731';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141731';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141731';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
   trainers, metTrainers, acceptChance, tierOf, hooks, nick,
-} from './game.js?v=12141724';
+} from './game.js?v=12141731';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const rc = (el, ...kids) => el?.replaceChildren(...kids.flat().filter(k => k != null && k !== false));

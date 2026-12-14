@@ -1,10 +1,10 @@
 // 탈것: 마을마다 하나씩. 그 마을 미션(도장 · 펫 5마리 · 숨은 알 3개)을 다 하면 받아요.
 import * as THREE from 'three';
-import * as A from './assets.js?v=12141724';
-import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141724';
-import { P } from './save.js?v=12141724';
-import { state, me, ownedIds, petInfo, save } from './game.js?v=12141724';
-import { LANG, S, t } from './strings.js?v=12141724';
+import * as A from './assets.js?v=12141731';
+import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141731';
+import { P } from './save.js?v=12141731';
+import { state, me, ownedIds, petInfo, save } from './game.js?v=12141731';
+import { LANG, S, t } from './strings.js?v=12141731';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const RIDES = [
@@ -47,6 +47,40 @@ const KIND = { acorn_buggy: 'wheel', strawberry_cart: 'wheel', windup_duck: 'wad
 export const rideKind = id => KIND[id] || 'quad';
 
 /** 한 덩어리 3D라도 다리/바퀴가 움직이게: 정점 셰이더에서 아래쪽 부분만 움직임 */
+/** 드래곤 날개 정점 찾기: 머리·몸통·꼬리는 0, 날개는 뿌리에서 끝으로 갈수록 1 (좌표는 모델 박스 기준 -1..1) */
+function addWingAttrs(geo) {
+  if (geo.attributes.aWing) return;
+  geo.computeBoundingBox(); const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), h = bb.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  const P = geo.attributes.position, n = P.count, W = new Float32Array(n), O = new Float32Array(n * 3), AX = new Float32Array(n * 3);
+  const N = i => [(P.getX(i) - c.x) / h.x, (P.getY(i) - c.y) / h.y, (P.getZ(i) - c.z) / h.z];
+  const side = ([x, y, z]) => {                      // 0 = 오른날개, 1 = 왼날개, -1 = 날개 아님
+    if (y < 0.02) return -1;                         // 몸통·다리
+    if (x > 0.6 && z < -0.7) return -1;              // 꼬리 끝
+    if (x > -0.05 && z < 0.24 && z > -0.5) return 0;
+    if (x < -0.05 && x > -0.45 && z < -0.1) return 1;
+    return -1;                                       // 머리
+  };
+  const groups = [[], []];
+  for (let i = 0; i < n; i++) { const s = side(N(i)); if (s >= 0) groups[s].push(i); }
+  for (const g of groups) {
+    if (g.length < 30) continue;
+    let mx = 0, mz = 0; for (const i of g) { mx += P.getX(i); mz += P.getZ(i); } mx /= g.length; mz /= g.length;
+    let sxx = 0, sxz = 0, szz = 0; for (const i of g) { const dx = P.getX(i) - mx, dz = P.getZ(i) - mz; sxx += dx * dx; sxz += dx * dz; szz += dz * dz; }
+    const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz); let dx = Math.cos(ang), dz = Math.sin(ang);
+    if ((mx - c.x) * dx + (mz - c.z) * dz < 0) { dx = -dx; dz = -dz; }      // 몸 중심에서 바깥쪽으로
+    let lo = 1e9, hi = -1e9, ry = 0; for (const i of g) { const t = (P.getX(i) - mx) * dx + (P.getZ(i) - mz) * dz; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    const len = hi - lo; let cnt = 0;
+    for (const i of g) { const t = (P.getX(i) - mx) * dx + (P.getZ(i) - mz) * dz; if (t - lo < len * 0.12) { ry += P.getY(i); cnt++; } }
+    ry = cnt ? ry / cnt : c.y;
+    const ox = mx + dx * lo, oz = mz + dz * lo, ax = [dz, 0, -dx];           // 축 = 날개 방향 × 위쪽 → +각도면 끝이 올라감
+    for (const i of g) {
+      const t = ((P.getX(i) - mx) * dx + (P.getZ(i) - mz) * dz - lo) / len;
+      W[i] = Math.min(1, Math.max(0, (t - 0.05) / 0.3)); W[i] = W[i] * W[i] * (3 - 2 * W[i]);
+      O.set([ox, ry, oz], i * 3); AX.set(ax, i * 3);
+    }
+  }
+  geo.setAttribute('aWing', new THREE.BufferAttribute(W, 1)); geo.setAttribute('aWingO', new THREE.BufferAttribute(O, 3)); geo.setAttribute('aWingAx', new THREE.BufferAttribute(AX, 3));
+}
 function addRideRig(g, id) {
   const kind = rideKind(id); if (kind !== 'quad' && kind !== 'wheel' && kind !== 'fly') return null;
   const [fx, fz] = FRONT[id] || [0, 1];
@@ -68,11 +102,12 @@ function addRideRig(g, id) {
         const cf = a[0] / a[2], cy = a[1] / a[2]; const d = pts[k].map(([pf, py]) => Math.hypot(pf - cf, py - cy)).sort((p, q) => p - q); return [cf, cy, d[Math.floor(d.length * 0.9)] || sz.y * 0.2]; });
       uni.uW0 = { value: new THREE.Vector3(...W[0]) }; uni.uW1 = { value: new THREE.Vector3(...W[1]) };
     }
+    if (kind === 'fly') addWingAttrs(m.geometry);
     const mats = Array.isArray(m.material) ? m.material : [m.material];
     for (const mat of mats) {
       mat.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, U, uni);
-        const head = 'uniform float uRidePhase; uniform float uRideAmt; uniform vec3 uBMin; uniform vec3 uBMax; uniform vec2 uFwd;' + (kind === 'wheel' ? ' uniform vec3 uW0; uniform vec3 uW1;' : '') + '\n';
+        const head = 'uniform float uRidePhase; uniform float uRideAmt; uniform vec3 uBMin; uniform vec3 uBMax; uniform vec2 uFwd;' + (kind === 'wheel' ? ' uniform vec3 uW0; uniform vec3 uW1;' : '') + (kind === 'fly' ? ' attribute float aWing; attribute vec3 aWingO; attribute vec3 aWingAx;' : '') + '\n';
         const quad = `{
             vec3 sz = max(uBMax - uBMin, vec3(1e-4)); vec2 c = vec2((uBMin.x + uBMax.x) * 0.5, (uBMin.z + uBMax.z) * 0.5);
             vec2 q = vec2(transformed.x, transformed.z) - c; vec2 side = vec2(-uFwd.y, uFwd.x);
@@ -101,17 +136,10 @@ function addRideRig(g, id) {
             }
           }`;
         const fly = `{
-            vec3 sz = max(uBMax - uBMin, vec3(1e-4)); vec2 c = vec2((uBMin.x + uBMax.x) * 0.5, (uBMin.z + uBMax.z) * 0.5);
-            vec2 q = vec2(transformed.x, transformed.z) - c; vec2 side = vec2(-uFwd.y, uFwd.x);
-            float halfW = abs(uFwd.x) > 0.5 ? sz.z * 0.5 : sz.x * 0.5;
-            float lat = dot(q, side), hN = (transformed.y - uBMin.y) / sz.y;
-            float root = halfW * 0.28, yr = uBMin.y + sz.y * 0.5;
-            float wing = smoothstep(root, root + halfW * 0.25, abs(lat)) * smoothstep(0.35, 0.5, hN); // 몸통 옆 높은 곳 = 날개
-            if (wing > 0.0) {                                             // 날개 뿌리를 축으로 위아래 파닥
-              float sgn = sign(lat), a = sin(uRidePhase) * 0.8 * uRideAmt * wing * sgn;
-              float dl = lat - sgn * root, dy = transformed.y - yr;
-              float nl = sgn * root + dl * cos(a) - dy * sin(a), ny = yr + dl * sin(a) + dy * cos(a);
-              vec2 np = c + uFwd * dot(q, uFwd) + side * nl; transformed.x = np.x; transformed.z = np.y; transformed.y = ny;
+            if (aWing > 0.0) {                                            // 날개만: 뿌리 축을 중심으로 위아래 파닥
+              float a = sin(uRidePhase) * 0.75 * uRideAmt * aWing;
+              vec3 k = aWingAx, p = transformed - aWingO;
+              transformed = aWingO + p * cos(a) + cross(k, p) * sin(a) + k * dot(k, p) * (1.0 - cos(a));
             }
           }`;
         sh.vertexShader = head + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (kind === 'wheel' ? wheel : kind === 'fly' ? fly : quad));
