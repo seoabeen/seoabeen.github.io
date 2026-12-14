@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
-import { VILLAGE_BY_ID, GRADE_BY_ID, SIZES } from './config.js?v=12141702';
-import { petInfo } from './game.js?v=12141702';
-import { F, P } from './save.js?v=12141702';
-import { packedFile } from './pack.js?v=12141702';
-import { PROP_KINDS, DECO_TO_KIND, KIND_HEIGHT } from './data/propkinds.js?v=12141702';
+import { VILLAGE_BY_ID, GRADE_BY_ID, SIZES } from './config.js?v=12141724';
+import { petInfo } from './game.js?v=12141724';
+import { F, P } from './save.js?v=12141724';
+import { packedFile } from './pack.js?v=12141724';
+import { PROP_KINDS, DECO_TO_KIND, KIND_HEIGHT } from './data/propkinds.js?v=12141724';
 
 const M = window.ASSET_MANIFEST || { pets: {}, pets2d: {}, files: {}, icons: {}, bgm: {} };
 export const manifest = M;

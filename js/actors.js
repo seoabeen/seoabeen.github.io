@@ -1,15 +1,15 @@
 // 아이, 펫, NPC
 import * as THREE from 'three';
-import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141702';
-import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141702';
-import { dressPet } from './accessories.js?v=12141702';
-import { petInfo, me } from './game.js?v=12141702';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141702';
-import { attachIcon } from './effects.js?v=12141702';
-import { tierOf } from './game.js?v=12141702';
-import { P } from './save.js?v=12141702';
-import { app } from './app.js?v=12141702';
-import { LANG } from './strings.js?v=12141702';
+import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141724';
+import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141724';
+import { dressPet } from './accessories.js?v=12141724';
+import { petInfo, me } from './game.js?v=12141724';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141724';
+import { attachIcon } from './effects.js?v=12141724';
+import { tierOf } from './game.js?v=12141724';
+import { P } from './save.js?v=12141724';
+import { app } from './app.js?v=12141724';
+import { LANG } from './strings.js?v=12141724';
 
 /** 펫 변신: app.morph[아이] = 펫 번호 (이번 접속 동안만) */
 export const morphOf = id => (app.morph || {})[id] || null;
@@ -76,7 +76,7 @@ export class Actor {
       const go = this.moved > 0.001, k = this.rideKind; this.rideT = (this.rideT || 0) + dt;
       this.rideGo = (this.rideGo || 0) + ((go ? 1 : 0) - (this.rideGo || 0)) * Math.min(1, dt * 8); // 부드럽게 출발·멈춤
       const amt = this.rideGo, speed = this.moved / Math.max(dt, 1e-3);
-      if (this.rideRig) { this.rideRig.uRideAmt.value = amt; this.rideRig.uRidePhase.value += dt * (k === 'wheel' ? speed * 2.2 : 9) * (k === 'wheel' ? 1 : amt); }
+      if (this.rideRig) { if (k === 'fly') { this.rideRig.uRideAmt.value = 0.45 + 0.55 * amt; this.rideRig.uRidePhase.value += dt * (5 + 7 * amt); } else { this.rideRig.uRideAmt.value = amt; this.rideRig.uRidePhase.value += dt * (k === 'wheel' ? speed * 2.2 : 9) * (k === 'wheel' ? 1 : amt); } }
       let b = 0; this.rideObj.rotation.z = 0; this.rideObj.rotation.x = 0;
       if (k === 'hover') { b = 0.12 + Math.sin(this.rideT * 2.2) * 0.06; this.rideObj.rotation.x = -0.08 * amt; }          // 구름 보드: 둥실
       else if (k === 'fly') { b = 0.1 + amt * 0.35 + Math.sin(this.rideT * 3) * 0.08; this.rideObj.rotation.x = -0.1 * amt; } // 드래곤: 날개로 살짝 날아요

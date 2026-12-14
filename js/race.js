@@ -1,12 +1,12 @@
 // 10초 펫 우당탕 달리기: 서아·서빈이 응원할 펫을 하나씩 고르고, 2마리는 깜짝 출전. 매번 속도가 바뀌고 딴짓·구르기·역전!
-import { LANG, t } from './strings.js?v=12141702';
-import { P, today } from './save.js?v=12141702';
-import { ownedIds, state, sibling, save, petInfo, PETS, rand } from './game.js?v=12141702';
-import { sfx } from './audio.js?v=12141702';
-import { petThumb } from './ui.js?v=12141702';
-import { pf } from './fun.js?v=12141702';
-import { PROFILES } from './config.js?v=12141702';
-import { app } from './app.js?v=12141702';
+import { LANG, t } from './strings.js?v=12141724';
+import { P, today } from './save.js?v=12141724';
+import { ownedIds, state, sibling, save, petInfo, PETS, rand } from './game.js?v=12141724';
+import { sfx } from './audio.js?v=12141724';
+import { petThumb } from './ui.js?v=12141724';
+import { pf } from './fun.js?v=12141724';
+import { PROFILES } from './config.js?v=12141724';
+import { app } from './app.js?v=12141724';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const RACE_PER_DAY = 3;

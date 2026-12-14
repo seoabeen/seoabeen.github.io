@@ -1,10 +1,10 @@
 // 탈것: 마을마다 하나씩. 그 마을 미션(도장 · 펫 5마리 · 숨은 알 3개)을 다 하면 받아요.
 import * as THREE from 'three';
-import * as A from './assets.js?v=12141702';
-import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141702';
-import { P } from './save.js?v=12141702';
-import { state, me, ownedIds, petInfo, save } from './game.js?v=12141702';
-import { LANG, S, t } from './strings.js?v=12141702';
+import * as A from './assets.js?v=12141724';
+import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141724';
+import { P } from './save.js?v=12141724';
+import { state, me, ownedIds, petInfo, save } from './game.js?v=12141724';
+import { LANG, S, t } from './strings.js?v=12141724';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const RIDES = [
@@ -48,7 +48,7 @@ export const rideKind = id => KIND[id] || 'quad';
 
 /** 한 덩어리 3D라도 다리/바퀴가 움직이게: 정점 셰이더에서 아래쪽 부분만 움직임 */
 function addRideRig(g, id) {
-  const kind = rideKind(id); if (kind !== 'quad' && kind !== 'wheel') return null;
+  const kind = rideKind(id); if (kind !== 'quad' && kind !== 'wheel' && kind !== 'fly') return null;
   const [fx, fz] = FRONT[id] || [0, 1];
   const U = { uRidePhase: { value: 0 }, uRideAmt: { value: 0 } };
   g.traverse(m => {
@@ -100,7 +100,21 @@ function addRideRig(g, id) {
               transformed.x = np.x; transformed.z = np.y;
             }
           }`;
-        sh.vertexShader = head + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (kind === 'wheel' ? wheel : quad));
+        const fly = `{
+            vec3 sz = max(uBMax - uBMin, vec3(1e-4)); vec2 c = vec2((uBMin.x + uBMax.x) * 0.5, (uBMin.z + uBMax.z) * 0.5);
+            vec2 q = vec2(transformed.x, transformed.z) - c; vec2 side = vec2(-uFwd.y, uFwd.x);
+            float halfW = abs(uFwd.x) > 0.5 ? sz.z * 0.5 : sz.x * 0.5;
+            float lat = dot(q, side), hN = (transformed.y - uBMin.y) / sz.y;
+            float root = halfW * 0.28, yr = uBMin.y + sz.y * 0.5;
+            float wing = smoothstep(root, root + halfW * 0.25, abs(lat)) * smoothstep(0.35, 0.5, hN); // 몸통 옆 높은 곳 = 날개
+            if (wing > 0.0) {                                             // 날개 뿌리를 축으로 위아래 파닥
+              float sgn = sign(lat), a = sin(uRidePhase) * 0.8 * uRideAmt * wing * sgn;
+              float dl = lat - sgn * root, dy = transformed.y - yr;
+              float nl = sgn * root + dl * cos(a) - dy * sin(a), ny = yr + dl * sin(a) + dy * cos(a);
+              vec2 np = c + uFwd * dot(q, uFwd) + side * nl; transformed.x = np.x; transformed.z = np.y; transformed.y = ny;
+            }
+          }`;
+        sh.vertexShader = head + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (kind === 'wheel' ? wheel : kind === 'fly' ? fly : quad));
       };
       mat.customProgramCacheKey = () => 'riderig-' + id;
       mat.needsUpdate = true;
@@ -124,6 +138,12 @@ export async function applyRide(kid) {
   // 탈것의 앞쪽이 아이가 보는 쪽(+z)을 보게 돌리기
   const [fx, fz] = FRONT[r.id] || [0, 1]; const yaw = Math.atan2(fx, fz);
   const holder = new THREE.Group(); m.rotation.y = -yaw; holder.add(m);
+  // 아이를 몸통 가운데(안장)에 앉히기: 둥둥 뜬 구름 조각 같은 것 때문에 상자 가운데가 어긋나는 걸 정점 평균으로 바로잡음
+  { m.updateMatrixWorld(true); const sum = new THREE.Vector3(); let n = 0; const v = new THREE.Vector3();
+    // 네 발 탈것은 다리(아래쪽) 정점들의 가운데 = 앞다리와 뒷다리 사이 = 안장 자리
+    const bb = new THREE.Box3().setFromObject(m), lowY = bb.min.y + (bb.max.y - bb.min.y) * (rideKind(r.id) === 'quad' ? 0.22 : 1.01);
+    m.traverse(o => { if (!o.isMesh) return; const P = o.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 6000)); for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (v.y > lowY) continue; sum.add(v); n++; } });
+    if (n) { sum.divideScalar(n); const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert(); sum.applyMatrix4(inv); m.position.x -= sum.x; m.position.z -= sum.z; } }
   kid.rideRig = addRideRig(m, r.id); kid.rideKind = rideKind(r.id); kid.rideT = 0;
   kid.root.add(holder); kid.rideObj = holder; holder.userData.height = m.userData.height;
   const hgt = m.userData.height || 1.4;
