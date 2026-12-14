@@ -1,15 +1,15 @@
 // 아이, 펫, NPC
 import * as THREE from 'three';
-import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141654';
-import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141654';
-import { dressPet } from './accessories.js?v=12141654';
-import { petInfo, me } from './game.js?v=12141654';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141654';
-import { attachIcon } from './effects.js?v=12141654';
-import { tierOf } from './game.js?v=12141654';
-import { P } from './save.js?v=12141654';
-import { app } from './app.js?v=12141654';
-import { LANG } from './strings.js?v=12141654';
+import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141702';
+import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141702';
+import { dressPet } from './accessories.js?v=12141702';
+import { petInfo, me } from './game.js?v=12141702';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141702';
+import { attachIcon } from './effects.js?v=12141702';
+import { tierOf } from './game.js?v=12141702';
+import { P } from './save.js?v=12141702';
+import { app } from './app.js?v=12141702';
+import { LANG } from './strings.js?v=12141702';
 
 /** 펫 변신: app.morph[아이] = 펫 번호 (이번 접속 동안만) */
 export const morphOf = id => (app.morph || {})[id] || null;
@@ -79,6 +79,7 @@ export class Actor {
       if (this.rideRig) { this.rideRig.uRideAmt.value = amt; this.rideRig.uRidePhase.value += dt * (k === 'wheel' ? speed * 2.2 : 9) * (k === 'wheel' ? 1 : amt); }
       let b = 0; this.rideObj.rotation.z = 0; this.rideObj.rotation.x = 0;
       if (k === 'hover') { b = 0.12 + Math.sin(this.rideT * 2.2) * 0.06; this.rideObj.rotation.x = -0.08 * amt; }          // 구름 보드: 둥실
+      else if (k === 'fly') { b = 0.1 + amt * 0.35 + Math.sin(this.rideT * 3) * 0.08; this.rideObj.rotation.x = -0.1 * amt; } // 드래곤: 날개로 살짝 날아요
       else if (k === 'waddle') { b = Math.abs(Math.sin(this.rideT * 8)) * 0.05 * amt; this.rideObj.rotation.z = Math.sin(this.rideT * 8) * 0.14 * amt; } // 뒤뚱뒤뚱
       else if (k === 'wheel') { b = Math.sin(this.rideT * 40) * 0.008 * amt; }                                              // 바퀴: 살짝 덜덜
       else { b = Math.abs(Math.sin(this.rideT * 9)) * 0.07 * amt; this.rideObj.rotation.x = Math.sin(this.rideT * 9) * 0.04 * amt; } // 네 발: 통통

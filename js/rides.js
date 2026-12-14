@@ -1,10 +1,10 @@
 // 탈것: 마을마다 하나씩. 그 마을 미션(도장 · 펫 5마리 · 숨은 알 3개)을 다 하면 받아요.
 import * as THREE from 'three';
-import * as A from './assets.js?v=12141654';
-import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141654';
-import { P } from './save.js?v=12141654';
-import { state, me, ownedIds, petInfo, save } from './game.js?v=12141654';
-import { LANG, S, t } from './strings.js?v=12141654';
+import * as A from './assets.js?v=12141702';
+import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141702';
+import { P } from './save.js?v=12141702';
+import { state, me, ownedIds, petInfo, save } from './game.js?v=12141702';
+import { LANG, S, t } from './strings.js?v=12141702';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const RIDES = [
@@ -42,8 +42,8 @@ export function claimRide(vid, pid = state.profile) {
 // ---- 타기 ----
 // 탈것마다 앞쪽 방향(3D 파일 안에서)과 움직이는 방식
 //   quad: 네 다리로 걷기 · wheel: 바퀴가 굴러감 · waddle: 뒤뚱뒤뚱 · hover: 둥실둥실
-const FRONT = { acorn_buggy: [-1, 0], cloud_board: [-1, 0], cloud_pony: [1, 0], crown_turtle: [0, 1], dragon: [0, 1], moon_deer: [0, 1], strawberry_cart: [-1, 0], triceratops: [0, 1], unicorn: [1, 0], windup_duck: [-1, 0] };
-const KIND = { acorn_buggy: 'wheel', strawberry_cart: 'wheel', windup_duck: 'waddle', cloud_board: 'hover', crown_turtle: 'quad', dragon: 'quad', moon_deer: 'quad', triceratops: 'quad', unicorn: 'quad', cloud_pony: 'quad' };
+const FRONT = { acorn_buggy: [-1, 0], cloud_board: [-1, 0], cloud_pony: [-1, 0], crown_turtle: [0, 1], dragon: [0, 1], moon_deer: [0, 1], strawberry_cart: [-1, 0], triceratops: [0, 1], unicorn: [1, 0], windup_duck: [-1, 0] };
+const KIND = { acorn_buggy: 'wheel', strawberry_cart: 'wheel', windup_duck: 'waddle', cloud_board: 'hover', crown_turtle: 'quad', dragon: 'fly', moon_deer: 'quad', triceratops: 'quad', unicorn: 'quad', cloud_pony: 'quad' };
 export const rideKind = id => KIND[id] || 'quad';
 
 /** 한 덩어리 3D라도 다리/바퀴가 움직이게: 정점 셰이더에서 아래쪽 부분만 움직임 */
@@ -79,12 +79,12 @@ function addRideRig(g, id) {
             float halfL = abs(uFwd.x) > 0.5 ? sz.x * 0.5 : sz.z * 0.5;
             float f = dot(q, uFwd) / halfL, lat = dot(q, side);
             float hN = (transformed.y - uBMin.y) / sz.y;
-            float leg = clamp((0.38 - hN) / 0.38, 0.0, 1.0);
+            float leg = clamp((0.30 - hN) / 0.30, 0.0, 1.0);
             float diag = sign(f + 1e-3) * sign(lat + 1e-3);            // 앞왼발+뒷오른발이 같이 (대각선 걸음)
             float sw = sin(uRidePhase) * diag * uRideAmt;
-            vec2 mv = uFwd * sw * leg * sz.y * 0.16;
+            vec2 mv = uFwd * sw * leg * sz.y * 0.10;
             transformed.x += mv.x; transformed.z += mv.y;
-            transformed.y += max(0.0, sw) * leg * leg * sz.y * 0.06;  // 앞으로 내딛는 발은 살짝 들림
+            transformed.y += max(0.0, sw) * leg * leg * sz.y * 0.035;  // 앞으로 내딛는 발은 살짝 들림
           }`;
         const wheel = `{
             vec2 c = vec2((uBMin.x + uBMax.x) * 0.5, (uBMin.z + uBMax.z) * 0.5);
