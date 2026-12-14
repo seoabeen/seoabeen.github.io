@@ -1319,6 +1319,7 @@ window.ASSET_MANIFEST = {
   "food": "assets/images/icons/food.png",
   "board": "assets/images/icons/board.png",
   "lock": "assets/images/icons/lock.png",
+  "ride": "assets/images/icons/ride.png",
   "shop": "assets/images/icons/shop.png",
   "house": "assets/images/icons/house.png",
   "accessory": "assets/images/icons/accessory.png"

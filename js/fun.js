@@ -1,21 +1,21 @@
 // 놀이 모음: 행운 돌림판 · 실루엣 퀴즈 · 스탬프 여권 · 간식 섞기 · 낚시/화석 수집 · 우체통 · 우리 깃발 · 사진 액자 · 펫 기차
 // 마을/광장에 놓이는 것: 도장대 · 쌍둥이 발판 상자 · 아빠 깜짝 상자 · 낚시터(물마을) · 화석 캐기(땅마을) · 우체통 · 깃발
 import * as THREE from 'three';
-import { LANG, S, t } from './strings.js?v=12141630';
-import { coopSummary } from './coop.js?v=12141630';
-import { addMineEntrance, GEMS, gemName, gemPrice, mineImg } from './mine_data.js?v=12141630';
-import { P, F, today } from './save.js?v=12141630';
-import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js?v=12141630';
-import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js?v=12141630';
-import * as A from './assets.js?v=12141630';
-import { sfx } from './audio.js?v=12141630';
-import { app } from './app.js?v=12141630';
-import { Pet } from './actors.js?v=12141630';
-import { Follower } from './motion.js?v=12141630';
-import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js?v=12141630';
-import { petThumb } from './ui.js?v=12141630';
-import { addGrassFun, BUGS, BUG_PER_DAY, bugName } from './grass.js?v=12141630';
-import { addVillageFun } from './vfun.js?v=12141630';
+import { LANG, S, t } from './strings.js?v=12141636';
+import { coopSummary } from './coop.js?v=12141636';
+import { addMineEntrance, GEMS, gemName, gemPrice, mineImg } from './mine_data.js?v=12141636';
+import { P, F, today } from './save.js?v=12141636';
+import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js?v=12141636';
+import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js?v=12141636';
+import * as A from './assets.js?v=12141636';
+import { sfx } from './audio.js?v=12141636';
+import { app } from './app.js?v=12141636';
+import { Pet } from './actors.js?v=12141636';
+import { Follower } from './motion.js?v=12141636';
+import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js?v=12141636';
+import { petThumb } from './ui.js?v=12141636';
+import { addGrassFun, BUGS, BUG_PER_DAY, bugName } from './grass.js?v=12141636';
+import { addVillageFun } from './vfun.js?v=12141636';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const pname = id => PROFILES.find(p => p.id === id)?.en || id;
@@ -457,7 +457,7 @@ export const funUI = {
       return h('div', { class: 'ft-col' }, h('div', { class: 'ft-name' }, pname(pid)),
         row('🐾', L('모은 펫', 'Pets'), owned.length), row('💗', L('단짝 펫', 'Besties'), best), row('📒', L('여권 도장', 'Stamps'), Object.keys(f.stamps || {}).length + '/10'),
         row('🐟', L('잡은 물고기', 'Fish'), Object.values(f.fish || {}).reduce((a, b) => a + b, 0)), row('🦴', L('캔 화석', 'Fossils'), Object.values(f.fossil || {}).reduce((a, b) => a + b, 0)),
-        row('🛼', L('탈것', 'Rides'), (p.rides || []).length), row('✨', L('별가루', 'Stardust'), p.dust || 0)); };
+        row('🦄', L('탈것', 'Rides'), (p.rides || []).length), row('✨', L('별가루', 'Stardust'), p.dust || 0)); };
     this.open('🌳 ' + L('우리 가족 나무', 'Our Family Tree'), h('div', { class: 'center' },
       h('p', {}, L('서아와 서빈이가 함께 키워 가는 나무예요. 모을수록 광장의 나무가 진짜로 커져요!', 'A tree that really grows on the plaza as Seoah and Seobin collect!')),
       (() => { const tl = treeLevel(); return h('div', { class: 'ft-level' }, h('b', {}, '🌱 ' + L('나무 레벨', 'Tree level') + ' ' + tl.lv + ' / 10'),
@@ -497,7 +497,7 @@ export const funUI = {
     } }, h('div', { class: 'frame-mini' }, h('img', { class: 'fm-photo', src: photo }), img(['frame_wood', 'frame_gold', 'frame_pink'][st], 'fm-frame'))))), { wide: true, color: 'orange' });
   },
 };
-let engine = null; import('./engine.js?v=12141630').then(m => { engine = m.engine; });
+let engine = null; import('./engine.js?v=12141636').then(m => { engine = m.engine; });
 
 function snackImg(k, cls = 'big-emoji') {
   const src = (window.ASSET_MANIFEST?.files?.['images/snacks'] || []).find(n => n.split('#')[0].split('/').pop().replace(/\.[^.]+$/, '') === k);

@@ -1,21 +1,21 @@
 // 걸어 다니는 3D 장소(광장·마을)의 공통 기능: 충돌, 아이 이동·점프, 카메라(회전·줌), 가림 처리
 import * as THREE from 'three';
-import { chatterUpdate } from './chatter.js?v=12141630';
-import { applyRide, RIDE_SPEED } from './rides.js?v=12141630';
-import { engine, disposeScene } from './engine.js?v=12141630';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141630';
-import * as A from './assets.js?v=12141630';
-import { Kid, Pet, morphBlocks } from './actors.js?v=12141630';
-import { Effects } from './effects.js?v=12141630';
-import { input } from './input.js?v=12141630';
-import { sfx } from './audio.js?v=12141630';
-import { app } from './app.js?v=12141630';
-import { P } from './save.js?v=12141630';
-import { state, petInfo } from './game.js?v=12141630';
-import { net } from './net.js?v=12141630';
-import { setupTrain, trainUpdate } from './fun.js?v=12141630';
-import { PROFILES } from './config.js?v=12141630';
-import { S, t } from './strings.js?v=12141630';
+import { chatterUpdate } from './chatter.js?v=12141636';
+import { applyRide, RIDE_SPEED } from './rides.js?v=12141636';
+import { engine, disposeScene } from './engine.js?v=12141636';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141636';
+import * as A from './assets.js?v=12141636';
+import { Kid, Pet, morphBlocks } from './actors.js?v=12141636';
+import { Effects } from './effects.js?v=12141636';
+import { input } from './input.js?v=12141636';
+import { sfx } from './audio.js?v=12141636';
+import { app } from './app.js?v=12141636';
+import { P } from './save.js?v=12141636';
+import { state, petInfo } from './game.js?v=12141636';
+import { net } from './net.js?v=12141636';
+import { setupTrain, trainUpdate } from './fun.js?v=12141636';
+import { PROFILES } from './config.js?v=12141636';
+import { S, t } from './strings.js?v=12141636';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
