@@ -1,19 +1,19 @@
 // 중앙 광장: 서아·서빈의 집 + 10개 마을 게이트 + 놀이터 + 미션 게시판
-import { addFunToPlaza } from './fun.js?v=12141742';
-import { addCoopToPlaza } from './coop.js?v=12141742';
+import { addFunToPlaza } from './fun.js?v=12141748';
+import { addCoopToPlaza } from './coop.js?v=12141748';
 import * as THREE from 'three';
-import { VILLAGES, PLAZA, SIZES, HOUSE_COLORS, HOUSE_EFFECTS, WEATHER } from './config.js?v=12141742';
-import { S, t } from './strings.js?v=12141742';
-import * as A from './assets.js?v=12141742';
-import { makeDeco } from './layout.js?v=12141742';
-import { furnitureCatalog, YARD_SLOTS, FURN_EN } from './interior.js?v=12141742';
-import { PLAZA_PROPS } from './data/propkinds.js?v=12141742';
-import { TILE_SETS, loadTiles } from './data/tiles.js?v=12141742';
-import { World } from './world.js?v=12141742';
-import { playBgm } from './audio.js?v=12141742';
-import { app } from './app.js?v=12141742';
-import { P } from './save.js?v=12141742';
-import { state } from './game.js?v=12141742';
+import { VILLAGES, PLAZA, SIZES, HOUSE_COLORS, HOUSE_EFFECTS, WEATHER } from './config.js?v=12141748';
+import { S, t } from './strings.js?v=12141748';
+import * as A from './assets.js?v=12141748';
+import { makeDeco } from './layout.js?v=12141748';
+import { furnitureCatalog, YARD_SLOTS, FURN_EN } from './interior.js?v=12141748';
+import { PLAZA_PROPS } from './data/propkinds.js?v=12141748';
+import { TILE_SETS, loadTiles } from './data/tiles.js?v=12141748';
+import { World } from './world.js?v=12141748';
+import { playBgm } from './audio.js?v=12141748';
+import { app } from './app.js?v=12141748';
+import { P } from './save.js?v=12141748';
+import { state } from './game.js?v=12141748';
 
 const EMO = { fire: '🔥', water: '💧', grass: '🌿', electric: '⚡', ice: '❄️', earth: '🪨', sky: '☁️', light: '✨', night: '🌙', snack: '🍰' };
 

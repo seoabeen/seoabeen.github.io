@@ -1,18 +1,16 @@
-// 크리스마스 편지 — 12월 24~25일에 게임을 시작하면 아이마다 한 번 아빠 편지를 띄움
-import { P, store } from './save.js?v=12141742';
+// 크리스마스 편지 — 아빠가 켜 두면 게임을 시작할 때 아이마다 한 번 아빠 편지를 띄움
+import { P, F, store } from './save.js?v=12141748';
 
-export function isXmas(d = new Date()) { return d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25); }
-
-/** ids 중 올해 아직 편지를 못 본 아이가 있으면 편지를 띄우고 본 것으로 표시 */
+/** 아빠가 켜 두면(F().xmasOn) 게임을 시작할 때 아이마다 한 번 편지를 띄움. 다시 켜면 다시 한 번 */
 export function maybeXmasLetter(ids) {
-  if (!isXmas()) return false;
-  const y = String(new Date().getFullYear());
-  const kids = ids.filter(id => (id === 'seoah' || id === 'seobin') && P(id).xmasSeen !== y);
+  const on = F().xmasOn; if (!on) return false;
+  const kids = ids.filter(id => (id === 'seoah' || id === 'seobin') && P(id).xmasSeen !== on);
   if (!kids.length) return false;
-  kids.forEach(id => { P(id).xmasSeen = y; store.touch(id); });
+  kids.forEach(id => { P(id).xmasSeen = on; store.touch(id); });
   setTimeout(() => showXmasLetter(), 900);
   return true;
 }
+export function setXmas(v) { F().xmasOn = v ? Date.now() : 0; store.touch('family'); }
 
 const LINES = [
   '사랑하는 우리 서아, 서빈아.',

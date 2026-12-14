@@ -1,28 +1,28 @@
 // 게임 시작점: 장면 이동(타이틀 → 지도 → 마을/놀이터/부화/내 집)
 import * as THREE from 'three';
-import { engine } from './engine.js?v=12141742';
-import { input } from './input.js?v=12141742';
-import { store, P, F } from './save.js?v=12141742';
-import { ui } from './ui.js?v=12141742';
-import { app } from './app.js?v=12141742';
-import { S, t } from './strings.js?v=12141742';
-import { state, dailyLogin, maybeDropBigEgg, petInfo, me } from './game.js?v=12141742';
-import { Village } from './village.js?v=12141742';
-import { Plaza } from './plaza.js?v=12141742';
-import { Interior } from './interior.js?v=12141742';
-import { Playground } from './playground.js?v=12141742';
-import { Hatchery } from './hatch.js?v=12141742';
-import { Pet } from './actors.js?v=12141742';
-import { applyRide } from './rides.js?v=12141742';
-import { playBgm, sfx } from './audio.js?v=12141742';
-import { PROFILES, VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141742';
-import { initPack } from './pack.js?v=12141742';
-import { net } from './net.js?v=12141742';
-import * as A from './assets.js?v=12141742';
-import { applyLang } from './i18n.js?v=12141742';
-import { Mine } from './mine.js?v=12141742';
-import { RaceTrack } from './racetrack.js?v=12141742';
-import { maybeXmasLetter } from './xmas.js?v=12141742';
+import { engine } from './engine.js?v=12141748';
+import { input } from './input.js?v=12141748';
+import { store, P, F } from './save.js?v=12141748';
+import { ui } from './ui.js?v=12141748';
+import { app } from './app.js?v=12141748';
+import { S, t } from './strings.js?v=12141748';
+import { state, dailyLogin, maybeDropBigEgg, petInfo, me } from './game.js?v=12141748';
+import { Village } from './village.js?v=12141748';
+import { Plaza } from './plaza.js?v=12141748';
+import { Interior } from './interior.js?v=12141748';
+import { Playground } from './playground.js?v=12141748';
+import { Hatchery } from './hatch.js?v=12141748';
+import { Pet } from './actors.js?v=12141748';
+import { applyRide } from './rides.js?v=12141748';
+import { playBgm, sfx } from './audio.js?v=12141748';
+import { PROFILES, VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141748';
+import { initPack } from './pack.js?v=12141748';
+import { net } from './net.js?v=12141748';
+import * as A from './assets.js?v=12141748';
+import { applyLang } from './i18n.js?v=12141748';
+import { Mine } from './mine.js?v=12141748';
+import { RaceTrack } from './racetrack.js?v=12141748';
+import { maybeXmasLetter } from './xmas.js?v=12141748';
 
 function blank() { const s = engine.makeScene({ bgTransparent: true, fog: false }); return { ...s, update() {} }; }
 

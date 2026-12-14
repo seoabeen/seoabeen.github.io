@@ -1,6 +1,6 @@
 // 하트, 쿨쿨, 반짝이, 연기 같은 작은 효과
 import * as THREE from 'three';
-import { textSprite } from './assets.js?v=12141742';
+import { textSprite } from './assets.js?v=12141748';
 
 const texCache = {};
 function emojiSprite(ch, size) {
