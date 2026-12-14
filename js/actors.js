@@ -1,15 +1,15 @@
 // 아이, 펫, NPC
 import * as THREE from 'three';
-import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141638';
-import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141638';
-import { dressPet } from './accessories.js?v=12141638';
-import { petInfo, me } from './game.js?v=12141638';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141638';
-import { attachIcon } from './effects.js?v=12141638';
-import { tierOf } from './game.js?v=12141638';
-import { P } from './save.js?v=12141638';
-import { app } from './app.js?v=12141638';
-import { LANG } from './strings.js?v=12141638';
+import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141654';
+import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141654';
+import { dressPet } from './accessories.js?v=12141654';
+import { petInfo, me } from './game.js?v=12141654';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141654';
+import { attachIcon } from './effects.js?v=12141654';
+import { tierOf } from './game.js?v=12141654';
+import { P } from './save.js?v=12141654';
+import { app } from './app.js?v=12141654';
+import { LANG } from './strings.js?v=12141654';
 
 /** 펫 변신: app.morph[아이] = 펫 번호 (이번 접속 동안만) */
 export const morphOf = id => (app.morph || {})[id] || null;
@@ -73,9 +73,16 @@ export class Actor {
   tick(dt) {
     if (this.rideObj) {
       // 탈것을 타면 아이는 걷지 않고 앉아 있음: 대신 탈것이 통통 뛰며 달려요
-      const go = this.moved > 0.001; this.rideT = (this.rideT || 0) + (go ? dt : 0);
-      const b = go ? Math.abs(Math.sin(this.rideT * 9)) * 0.08 : 0;
-      this.rideObj.position.y = b; if (this.model && this.seatY != null) this.model.position.y = this.seatY + b;
+      const go = this.moved > 0.001, k = this.rideKind; this.rideT = (this.rideT || 0) + dt;
+      this.rideGo = (this.rideGo || 0) + ((go ? 1 : 0) - (this.rideGo || 0)) * Math.min(1, dt * 8); // 부드럽게 출발·멈춤
+      const amt = this.rideGo, speed = this.moved / Math.max(dt, 1e-3);
+      if (this.rideRig) { this.rideRig.uRideAmt.value = amt; this.rideRig.uRidePhase.value += dt * (k === 'wheel' ? speed * 2.2 : 9) * (k === 'wheel' ? 1 : amt); }
+      let b = 0; this.rideObj.rotation.z = 0; this.rideObj.rotation.x = 0;
+      if (k === 'hover') { b = 0.12 + Math.sin(this.rideT * 2.2) * 0.06; this.rideObj.rotation.x = -0.08 * amt; }          // 구름 보드: 둥실
+      else if (k === 'waddle') { b = Math.abs(Math.sin(this.rideT * 8)) * 0.05 * amt; this.rideObj.rotation.z = Math.sin(this.rideT * 8) * 0.14 * amt; } // 뒤뚱뒤뚱
+      else if (k === 'wheel') { b = Math.sin(this.rideT * 40) * 0.008 * amt; }                                              // 바퀴: 살짝 덜덜
+      else { b = Math.abs(Math.sin(this.rideT * 9)) * 0.07 * amt; this.rideObj.rotation.x = Math.sin(this.rideT * 9) * 0.04 * amt; } // 네 발: 통통
+      this.rideObj.position.y = b; if (this.model && this.seatY != null) { this.model.position.y = this.seatY + b; this.model.rotation.z = this.rideObj.rotation.z; }
       this.motion?.update(dt, 0);
     } else this.motion?.update(dt, this.moved);
     this.moved = 0;

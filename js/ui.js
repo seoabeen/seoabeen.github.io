@@ -1,27 +1,27 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141638';
-import { raceUI } from './race.js?v=12141638';
-import { morphBlocks, morphOf } from './actors.js?v=12141638';
-import { S, t, LANG } from './strings.js?v=12141638';
-import { store, P, F, today } from './save.js?v=12141638';
-import * as A from './assets.js?v=12141638';
-import { engine } from './engine.js?v=12141638';
-import { input } from './input.js?v=12141638';
-import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141638';
-import { app } from './app.js?v=12141638';
-import { shopList, itemById } from './accessories.js?v=12141638';
-import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141638';
-import { applyLang, otherName } from './i18n.js?v=12141638';
-import { openLayoutEditor } from './editor.js?v=12141638';
-import { villageMapImage, toU, toV } from './layout.js?v=12141638';
-import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141638';
-import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141638';
-import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141638';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141654';
+import { raceUI } from './race.js?v=12141654';
+import { morphBlocks, morphOf } from './actors.js?v=12141654';
+import { S, t, LANG } from './strings.js?v=12141654';
+import { store, P, F, today } from './save.js?v=12141654';
+import * as A from './assets.js?v=12141654';
+import { engine } from './engine.js?v=12141654';
+import { input } from './input.js?v=12141654';
+import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141654';
+import { app } from './app.js?v=12141654';
+import { shopList, itemById } from './accessories.js?v=12141654';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141654';
+import { applyLang, otherName } from './i18n.js?v=12141654';
+import { openLayoutEditor } from './editor.js?v=12141654';
+import { villageMapImage, toU, toV } from './layout.js?v=12141654';
+import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141654';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141654';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141654';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
   trainers, metTrainers, acceptChance, tierOf, hooks, nick,
-} from './game.js?v=12141638';
+} from './game.js?v=12141654';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const rc = (el, ...kids) => el?.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
@@ -174,7 +174,8 @@ export const ui = {
         zone ? h('div', { class: 'hud-pill zone' }, zone) : null,
         weather ? h('div', { class: 'hud-pill weather' }, weather.emoji + ' ' + weather.en) : null,
         this.mode === 'hatch' || this.mode === 'play' ? h('button', { class: 'hud-pill back', onclick: () => app.go.back() }, app.backLabel()) : null,
-        this.mode === 'world' && morphOf(state.profile) ? h('button', { class: 'hud-pill back', onclick: () => app.go.morph(state.profile, null) }, '🙋 ' + (LANG === 'ko' ? '사람으로 돌아오기' : 'Turn back')) : null),
+        this.mode === 'world' && morphOf(state.profile) ? h('button', { class: 'hud-pill back', onclick: () => app.go.morph(state.profile, null) }, '🙋 ' + (LANG === 'ko' ? '사람으로 돌아오기' : 'Turn back')) : null,
+        this.mode === 'world' && me()?.riding ? h('button', { class: 'hud-pill back ride-off', onclick: () => { me().riding = null; save(); engine.current?.kids?.filter(k => k.profileId === state.profile).forEach(k => applyRide(k)); this.toast(LANG === 'ko' ? '🦄 내렸어요!' : '🦄 Got off!'); this.refreshHud(); } }, '🦄 ' + (LANG === 'ko' ? '내리기' : 'Get off')) : null),
       this.mode === 'world' ? h('button', { id: 'goal-banner', onclick: () => (p.eggs.length && !f.dreamReady && !f.bigEgg) ? this.openBag('eggs') : this.openMissions() }, h('div', { class: 'goal-label' }, S.goalLabel), h('div', { class: 'goal-text' }, this.goalText())) : null,
       h('div', { id: 'top-right' },
         h('button', { class: 'res-pill', title: S.res.stars, onclick: () => this.toast('🌟 ' + S.res.stars, 4000) }, '🌟 ', stars),
@@ -535,7 +536,7 @@ export const ui = {
     const check = (ok, txt) => h('div', { class: 'rq' + (ok ? ' ok' : '') }, (ok ? '✅ ' : '⬜ ') + txt);
     const cards = RIDES.map(r => { const q = rideQuest(r.vid), v = VILLAGE_BY_ID[r.vid], vn = t(S.vname, { v: v.en }), riding = p.riding === r.id;
       return h('div', { class: 'cell ride-card' + (q.owned ? ' owned' : '') + (riding ? ' active' : '') }, pic(r), h('div', { class: 'cname' }, rideName(r)), h('small', {}, vn),
-        q.owned ? h('button', { class: 'btn tiny ' + (riding ? 'gray' : 'green'), onclick: () => { p.riding = riding ? null : r.id; save(); const sc = engine.current; sc?.kids?.filter(k => k.profileId === state.profile).forEach(k => applyRide(k)); this.close(); this.toast(riding ? (ko ? '내렸어요!' : 'Got off!') : '🦄 ' + rideName(r) + (ko ? ' 타고 출발!' : ' — let\'s go!')); } }, riding ? (ko ? '내리기' : 'Get off') : (ko ? '타기' : 'Ride'))
+        q.owned ? h('button', { class: 'btn tiny ' + (riding ? 'gray' : 'green'), onclick: () => { p.riding = riding ? null : r.id; save(); const sc = engine.current; sc?.kids?.filter(k => k.profileId === state.profile).forEach(k => applyRide(k)); this.close(); this.refreshHud(); this.toast(riding ? (ko ? '내렸어요!' : 'Got off!') : '🦄 ' + rideName(r) + (ko ? ' 타고 출발!' : ' — let\'s go!')); } }, riding ? (ko ? '내리기' : 'Get off') : (ko ? '타기' : 'Ride'))
           : h('div', { class: 'rq-box' }, check(q.stamp, ko ? `${vn} 도장 찍기` : `Stamp in ${vn}`), check(q.pets >= NEED.pets, (ko ? `${vn} 펫 모으기 ` : `${vn} pets `) + `${q.pets}/${NEED.pets}`), check(q.eggs >= NEED.eggs, (ko ? '숨은 알 찾기 ' : 'Hidden eggs ') + `${q.eggs}/${NEED.eggs}`),
             q.done ? h('button', { class: 'btn tiny gold', onclick: () => { const got = claimRide(r.vid); if (got) { sfx.coin?.(); this.toast('🎉 ' + rideName(got) + (ko ? '을(를) 얻었어요!' : ' is yours!'), 3000); this.openRides(); this.refreshHud(); } } }, '🎁 ' + (ko ? '받기' : 'Claim')) : null)); });
     this.open('🦄 ' + (ko ? '탈것' : 'Rides') + ` (${p.rides.length}/${RIDES.length})`, h('div', {},
