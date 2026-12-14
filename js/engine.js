@@ -22,7 +22,11 @@ export const engine = {
       const dt = Math.min(0.05, this.clock.getDelta());
       this.time += dt;
       const c = this.current;
-      if (c && !this.paused) { c.update?.(dt, this.time); r.render(c.scene, c.camera); } // 불러오는 동안은 멈춤(로딩 화면이 가림) → 더 빨리 불러옴
+      if (c && !this.paused) {
+        // 한 부분에서 오류가 나도 화면이 멈추지 않게: 오류는 기록만 하고 그리기는 계속
+        try { c.update?.(dt, this.time); } catch (e) { reportError(e); }
+        try { r.render(c.scene, c.camera); } catch (e) { reportError(e); }
+      } // 불러오는 동안은 멈춤(로딩 화면이 가림) → 더 빨리 불러옴
     };
     loop();
   },
@@ -71,6 +75,18 @@ export const engine = {
 
   snapshot(type = 'image/jpeg') { return this.renderer.domElement.toDataURL(type, 0.8); }, // 배경 그림과 합칠 때는 png (투명 부분이 검게 되지 않게)
 };
+
+// 오류 기록: 같은 오류는 한 번만 알리고, 최근 10개를 저장 (아빠가 설정에서 볼 수 있게)
+const seenErr = new Set();
+export function reportError(e, toast = true) {
+  const msg = (e?.message || String(e)).slice(0, 160), where = (e?.stack || '').split('\n').slice(1, 3).map(x => x.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '').replace(/\?v=\d+/, '')).join(' ← ');
+  if (seenErr.has(msg)) return; seenErr.add(msg);
+  console.error(e);
+  try { const k = 'seoabeen.errlog', a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({ t: new Date().toISOString().slice(5, 16), msg, where }); localStorage.setItem(k, JSON.stringify(a.slice(-10))); } catch {}
+  if (toast) window.__app?.ui?.toast?.('⚠️ ' + msg, 6000);
+}
+window.addEventListener('error', ev => reportError(ev.error || ev.message, false));
+window.addEventListener('unhandledrejection', ev => reportError(ev.reason, false));
 
 export function disposeScene(scene) {
   scene.traverse(o => {

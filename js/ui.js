@@ -1,27 +1,27 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12100123';
-import { raceUI } from './race.js?v=12100123';
-import { morphBlocks, morphOf } from './actors.js?v=12100123';
-import { S, t, LANG } from './strings.js?v=12100123';
-import { store, P, F, today } from './save.js?v=12100123';
-import * as A from './assets.js?v=12100123';
-import { engine } from './engine.js?v=12100123';
-import { input } from './input.js?v=12100123';
-import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12100123';
-import { app } from './app.js?v=12100123';
-import { shopList, itemById } from './accessories.js?v=12100123';
-import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12100123';
-import { applyLang, otherName } from './i18n.js?v=12100123';
-import { openLayoutEditor } from './editor.js?v=12100123';
-import { villageMapImage, toU, toV } from './layout.js?v=12100123';
-import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12100123';
-import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12100123';
-import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC } from './fun.js?v=12100123';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141630';
+import { raceUI } from './race.js?v=12141630';
+import { morphBlocks, morphOf } from './actors.js?v=12141630';
+import { S, t, LANG } from './strings.js?v=12141630';
+import { store, P, F, today } from './save.js?v=12141630';
+import * as A from './assets.js?v=12141630';
+import { engine } from './engine.js?v=12141630';
+import { input } from './input.js?v=12141630';
+import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141630';
+import { app } from './app.js?v=12141630';
+import { shopList, itemById } from './accessories.js?v=12141630';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141630';
+import { applyLang, otherName } from './i18n.js?v=12141630';
+import { openLayoutEditor } from './editor.js?v=12141630';
+import { villageMapImage, toU, toV } from './layout.js?v=12141630';
+import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141630';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141630';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141630';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
   trainers, metTrainers, acceptChance, tierOf, hooks, nick,
-} from './game.js?v=12100123';
+} from './game.js?v=12141630';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const rc = (el, ...kids) => el?.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
@@ -296,14 +296,19 @@ export const ui = {
     if (!world && sc?.vid && sc.L && sc.kids) return this.openVillageMap(sc);
     const bg = A.firstImage('images/worldmap');
     const big = F().bigEgg;
-    const pin = (x, y, emoji, name, sub, fn, color = '#ff8fb8', extra = null) => h('button', { class: 'vpin', style: `left:${x}%;top:${y}%;--c:${color}`, onclick: () => { this.close(true); fn(); } },
-      h('div', { class: 'vemoji' }, emoji), h('div', { class: 'vname' }, name), sub ? h('div', { class: 'vprog' }, sub) : null, extra);
+    // 지금 있는 곳에 '📍 여기' 표시
+    const kn = sc?.constructor?.name, meEmoji = PROFILES.find(p => p.id === state.profile)?.emoji || '⭐';
+    const hereKey = sc?.vid && kn === 'Village' ? 'v:' + sc.vid : kn === 'Plaza' ? 'plaza' : kn === 'Playground' ? 'playground' : kn === 'Interior' && sc.kind === 'kid' ? 'house:' + sc.owner : kn === 'Interior' && sc.village ? 'v:' + sc.village : null;
+    let pinKey = null;
+    const pin = (x, y, emoji, name, sub, fn, color = '#ff8fb8', extra = null) => { const here = pinKey && pinKey === hereKey; return h('button', { class: 'vpin' + (here ? ' here' : ''), style: `left:${x}%;top:${y}%;--c:${color}`, onclick: () => { this.close(true); fn(); } },
+      here ? h('div', { class: 'vhere' }, meEmoji + ' ' + S.map.here) : null,
+      h('div', { class: 'vemoji' }, emoji), h('div', { class: 'vname' }, name), sub ? h('div', { class: 'vprog' }, sub) : null, extra); };
     const body = h('div', { class: 'map-box' + (bg ? ' has-bg' : ''), style: bg ? `background-image:url("${encodeURI(bg)}")` : '' },
-      ...VILLAGES.map(v => pin(v.mapPos[0], v.mapPos[1], ELEMENT_EMOJI[v.id], t(S.vname, { v: v.en }), `${PETS.filter(p => p.el === v.id && owns(p.id)).length}/20`, () => app.go.village(v.id), v.color, big?.village === v.id ? h('div', { class: 'bigegg' }, '🥚 ' + S.map.bigEggHere) : ff().dadBox && !ff().dadBox.found && ff().dadBox.vid === v.id ? h('div', { class: 'bigegg dadbox' }, '🎁') : null)),
-      pin(50, 50, '🏡', S.zone.plaza, null, () => app.go.plaza()),
-      pin(42, 34, '🏠', S.zone.seoahHouse, null, () => app.go.house('seoah'), '#ff8fb8'),
-      pin(58, 34, '🏠', S.zone.seobinHouse, null, () => app.go.house('seobin'), '#6fb8ff'),
-      pin(62, 52, '🎠', S.map.playground, null, () => app.go.playground(), '#9be37a'));
+      ...VILLAGES.map(v => (pinKey = 'v:' + v.id, pin(v.mapPos[0], v.mapPos[1], ELEMENT_EMOJI[v.id], t(S.vname, { v: v.en }), `${PETS.filter(p => p.el === v.id && owns(p.id)).length}/20`, () => app.go.village(v.id), v.color, big?.village === v.id ? h('div', { class: 'bigegg' }, '🥚 ' + S.map.bigEggHere) : ff().dadBox && !ff().dadBox.found && ff().dadBox.vid === v.id ? h('div', { class: 'bigegg dadbox' }, '🎁') : null))),
+      (pinKey = 'plaza', pin(50, 50, '🏡', S.zone.plaza, null, () => app.go.plaza())),
+      (pinKey = 'house:seoah', pin(42, 34, '🏠', S.zone.seoahHouse, null, () => app.go.house('seoah'), '#ff8fb8')),
+      (pinKey = 'house:seobin', pin(58, 34, '🏠', S.zone.seobinHouse, null, () => app.go.house('seobin'), '#6fb8ff')),
+      (pinKey = 'playground', pin(62, 52, '🎠', S.map.playground, null, () => app.go.playground(), '#9be37a')));
     const banner = big ? h('button', { class: 'bigegg-banner', onclick: () => { this.close(true); app.go.village(big.village); } }, '🥚 ' + t(S.coop.bigEggFell, { v: VILLAGE_BY_ID[big.village]?.en || '' }) + ' ➜') : null;
     this.open('🗺️ ' + S.map.title, h('div', {}, banner, body), { wide: true, color: 'blue' });
   },
@@ -347,7 +352,7 @@ export const ui = {
   showBaby(pid) {
     $('#babyHint')?.remove();
     if (!pid) return;
-    this.root.append(h('div', { id: 'babyHint' }, h('div', {}, '😢 ' + S.mission.babyCry), petThumb(pid, { silhouette: true, size: 64 })));
+    this.root.append(h('div', { id: 'babyHint' }, h('div', {}, '😢 ' + S.mission.babyCry), silhouette(pid, 72)));
   },
 
   // ---------- 도감 ----------
@@ -829,7 +834,11 @@ export const ui = {
     this.open('⚙️ ' + S.settings.title, h('div', { class: 'list' },
       h('div', { class: 'srow' }, h('div', {}, h('b', {}, '👤 ' + S.settings.profile), h('div', { class: 'small' }, S.settings.profileSub)), h('button', { class: 'btn small', onclick: () => { this.close(); app.go.title(true); } }, S.settings.open)),
       h('div', { class: 'srow' }, h('b', {}, S.ui.music), music, h('b', {}, S.ui.sound), sfxv),
-      h('div', { class: 'srow lock' }, h('div', {}, h('b', {}, '🔒 ' + S.settings.lockTitle)), h('button', { class: 'btn small orange', onclick: () => this.pinPad(() => this.parentPanel('give')) }, S.settings.open))), { color: 'slate' });
+      h('div', { class: 'srow lock' }, h('div', {}, h('b', {}, '🔒 ' + S.settings.lockTitle)), h('button', { class: 'btn small orange', onclick: () => this.pinPad(() => this.parentPanel('give')) }, S.settings.open)),
+      (() => { let log = []; try { log = JSON.parse(localStorage.getItem('seoabeen.errlog') || '[]'); } catch {} // 오류 기록 (아빠 확인용)
+        return log.length ? h('details', { class: 'srow errlog' }, h('summary', {}, `🛠 ${LANG === 'ko' ? '오류 기록' : 'Error log'} (${log.length}) · ${document.getElementById('build-tag')?.textContent || ''}`),
+          h('pre', {}, log.slice().reverse().map(x => `${x.t}  ${x.msg}\n   ${x.where}`).join('\n')),
+          h('button', { class: 'btn small gray', onclick: () => { localStorage.removeItem('seoabeen.errlog'); this.openSettings(); } }, LANG === 'ko' ? '지우기' : 'Clear')) : null; })()), { color: 'slate' });
   },
   pinPad(ok) {
     let code = '';

@@ -40,7 +40,7 @@ export const RULES = {
   shinyChance: 0.02,       // 속성 알 반짝이 확률
   rainbowShinyChance: 0.25,// 무지개 알 반짝이 확률
   loginGiftMaxStack: 3,    // 안 들어온 날 몫은 최대 3개
-  hiddenEggsPerVillage: 3, // 마을마다 숨은 알 수 (다 찾으면 다음 날 다시 채워짐)
+  hiddenEggsPerVillage: 6, // 마을마다 숨은 알 수 (다 찾으면 다음 날 다시 채워짐)
   ninjaTracesNeeded: 3,
   mapPiecesNeeded: 4,
   coopStarsNeeded: 5,

@@ -1,21 +1,21 @@
 // 놀이 모음: 행운 돌림판 · 실루엣 퀴즈 · 스탬프 여권 · 간식 섞기 · 낚시/화석 수집 · 우체통 · 우리 깃발 · 사진 액자 · 펫 기차
 // 마을/광장에 놓이는 것: 도장대 · 쌍둥이 발판 상자 · 아빠 깜짝 상자 · 낚시터(물마을) · 화석 캐기(땅마을) · 우체통 · 깃발
 import * as THREE from 'three';
-import { LANG, S, t } from './strings.js?v=12100123';
-import { coopSummary } from './coop.js?v=12100123';
-import { addMineEntrance, GEMS, gemName, gemPrice, mineImg } from './mine_data.js?v=12100123';
-import { P, F, today } from './save.js?v=12100123';
-import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js?v=12100123';
-import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js?v=12100123';
-import * as A from './assets.js?v=12100123';
-import { sfx } from './audio.js?v=12100123';
-import { app } from './app.js?v=12100123';
-import { Pet } from './actors.js?v=12100123';
-import { Follower } from './motion.js?v=12100123';
-import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js?v=12100123';
-import { petThumb } from './ui.js?v=12100123';
-import { addGrassFun, BUGS, BUG_PER_DAY, bugName } from './grass.js?v=12100123';
-import { addVillageFun } from './vfun.js?v=12100123';
+import { LANG, S, t } from './strings.js?v=12141630';
+import { coopSummary } from './coop.js?v=12141630';
+import { addMineEntrance, GEMS, gemName, gemPrice, mineImg } from './mine_data.js?v=12141630';
+import { P, F, today } from './save.js?v=12141630';
+import { SNACKS, VILLAGES, VILLAGE_BY_ID, PROFILES } from './config.js?v=12141630';
+import { ownedIds, state, me, save, rand, PETS, petInfo, giveEgg, addSnack, randomSnack, favSnack, friendship, addCoopStar } from './game.js?v=12141630';
+import * as A from './assets.js?v=12141630';
+import { sfx } from './audio.js?v=12141630';
+import { app } from './app.js?v=12141630';
+import { Pet } from './actors.js?v=12141630';
+import { Follower } from './motion.js?v=12141630';
+import { makeDeco, toX, toZ, MAP_W, MAP_D, villageMapImage } from './layout.js?v=12141630';
+import { petThumb } from './ui.js?v=12141630';
+import { addGrassFun, BUGS, BUG_PER_DAY, bugName } from './grass.js?v=12141630';
+import { addVillageFun } from './vfun.js?v=12141630';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const pname = id => PROFILES.find(p => p.id === id)?.en || id;
@@ -45,11 +45,16 @@ function funTex(name) {
 }
 
 // ---------- 저장 칸 ----------
+/** 이번 주 월요일 날짜 (주마다 바뀌는 열쇠) */
+export function weekKey(d = new Date()) { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`; }
 export function pf(p = me()) {
   p.fun ||= {};
   const f = p.fun;
   f.stamps ||= {}; f.fish ||= {}; f.fossil ||= {}; f.dug ||= {};
   f.quizN ??= 0; f.catchN ??= 0;
+  // 스탬프 여권은 매주 월요일에 새로 (다시 10개를 모으면 또 큰 선물)
+  const wk = weekKey();
+  if (f.stampWeek !== wk) { if (f.stampWeek) { f.stamps = {}; f.stampDone = false; } f.stampWeek = wk; }
   return f;
 }
 export function ff() {
@@ -111,7 +116,7 @@ function spinReward(kind) {
 // ---------- 퀴즈 ----------
 const QUIZ_REWARD_PER_DAY = 3;
 // 그림자 만들기: 펫 그림의 바탕(가장자리와 이어진 비슷한 색)을 지우고 펫 모양만 진하게 칠함
-function silhouette(pid, size) {
+export function silhouette(pid, size) {
   const box = h('div', { class: 'thumb sil2', style: `width:${size}px;height:${size}px` });
   const cv = h('canvas', { width: 256, height: 256 }); box.append(cv);
   const src = A.petImage(pid); if (!src) return box;
@@ -246,7 +251,7 @@ export const funUI = {
           got ? img('stamp_' + v.id, 'pstamp') : h('span', { class: 'pname' }, t(S.vname, { v: v.en }))); }));
     const n = Object.keys(f.stamps).length;
     this.open('📒 ' + L('스탬프 여권', 'Stamp Passport') + ` (${n}/10)`, h('div', { class: 'center' }, book,
-      h('p', {}, n >= 10 ? '🏆 ' + L('10개 마을 도장을 다 모았어요! 대단해요!', 'All 10 stamps! Amazing!') : L('마을마다 있는 📒 도장대에서 도장을 찍어요. 10개를 모으면 큰 선물!', 'Find the 📒 stamp stand in each village. Collect all 10 for a big prize!'))), { wide: true, color: 'orange' });
+      h('p', {}, n >= 10 ? '🏆 ' + L('10개 마을 도장을 다 모았어요! 대단해요!', 'All 10 stamps! Amazing!') : L('마을마다 있는 📒 도장대에서 도장을 찍어요. 10개를 모으면 큰 선물! (여권은 매주 월요일에 새로 시작해요)', 'Find the 📒 stamp stand in each village. Collect all 10 for a big prize! (A new passport every Monday)'))), { wide: true, color: 'orange' });
   },
   stampVillage(vid) {
     const f = pf();
@@ -492,7 +497,7 @@ export const funUI = {
     } }, h('div', { class: 'frame-mini' }, h('img', { class: 'fm-photo', src: photo }), img(['frame_wood', 'frame_gold', 'frame_pink'][st], 'fm-frame'))))), { wide: true, color: 'orange' });
   },
 };
-let engine = null; import('./engine.js?v=12100123').then(m => { engine = m.engine; });
+let engine = null; import('./engine.js?v=12141630').then(m => { engine = m.engine; });
 
 function snackImg(k, cls = 'big-emoji') {
   const src = (window.ASSET_MANIFEST?.files?.['images/snacks'] || []).find(n => n.split('#')[0].split('/').pop().replace(/\.[^.]+$/, '') === k);

@@ -1,15 +1,15 @@
 // 3D 펫 달리기 경기장: 4개 레인을 진짜 3D 펫들이 달림. 옆에서 따라가며 보는 카메라.
 import * as THREE from 'three';
-import { engine, disposeScene } from './engine.js?v=12100123';
-import * as A from './assets.js?v=12100123';
-import { loadTiles, TILE_SETS } from './data/tiles.js?v=12100123';
-import { Pet, Kid } from './actors.js?v=12100123';
-import { Effects } from './effects.js?v=12100123';
-import { sfx, playBgm } from './audio.js?v=12100123';
-import { app } from './app.js?v=12100123';
-import { petInfo } from './game.js?v=12100123';
-import { LANG, t } from './strings.js?v=12100123';
-import { PROFILES } from './config.js?v=12100123';
+import { engine, disposeScene } from './engine.js?v=12141630';
+import * as A from './assets.js?v=12141630';
+import { loadTiles, TILE_SETS } from './data/tiles.js?v=12141630';
+import { Pet, Kid } from './actors.js?v=12141630';
+import { Effects } from './effects.js?v=12141630';
+import { sfx, playBgm } from './audio.js?v=12141630';
+import { app } from './app.js?v=12141630';
+import { petInfo } from './game.js?v=12141630';
+import { LANG, t } from './strings.js?v=12141630';
+import { PROFILES } from './config.js?v=12141630';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 const X0 = -20, X1 = 20, LANE = 2.6;

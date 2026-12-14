@@ -534,3 +534,7 @@ button.res-pill { cursor: pointer; font-family: inherit; }
   img.egg-pic.egg-img { width: 28px; height: 28px; }
   #hatchPanel .btn { font-size: 13px; padding: 4px 14px; }
 }
+#babyHint .thumb.sil2 { border-width: 4px; border-radius: 14px; }
+.vpin.here { box-shadow: 0 0 0 5px #fff, 0 0 18px 6px rgba(255,90,140,.8); z-index: 3; animation: vpulse 1.2s infinite; }
+.vhere { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #ff5a8c; color: #fff; font-weight: 900; font-size: 13px; border-radius: 999px; padding: 2px 10px; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+.errlog pre { white-space: pre-wrap; font-size: 11px; max-height: 160px; overflow: auto; background: #f4f4f8; border-radius: 8px; padding: 6px; text-align: left; }
