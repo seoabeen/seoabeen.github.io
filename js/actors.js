@@ -1,15 +1,15 @@
 // 아이, 펫, NPC
 import * as THREE from 'three';
-import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141636';
-import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141636';
-import { dressPet } from './accessories.js?v=12141636';
-import { petInfo, me } from './game.js?v=12141636';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141636';
-import { attachIcon } from './effects.js?v=12141636';
-import { tierOf } from './game.js?v=12141636';
-import { P } from './save.js?v=12141636';
-import { app } from './app.js?v=12141636';
-import { LANG } from './strings.js?v=12141636';
+import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12141638';
+import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12141638';
+import { dressPet } from './accessories.js?v=12141638';
+import { petInfo, me } from './game.js?v=12141638';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12141638';
+import { attachIcon } from './effects.js?v=12141638';
+import { tierOf } from './game.js?v=12141638';
+import { P } from './save.js?v=12141638';
+import { app } from './app.js?v=12141638';
+import { LANG } from './strings.js?v=12141638';
 
 /** 펫 변신: app.morph[아이] = 펫 번호 (이번 접속 동안만) */
 export const morphOf = id => (app.morph || {})[id] || null;
@@ -71,7 +71,13 @@ export class Actor {
     this.bubble.position.y = this.height + 0.7; this.root.add(this.bubble); this.bubbleT = sec;
   }
   tick(dt) {
-    this.motion?.update(dt, this.moved);
+    if (this.rideObj) {
+      // 탈것을 타면 아이는 걷지 않고 앉아 있음: 대신 탈것이 통통 뛰며 달려요
+      const go = this.moved > 0.001; this.rideT = (this.rideT || 0) + (go ? dt : 0);
+      const b = go ? Math.abs(Math.sin(this.rideT * 9)) * 0.08 : 0;
+      this.rideObj.position.y = b; if (this.model && this.seatY != null) this.model.position.y = this.seatY + b;
+      this.motion?.update(dt, 0);
+    } else this.motion?.update(dt, this.moved);
     this.moved = 0;
     if (this.bubble && (this.bubbleT -= dt) <= 0) { this.root.remove(this.bubble); this.bubble = null; }
   }

@@ -1,10 +1,10 @@
 // 탈것: 마을마다 하나씩. 그 마을 미션(도장 · 펫 5마리 · 숨은 알 3개)을 다 하면 받아요.
 import * as THREE from 'three';
-import * as A from './assets.js?v=12141636';
-import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141636';
-import { P } from './save.js?v=12141636';
-import { state, me, ownedIds, petInfo, save } from './game.js?v=12141636';
-import { LANG, S, t } from './strings.js?v=12141636';
+import * as A from './assets.js?v=12141638';
+import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141638';
+import { P } from './save.js?v=12141638';
+import { state, me, ownedIds, petInfo, save } from './game.js?v=12141638';
+import { LANG, S, t } from './strings.js?v=12141638';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const RIDES = [
@@ -48,13 +48,13 @@ async function rideModel(r) {
 export async function applyRide(kid) {
   const id = P(kid.profileId)?.riding, r = id && RIDE_BY_ID[id];
   if (kid.rideObj) { kid.root.remove(kid.rideObj); kid.rideObj = null; }
-  if (kid.model) kid.model.position.y = 0;
+  if (kid.model) kid.model.position.y = 0; kid.seatY = null;
   if (!r || kid.morph) return;
   const m = await rideModel(r); if (!m || P(kid.profileId)?.riding !== id) return;
   m.traverse(o => { if (o.isMesh) o.castShadow = true; });
   kid.root.add(m); kid.rideObj = m;
   const hgt = m.userData.height || 1.4;
-  if (kid.model) kid.model.position.y = r.id === 'cloud_board' ? hgt * 0.8 : hgt * 0.55; // 안장 높이
+  if (kid.model) kid.model.position.y = kid.seatY = r.id === 'cloud_board' ? hgt * 0.8 : hgt * 0.55; // 안장 높이
 }
 export const RIDE_SPEED = 1.5;
 export { VILLAGES };

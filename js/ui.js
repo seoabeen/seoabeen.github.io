@@ -1,27 +1,27 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141636';
-import { raceUI } from './race.js?v=12141636';
-import { morphBlocks, morphOf } from './actors.js?v=12141636';
-import { S, t, LANG } from './strings.js?v=12141636';
-import { store, P, F, today } from './save.js?v=12141636';
-import * as A from './assets.js?v=12141636';
-import { engine } from './engine.js?v=12141636';
-import { input } from './input.js?v=12141636';
-import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141636';
-import { app } from './app.js?v=12141636';
-import { shopList, itemById } from './accessories.js?v=12141636';
-import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141636';
-import { applyLang, otherName } from './i18n.js?v=12141636';
-import { openLayoutEditor } from './editor.js?v=12141636';
-import { villageMapImage, toU, toV } from './layout.js?v=12141636';
-import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141636';
-import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141636';
-import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141636';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141638';
+import { raceUI } from './race.js?v=12141638';
+import { morphBlocks, morphOf } from './actors.js?v=12141638';
+import { S, t, LANG } from './strings.js?v=12141638';
+import { store, P, F, today } from './save.js?v=12141638';
+import * as A from './assets.js?v=12141638';
+import { engine } from './engine.js?v=12141638';
+import { input } from './input.js?v=12141638';
+import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141638';
+import { app } from './app.js?v=12141638';
+import { shopList, itemById } from './accessories.js?v=12141638';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141638';
+import { applyLang, otherName } from './i18n.js?v=12141638';
+import { openLayoutEditor } from './editor.js?v=12141638';
+import { villageMapImage, toU, toV } from './layout.js?v=12141638';
+import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141638';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141638';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141638';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
   trainers, metTrainers, acceptChance, tierOf, hooks, nick,
-} from './game.js?v=12141636';
+} from './game.js?v=12141638';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const rc = (el, ...kids) => el?.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
@@ -872,6 +872,17 @@ export const ui = {
           h('button', { class: 'tag', onclick: () => { giveEgg({ el: rand(VILLAGES).id, kind: 'ninja' }, target()); this.toast(S.parent.given + ' 🥷'); this.refreshHud(); } }, '🥷 +1'),
           h('button', { class: 'tag', onclick: () => { giveEgg({ el: rand(VILLAGES).id, kind: 'celestial' }, target()); this.toast(S.parent.given + ' 👑'); this.refreshHud(); } }, '👑 +1')),
         h('h3', {}, '⭐ ' + S.parent.stardust), h('div', { class: 'row wrap' }, ...[50, 100, 500, 1000].map(n => h('button', { class: 'tag', onclick: () => { P(target()).dust += n; save(target()); this.toast('+' + n); this.refreshHud(); } }, '+' + n))),
+        // 탈것 주기/빼기 (아빠 모드): 누를 때마다 줬다 뺐다
+        h('h3', {}, '🦄 ' + (LANG === 'ko' ? '탈것 주기' : 'Give rides')), (() => {
+          const row = h('div', { class: 'row wrap' });
+          const draw = () => { const pr = P(target()); pr.rides ||= []; rc(row, ...RIDES.map(r => { const has = pr.rides.includes(r.id);
+            return h('button', { class: 'tag' + (has ? ' on' : ''), onclick: () => {
+              if (has) { pr.rides = pr.rides.filter(x => x !== r.id); if (pr.riding === r.id) pr.riding = null; } else pr.rides.push(r.id);
+              save(target()); this.toast((has ? '➖ ' : '🦄 ') + rideName(r)); this.refreshHud(); draw();
+              const sc = engine.current; sc?.kids?.filter(k => k.profileId === target()).forEach(k => applyRide(k));
+            } }, (has ? '✅ ' : '➕ ') + rideName(r)); }),
+            h('button', { class: 'tag', onclick: () => { pr.rides = RIDES.map(r => r.id); save(target()); this.toast('🦄 ' + (LANG === 'ko' ? '탈것 모두 주기' : 'All rides')); draw(); } }, LANG === 'ko' ? '🎁 모두 주기' : '🎁 Give all')); };
+          who.addEventListener('change', draw); draw(); return row; })(),
         h('div', { class: 'test-box' }, h('h3', {}, '🧪 ' + S.pp.testCoop), h('p', { class: 'small' }, S.pp.testCoopInfo),
           h('div', { class: 'row wrap' },
             h('button', { class: 'btn pink', onclick: () => { // 지금 있는 마을(없으면 풀마을)에 큰 알을 바로 떨어뜨림

@@ -1,12 +1,12 @@
 // 풀마을 놀이: 🦋 잠자리채 곤충 채집 · 🌱 마법 텃밭 · 🍎 우르르 열매 받기
 import * as THREE from 'three';
-import { LANG, t } from './strings.js?v=12141636';
-import { today } from './save.js?v=12141636';
-import { me, save, addSnack } from './game.js?v=12141636';
-import * as A from './assets.js?v=12141636';
-import { sfx } from './audio.js?v=12141636';
-import { app } from './app.js?v=12141636';
-import { pf, seeded, billboard } from './fun.js?v=12141636';
+import { LANG, t } from './strings.js?v=12141638';
+import { today } from './save.js?v=12141638';
+import { me, save, addSnack } from './game.js?v=12141638';
+import * as A from './assets.js?v=12141638';
+import { sfx } from './audio.js?v=12141638';
+import { app } from './app.js?v=12141638';
+import { pf, seeded, billboard } from './fun.js?v=12141638';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 // 넓은 빈자리 찾기 (밭·나무처럼 큰 것용)
