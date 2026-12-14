@@ -1,27 +1,27 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141731';
-import { raceUI } from './race.js?v=12141731';
-import { morphBlocks, morphOf } from './actors.js?v=12141731';
-import { S, t, LANG } from './strings.js?v=12141731';
-import { store, P, F, today } from './save.js?v=12141731';
-import * as A from './assets.js?v=12141731';
-import { engine } from './engine.js?v=12141731';
-import { input } from './input.js?v=12141731';
-import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141731';
-import { app } from './app.js?v=12141731';
-import { shopList, itemById } from './accessories.js?v=12141731';
-import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141731';
-import { applyLang, otherName } from './i18n.js?v=12141731';
-import { openLayoutEditor } from './editor.js?v=12141731';
-import { villageMapImage, toU, toV } from './layout.js?v=12141731';
-import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141731';
-import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141731';
-import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141731';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141742';
+import { raceUI } from './race.js?v=12141742';
+import { morphBlocks, morphOf } from './actors.js?v=12141742';
+import { S, t, LANG } from './strings.js?v=12141742';
+import { store, P, F, today } from './save.js?v=12141742';
+import * as A from './assets.js?v=12141742';
+import { engine } from './engine.js?v=12141742';
+import { input } from './input.js?v=12141742';
+import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141742';
+import { app } from './app.js?v=12141742';
+import { shopList, itemById } from './accessories.js?v=12141742';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141742';
+import { applyLang, otherName } from './i18n.js?v=12141742';
+import { openLayoutEditor } from './editor.js?v=12141742';
+import { villageMapImage, toU, toV } from './layout.js?v=12141742';
+import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141742';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141742';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141742';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
   trainers, metTrainers, acceptChance, tierOf, hooks, nick,
-} from './game.js?v=12141731';
+} from './game.js?v=12141742';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const rc = (el, ...kids) => el?.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
@@ -884,6 +884,8 @@ export const ui = {
             } }, (has ? '✅ ' : '➕ ') + rideName(r)); }),
             h('button', { class: 'tag', onclick: () => { pr.rides = RIDES.map(r => r.id); save(target()); this.toast('🦄 ' + (LANG === 'ko' ? '탈것 모두 주기' : 'All rides')); draw(); } }, LANG === 'ko' ? '🎁 모두 주기' : '🎁 Give all')); };
           who.addEventListener('change', draw); draw(); return row; })(),
+        h('div', { class: 'row wrap' }, h('button', { class: 'tag', onclick: () => import('./xmas.js?v=12141742').then(x => x.showXmasLetter()) }, '🎄 크리스마스 편지 미리보기'),
+          h('button', { class: 'tag', onclick: () => { ['seoah', 'seobin'].forEach(id => { delete P(id).xmasSeen; store.touch(id); }); this.toast('🎄 24~25일에 다시 한 번 나와요'); } }, '🔁 편지 다시 보이게')),
         h('div', { class: 'test-box' }, h('h3', {}, '🧪 ' + S.pp.testCoop), h('p', { class: 'small' }, S.pp.testCoopInfo),
           h('div', { class: 'row wrap' },
             h('button', { class: 'btn pink', onclick: () => { // 지금 있는 마을(없으면 풀마을)에 큰 알을 바로 떨어뜨림

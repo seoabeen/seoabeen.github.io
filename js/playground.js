@@ -1,17 +1,17 @@
 // 놀이터: 파트너 1 + 우리 팀 6마리와 교감(쓰다듬기·간식·공놀이·재주), 단체 사진, 펫 재우기
 import * as THREE from 'three';
-import { chatterUpdate } from './chatter.js?v=12141731';
-import { pf, funImg, fishLove } from './fun.js?v=12141731';
-import { engine, disposeScene } from './engine.js?v=12141731';
-import { SNACKS, RULES } from './config.js?v=12141731';
-import { S, t } from './strings.js?v=12141731';
-import * as A from './assets.js?v=12141731';
-import { TILE_SETS, loadTiles } from './data/tiles.js?v=12141731';
-import { Pet } from './actors.js?v=12141731';
-import { Effects } from './effects.js?v=12141731';
-import { sfx, playBgm } from './audio.js?v=12141731';
-import { app } from './app.js?v=12141731';
-import { me, rec, friendship, favSnack, petInfo, save, state, tierOf, partnerTier } from './game.js?v=12141731';
+import { chatterUpdate } from './chatter.js?v=12141742';
+import { pf, funImg, fishLove } from './fun.js?v=12141742';
+import { engine, disposeScene } from './engine.js?v=12141742';
+import { SNACKS, RULES } from './config.js?v=12141742';
+import { S, t } from './strings.js?v=12141742';
+import * as A from './assets.js?v=12141742';
+import { TILE_SETS, loadTiles } from './data/tiles.js?v=12141742';
+import { Pet } from './actors.js?v=12141742';
+import { Effects } from './effects.js?v=12141742';
+import { sfx, playBgm } from './audio.js?v=12141742';
+import { app } from './app.js?v=12141742';
+import { me, rec, friendship, favSnack, petInfo, save, state, tierOf, partnerTier } from './game.js?v=12141742';
 
 export class Playground {
   constructor() {

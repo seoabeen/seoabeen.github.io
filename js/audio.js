@@ -1,6 +1,6 @@
 // 배경음악(파일) + 효과음(코드로 합성, 파일 필요 없음)
-import { manifest } from './assets.js?v=12141731';
-import { F } from './save.js?v=12141731';
+import { manifest } from './assets.js?v=12141742';
+import { F } from './save.js?v=12141742';
 
 let ctx = null, cur = null, curName = null;
 const vol = () => ({ music: F().settings?.music ?? 0.5, sfx: F().settings?.sfx ?? 0.7 });

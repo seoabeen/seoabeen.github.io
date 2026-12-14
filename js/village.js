@@ -1,21 +1,21 @@
 // 속성 마을: 중앙 분수 광장 + 동(집 6채 거리) 서(숲속 쉼터) 남(언덕·연못·관문) 북(숨은 알 풀숲)
 import * as THREE from 'three';
 const CHEST_SESSION = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); // 이번 접속
-import { addCoopToVillage } from './coop.js?v=12141731';
-import { engine } from './engine.js?v=12141731';
-import { VILLAGE_BY_ID, VILLAGES, WORLD, RULES, SIZES, BUILDINGS, FRIEND_NAMES, WEATHER, SNACKS } from './config.js?v=12141731';
-import { World } from './world.js?v=12141731';
-import { net } from './net.js?v=12141731';
-import { addFunToVillage } from './fun.js?v=12141731';
-import { S, t } from './strings.js?v=12141731';
-import * as A from './assets.js?v=12141731';
-import { Kid, Pet, Npc } from './actors.js?v=12141731';
-import { TILE_SETS, TILE_SIZE, loadTiles, loadTileSet } from './data/tiles.js?v=12141731';
-import { getLayout, paintGround, blockGrid, makeDeco, makePlayground, makeEdge, makeWalls, makeBridges, makeBlockMeshes, bridgeRails, toX, toZ, MAP_W, MAP_D } from './layout.js?v=12141731';
-import { sfx, playBgm } from './audio.js?v=12141731';
-import { app } from './app.js?v=12141731';
-import { store, P, F, today } from './save.js?v=12141731';
-import { PETS, PET, state, me, owns, ownedIds, giveEgg, addSnack, rand, save, addCoopStar, petInfo, randomSnack, trainers, meetTrainer, favSnack, nick } from './game.js?v=12141731';
+import { addCoopToVillage } from './coop.js?v=12141742';
+import { engine } from './engine.js?v=12141742';
+import { VILLAGE_BY_ID, VILLAGES, WORLD, RULES, SIZES, BUILDINGS, FRIEND_NAMES, WEATHER, SNACKS } from './config.js?v=12141742';
+import { World } from './world.js?v=12141742';
+import { net } from './net.js?v=12141742';
+import { addFunToVillage } from './fun.js?v=12141742';
+import { S, t } from './strings.js?v=12141742';
+import * as A from './assets.js?v=12141742';
+import { Kid, Pet, Npc } from './actors.js?v=12141742';
+import { TILE_SETS, TILE_SIZE, loadTiles, loadTileSet } from './data/tiles.js?v=12141742';
+import { getLayout, paintGround, blockGrid, makeDeco, makePlayground, makeEdge, makeWalls, makeBridges, makeBlockMeshes, bridgeRails, toX, toZ, MAP_W, MAP_D } from './layout.js?v=12141742';
+import { sfx, playBgm } from './audio.js?v=12141742';
+import { app } from './app.js?v=12141742';
+import { store, P, F, today } from './save.js?v=12141742';
+import { PETS, PET, state, me, owns, ownedIds, giveEgg, addSnack, rand, save, addCoopStar, petInfo, randomSnack, trainers, meetTrainer, favSnack, nick } from './game.js?v=12141742';
 
 const BIG_DECO = new Set(['tree', 'palm', 'cactus', 'mushroom', 'lollipop', 'balloon', 'windmill', 'crystal']);
 
