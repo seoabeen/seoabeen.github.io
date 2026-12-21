@@ -557,3 +557,6 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .gfx-row > span { font-size: 14px; opacity: .85; }
 .gfx-btn { border: 2px solid rgba(0,0,0,.12); background: rgba(255,255,255,.85); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 900; cursor: pointer; color: #555; }
 .gfx-btn.on { background: #ffd54f; border-color: #ffb300; color: #5a3d00; box-shadow: 0 2px 0 #e0a000; }
+#fps-meter { position: fixed; left: 8px; bottom: 8px; z-index: 10060; background: rgba(0,0,0,.6); color: #7fff9a; font: 800 13px/1 monospace; padding: 5px 8px; border-radius: 8px; pointer-events: none; }
+#fps-meter.mid { color: #ffd54f; } #fps-meter.bad { color: #ff6b6b; }
+.fps-tog { display: block; margin-top: 6px; }

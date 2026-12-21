@@ -1,13 +1,14 @@
 // 3D 파일 불러오기 + 파일이 없을 때 쓰는 임시 모형(점토 인형 느낌)
 import * as THREE from 'three';
+import { GFX, TEX_MAX } from './gfx.js?v=12211619';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
-import { VILLAGE_BY_ID, GRADE_BY_ID, SIZES } from './config.js?v=12211610';
-import { petInfo } from './game.js?v=12211610';
-import { F, P } from './save.js?v=12211610';
-import { packedFile } from './pack.js?v=12211610';
-import { PROP_KINDS, DECO_TO_KIND, KIND_HEIGHT } from './data/propkinds.js?v=12211610';
+import { VILLAGE_BY_ID, GRADE_BY_ID, SIZES } from './config.js?v=12211619';
+import { petInfo } from './game.js?v=12211619';
+import { F, P } from './save.js?v=12211619';
+import { packedFile } from './pack.js?v=12211619';
+import { PROP_KINDS, DECO_TO_KIND, KIND_HEIGHT } from './data/propkinds.js?v=12211619';
 
 const M = window.ASSET_MANIFEST || { pets: {}, pets2d: {}, files: {}, icons: {}, bgm: {} };
 export const manifest = M;
@@ -24,13 +25,26 @@ const cache = new Map();   // url → Promise<gltf>
 const lastScene = new Map(); // url → 마지막으로 쓴 장면 번호
 let sceneNo = 0;
 export const stats = { loaded: 0, failed: 0 };
-export const CACHE_MAX = 28; // 아이패드 메모리 보호: 3D 파일 최대 28개만 기억
+export const CACHE_MAX = GFX === 'xlow' ? 14 : GFX === 'low' ? 20 : 28; // 아이패드 메모리 보호: 3D 파일 기억 개수 제한
 
+/** 가볍게: 3D 그림(텍스처)을 작게 줄여 메모리 절약. 아주 가볍게는 울퉁불퉁 그림(노멀맵)도 뺌 */
+const shrunk = new WeakSet();
+function shrinkTextures(root) {
+  root?.traverse(o => { if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue;
+      if (GFX === 'xlow') for (const k of ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[k]) { m[k] = null; m.needsUpdate = true; }
+      for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { const t = m[k], im = t?.image;
+        if (!im || shrunk.has(t) || !(im.width > TEX_MAX || im.height > TEX_MAX)) continue;
+        try { const sc = TEX_MAX / Math.max(im.width, im.height), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); im.close?.(); t.image = c; t.needsUpdate = true; shrunk.add(t);
+        } catch { /* 못 줄이면 그대로 */ } } } });
+}
 function loadGLTF(url) {
   lastScene.set(url, sceneNo);
   if (!cache.has(url)) {
     cache.set(url, new Promise((res) => {
-      const ok = g => { stats.loaded++; res(g); }, fail = e => { console.warn('GLB load failed', url, e); stats.failed++; res(null); };
+      const ok = g => { stats.loaded++; if (TEX_MAX) shrinkTextures(g.scene); res(g); }, fail = e => { console.warn('GLB load failed', url, e); stats.failed++; res(null); };
       const packed = packedFile(url); // 온라인: 묶음 파일에서 꺼냄
       if (packed) packed.then(buf => loader.parse(buf, '', ok, fail)).catch(fail);
       else loader.load(encodeURI(url), ok, undefined, fail);

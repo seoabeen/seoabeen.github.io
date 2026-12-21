@@ -1,8 +1,8 @@
 // 별가루 소품: 모자 1 / 얼굴 1 / 목 1. 3D 착탄 지점에 붙여서 펫과 같이 움직임
 import * as THREE from 'three';
-import { SHOP_ITEMS } from './config.js?v=12211610';
-import { S, t } from './strings.js?v=12211610';
-import { models, loadFile } from './assets.js?v=12211610';
+import { SHOP_ITEMS } from './config.js?v=12211619';
+import { S, t } from './strings.js?v=12211619';
+import { models, loadFile } from './assets.js?v=12211619';
 
 const clay = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.05, ...extra });
 

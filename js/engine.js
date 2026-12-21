@@ -1,7 +1,7 @@
 // 화면 그리기(렌더러), 조명, 장면 전환
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GFX } from './gfx.js?v=12211610';
+import { GFX, FOG, SHOW_FPS } from './gfx.js?v=12211619';
 
 export const engine = {
   renderer: null, current: null, clock: new THREE.Clock(), env: null, time: 0,
@@ -10,7 +10,7 @@ export const engine = {
     // 화질: 예쁘게(그대로) · 보통(해상도↓, 단순 그림자) · 가볍게(해상도↓↓, 그림자·매끈처리 끔)
     const r = new THREE.WebGLRenderer({ canvas, antialias: GFX === 'high', alpha: true, preserveDrawingBuffer: true, powerPreference: GFX === 'high' ? 'default' : 'high-performance' });
     const dpr = window.devicePixelRatio || 1;
-    r.setPixelRatio(GFX === 'high' ? Math.min(dpr, 1.6) : GFX === 'mid' ? Math.min(dpr, 1.1) : Math.min(dpr, 1) * 0.75);
+    r.setPixelRatio(GFX === 'high' ? Math.min(dpr, 1.6) : GFX === 'mid' ? Math.min(dpr, 1.1) : GFX === 'low' ? Math.min(dpr, 1) * 0.75 : Math.min(dpr, 1) * 0.55);
     r.setSize(innerWidth, innerHeight);
     r.shadowMap.enabled = GFX !== 'low'; r.shadowMap.type = GFX === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
@@ -20,8 +20,14 @@ export const engine = {
     const pm = new THREE.PMREMGenerator(r);
     this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     window.addEventListener('resize', () => this.resize());
-    const loop = () => {
+    // 아주 가볍게: 1초에 30번만 그림 / FPS 표시(아빠 확인용)
+    const cap = GFX === 'xlow' ? 1000 / 30 - 2 : 0; let lastDraw = 0, frames = 0, fpsT = performance.now(), fpsEl = null;
+    if (SHOW_FPS) { fpsEl = document.createElement('div'); fpsEl.id = 'fps-meter'; document.body.appendChild(fpsEl); }
+    const loop = (now = performance.now()) => {
       requestAnimationFrame(loop);
+      if (cap && now - lastDraw < cap) return;
+      lastDraw = now;
+      if (fpsEl) { frames++; if (now - fpsT >= 1000) { const f = Math.round(frames * 1000 / (now - fpsT)); fpsEl.textContent = `FPS ${f} · ${GFX}`; fpsEl.className = f < 20 ? 'bad' : f < 40 ? 'mid' : ''; frames = 0; fpsT = now; } }
       const dt = Math.min(0.05, this.clock.getDelta());
       this.time += dt;
       const c = this.current;
@@ -51,7 +57,7 @@ export const engine = {
   makeScene({ sky = '#bfe6ff', fog = true, bgTransparent = false } = {}) {
     const scene = new THREE.Scene();
     if (!bgTransparent) scene.background = new THREE.Color(sky);
-    if (fog && !bgTransparent) scene.fog = new THREE.Fog(sky, 45, 95);
+    if (fog && !bgTransparent) scene.fog = new THREE.Fog(sky, FOG[0], FOG[1]);
     scene.environment = this.env;
     scene.environmentIntensity = 0.55;
     const hemi = new THREE.HemisphereLight('#ffffff', '#b9a68f', 1.1); scene.add(hemi);
@@ -61,7 +67,7 @@ export const engine = {
     const s = sun.shadow.camera; s.left = -22; s.right = 22; s.top = 22; s.bottom = -22; s.near = 1; s.far = 70;
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
-    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, GFX === 'xlow' && fog && !bgTransparent ? FOG[1] + 12 : 200);
     return { scene, camera, sun, hemi };
   },
 

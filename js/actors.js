@@ -1,15 +1,15 @@
 // 아이, 펫, NPC
 import * as THREE from 'three';
-import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12211610';
-import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12211610';
-import { dressPet } from './accessories.js?v=12211610';
-import { petInfo, me } from './game.js?v=12211610';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12211610';
-import { attachIcon } from './effects.js?v=12211610';
-import { tierOf } from './game.js?v=12211610';
-import { P } from './save.js?v=12211610';
-import { app } from './app.js?v=12211610';
-import { LANG } from './strings.js?v=12211610';
+import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12211619';
+import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12211619';
+import { dressPet } from './accessories.js?v=12211619';
+import { petInfo, me } from './game.js?v=12211619';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12211619';
+import { attachIcon } from './effects.js?v=12211619';
+import { tierOf } from './game.js?v=12211619';
+import { P } from './save.js?v=12211619';
+import { app } from './app.js?v=12211619';
+import { LANG } from './strings.js?v=12211619';
 
 /** 펫 변신: app.morph[아이] = 펫 번호 (이번 접속 동안만) */
 export const morphOf = id => (app.morph || {})[id] || null;
