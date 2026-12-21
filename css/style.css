@@ -552,3 +552,8 @@ button.res-pill { cursor: pointer; font-family: inherit; }
 .xmas-card p { font-size: 19px; line-height: 1.6; margin: 8px 0; color: #4a3a2a; font-weight: 700; word-break: keep-all; }
 .xmas-from { font-size: 15px; color: #8a6a4a; margin: 6px 0 16px; }
 @media (max-height: 500px) { .xmas-wrap { padding: 6px; } .xmas-card { padding: 10px 18px; max-width: 640px; } .xmas-top { display: none; } .xmas-card h2 { font-size: 19px; margin: 0 0 4px; } .xmas-card p { font-size: 14px; margin: 2px 0; line-height: 1.4; } .xmas-card h2.xmas-end { margin-top: 4px; } .xmas-from { font-size: 13px; margin: 0 0 6px; } .xmas-ok { padding: 6px 18px; } }
+/* 화질 고르기 */
+.gfx-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-weight: 900; }
+.gfx-row > span { font-size: 14px; opacity: .85; }
+.gfx-btn { border: 2px solid rgba(0,0,0,.12); background: rgba(255,255,255,.85); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 900; cursor: pointer; color: #555; }
+.gfx-btn.on { background: #ffd54f; border-color: #ffb300; color: #5a3d00; box-shadow: 0 2px 0 #e0a000; }

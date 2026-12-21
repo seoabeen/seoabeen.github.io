@@ -1,15 +1,18 @@
 // 화면 그리기(렌더러), 조명, 장면 전환
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GFX } from './gfx.js?v=12211610';
 
 export const engine = {
   renderer: null, current: null, clock: new THREE.Clock(), env: null, time: 0,
 
   init(canvas) {
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    // 화질: 예쁘게(그대로) · 보통(해상도↓, 단순 그림자) · 가볍게(해상도↓↓, 그림자·매끈처리 끔)
+    const r = new THREE.WebGLRenderer({ canvas, antialias: GFX === 'high', alpha: true, preserveDrawingBuffer: true, powerPreference: GFX === 'high' ? 'default' : 'high-performance' });
+    const dpr = window.devicePixelRatio || 1;
+    r.setPixelRatio(GFX === 'high' ? Math.min(dpr, 1.6) : GFX === 'mid' ? Math.min(dpr, 1.1) : Math.min(dpr, 1) * 0.75);
     r.setSize(innerWidth, innerHeight);
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = GFX !== 'low'; r.shadowMap.type = GFX === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer = r;
@@ -53,8 +56,8 @@ export const engine = {
     scene.environmentIntensity = 0.55;
     const hemi = new THREE.HemisphereLight('#ffffff', '#b9a68f', 1.1); scene.add(hemi);
     const sun = new THREE.DirectionalLight('#fff4e0', 1.9);
-    sun.position.set(12, 20, 8); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.position.set(12, 20, 8); sun.castShadow = GFX !== 'low';
+    sun.shadow.mapSize.set(GFX === 'high' ? 1024 : 512, GFX === 'high' ? 1024 : 512);
     const s = sun.shadow.camera; s.left = -22; s.right = 22; s.top = 22; s.bottom = -22; s.near = 1; s.far = 70;
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);

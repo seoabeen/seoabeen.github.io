@@ -1,6 +1,7 @@
 // 하트, 쿨쿨, 반짝이, 연기 같은 작은 효과
 import * as THREE from 'three';
-import { textSprite } from './assets.js?v=12141748';
+import { GFX } from './gfx.js?v=12211610';
+import { textSprite } from './assets.js?v=12211610';
 
 const texCache = {};
 function emojiSprite(ch, size) {
@@ -45,6 +46,7 @@ export class Effects {
     }, end: () => { pet.root.scale.setScalar(1); this.sparkle(pos.clone().setY(h * 0.6), big ? 12 : 6); if (big) this.hearts(pos.clone().setY(h + 0.3), 3); } });
   }
   spawn(ch, pos, { n = 1, size = 0.45, rise = 1.2, life = 1.2, spread = 0.4, vel = null } = {}) {
+    if (GFX === 'low' && n > 1) n = Math.ceil(n / 2);   // 가볍게: 반짝이 수 절반
     for (let i = 0; i < n; i++) {
       const s = emojiSprite(ch, size);
       s.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * spread, Math.random() * 0.2, (Math.random() - 0.5) * spread));

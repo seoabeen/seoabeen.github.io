@@ -1,27 +1,28 @@
 // 화면(UI) — Gemini 버전의 배치(상단 알약 HUD, 좌우 독, 하단 가방·교환·사진·점프)를 기본 틀로 사용
-import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12141748';
-import { raceUI } from './race.js?v=12141748';
-import { morphBlocks, morphOf } from './actors.js?v=12141748';
-import { S, t, LANG } from './strings.js?v=12141748';
-import { store, P, F, today } from './save.js?v=12141748';
-import * as A from './assets.js?v=12141748';
-import { engine } from './engine.js?v=12141748';
-import { input } from './input.js?v=12141748';
-import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12141748';
-import { app } from './app.js?v=12141748';
-import { shopList, itemById } from './accessories.js?v=12141748';
-import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12141748';
-import { applyLang, otherName } from './i18n.js?v=12141748';
-import { openLayoutEditor } from './editor.js?v=12141748';
-import { villageMapImage, toU, toV } from './layout.js?v=12141748';
-import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12141748';
-import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12141748';
-import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12141748';
+import { VILLAGES, VILLAGE_BY_ID, GRADES, GRADE_BY_ID, SNACKS, RULES, PROFILES, HOUSE_COLORS, HOUSE_EFFECTS, HOUSE_DESIGNS, HOUSE_SURFACES, HOUSE_SIZES } from './config.js?v=12211610';
+import { raceUI } from './race.js?v=12211610';
+import { morphBlocks, morphOf } from './actors.js?v=12211610';
+import { S, t, LANG } from './strings.js?v=12211610';
+import { store, P, F, today } from './save.js?v=12211610';
+import { GFX, GFX_LABEL, setGfx } from './gfx.js?v=12211610';
+import * as A from './assets.js?v=12211610';
+import { engine } from './engine.js?v=12211610';
+import { input } from './input.js?v=12211610';
+import { sfx, unlockAudio, setMusicVolume } from './audio.js?v=12211610';
+import { app } from './app.js?v=12211610';
+import { shopList, itemById } from './accessories.js?v=12211610';
+import { furnitureCatalog, YARD_SLOTS } from './interior.js?v=12211610';
+import { applyLang, otherName } from './i18n.js?v=12211610';
+import { openLayoutEditor } from './editor.js?v=12211610';
+import { villageMapImage, toU, toV } from './layout.js?v=12211610';
+import { camMode, setCamMode, CAM_PRESETS } from './world.js?v=12211610';
+import { RIDES, rideQuest, claimRide, applyRide, rideIcon, rideName, NEED } from './rides.js?v=12211610';
+import { funUI, pf, ff, FISH, funImg, fishLove, SNACK_DESC, silhouette } from './fun.js?v=12211610';
 import {
   PETS, PET, state, me, sibling, petInfo, owns, seen, ownedIds, dexCount, rec, giveEgg, save, setPartner, addToTeam,
   removeFromTeam, tradable, doTrade, undoableTrade, undoTrade, favSnack, trickLevel, rand, addCoopStar,
   trainers, metTrainers, acceptChance, tierOf, hooks, nick,
-} from './game.js?v=12141748';
+} from './game.js?v=12211610';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const rc = (el, ...kids) => el?.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
@@ -265,8 +266,14 @@ export const ui = {
       h('div', { class: 'login-sub' }, S.chooseProfile),
       h('div', { class: 'profile-cards' }, ...PROFILES.map(card)),
       h('button', { class: 'btn together', onclick: () => app.go.start('seoah', true) }, '👧👦 ' + S.playTogether, h('small', {}, S.playTogetherSub)),
+      this.gfxRow(),
       h('div', { id: 'install-slot' })));
     this.offerInstall();
+  },
+  /** 화질 고르기 (이 기기에만 적용, 바꾸면 다시 불러옴) */
+  gfxRow() {
+    return h('div', { class: 'gfx-row' }, h('span', {}, '🎨 화질'),
+      ...['high', 'mid', 'low'].map(k => h('button', { class: 'gfx-btn' + (GFX === k ? ' on' : ''), onclick: e => { e.stopPropagation(); if (GFX === k) return; this.toast(GFX_LABEL[k] + ' 화질로 바꿀게요~'); setGfx(k, () => store.flush()); } }, GFX_LABEL[k])));
   },
   // 컴퓨터: 클로드 데스크톱 앱에서 열면 '바탕화면 앱으로 설치' 버튼 (아이콘 하나로 바로 실행)
   async offerInstall() {
@@ -835,6 +842,7 @@ export const ui = {
     this.open('⚙️ ' + S.settings.title, h('div', { class: 'list' },
       h('div', { class: 'srow' }, h('div', {}, h('b', {}, '👤 ' + S.settings.profile), h('div', { class: 'small' }, S.settings.profileSub)), h('button', { class: 'btn small', onclick: () => { this.close(); app.go.title(true); } }, S.settings.open)),
       h('div', { class: 'srow' }, h('b', {}, S.ui.music), music, h('b', {}, S.ui.sound), sfxv),
+      h('div', { class: 'srow' }, h('div', {}, this.gfxRow(), h('div', { class: 'small' }, '이 기기에만 적용돼요. 버벅이면 가볍게로 바꿔 보세요 (바꾸면 처음 화면으로 돌아가요)'))),
       h('div', { class: 'srow lock' }, h('div', {}, h('b', {}, '🔒 ' + S.settings.lockTitle)), h('button', { class: 'btn small orange', onclick: () => this.pinPad(() => this.parentPanel('give')) }, S.settings.open)),
       (() => { let log = []; try { log = JSON.parse(localStorage.getItem('seoabeen.errlog') || '[]'); } catch {} // 오류 기록 (아빠 확인용)
         return log.length ? h('details', { class: 'srow errlog' }, h('summary', {}, `🛠 ${LANG === 'ko' ? '오류 기록' : 'Error log'} (${log.length}) · ${document.getElementById('build-tag')?.textContent || ''}`),
@@ -887,9 +895,9 @@ export const ui = {
         h('h3', {}, '🎄 크리스마스 편지'), (() => {
           const row = h('div', { class: 'row wrap' });
           const draw = () => { const on = !!F().xmasOn; rc(row,
-            h('button', { class: 'tag' + (on ? ' on' : ''), onclick: () => import('./xmas.js?v=12141748').then(x => { x.setXmas(true); this.toast('🎄 편지 켜짐: 게임을 시작하면 서아·서빈이에게 한 번씩 나와요'); draw(); }) }, (on ? '✅ ' : '') + '편지 켜기'),
-            h('button', { class: 'tag' + (on ? '' : ' on'), onclick: () => import('./xmas.js?v=12141748').then(x => { x.setXmas(false); this.toast('편지 꺼짐'); draw(); }) }, (on ? '' : '✅ ') + '편지 끄기'),
-            h('button', { class: 'tag', onclick: () => import('./xmas.js?v=12141748').then(x => x.showXmasLetter()) }, '👀 미리보기')); };
+            h('button', { class: 'tag' + (on ? ' on' : ''), onclick: () => import('./xmas.js?v=12211610').then(x => { x.setXmas(true); this.toast('🎄 편지 켜짐: 게임을 시작하면 서아·서빈이에게 한 번씩 나와요'); draw(); }) }, (on ? '✅ ' : '') + '편지 켜기'),
+            h('button', { class: 'tag' + (on ? '' : ' on'), onclick: () => import('./xmas.js?v=12211610').then(x => { x.setXmas(false); this.toast('편지 꺼짐'); draw(); }) }, (on ? '' : '✅ ') + '편지 끄기'),
+            h('button', { class: 'tag', onclick: () => import('./xmas.js?v=12211610').then(x => x.showXmasLetter()) }, '👀 미리보기')); };
           draw(); return row; })(),
         h('div', { class: 'test-box' }, h('h3', {}, '🧪 ' + S.pp.testCoop), h('p', { class: 'small' }, S.pp.testCoopInfo),
           h('div', { class: 'row wrap' },

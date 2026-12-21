@@ -1,10 +1,10 @@
 // 탈것: 마을마다 하나씩. 그 마을 미션(도장 · 펫 5마리 · 숨은 알 3개)을 다 하면 받아요.
 import * as THREE from 'three';
-import * as A from './assets.js?v=12141748';
-import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12141748';
-import { P } from './save.js?v=12141748';
-import { state, me, ownedIds, petInfo, save } from './game.js?v=12141748';
-import { LANG, S, t } from './strings.js?v=12141748';
+import * as A from './assets.js?v=12211610';
+import { VILLAGE_BY_ID, VILLAGES } from './config.js?v=12211610';
+import { P } from './save.js?v=12211610';
+import { state, me, ownedIds, petInfo, save } from './game.js?v=12211610';
+import { LANG, S, t } from './strings.js?v=12211610';
 
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 export const RIDES = [

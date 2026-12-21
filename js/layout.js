@@ -1,9 +1,9 @@
 // 마을 배치도 → 3D 마을: 바닥 그림(길·광장·물·용암), 못 가는 곳 격자, 장식 만들기
 import * as THREE from 'three';
-import { TILE_SIZE } from './data/tiles.js?v=12141748';
-import { packUrl } from './pack.js?v=12141748';
-import { LAYOUTS } from './data/layouts.js?v=12141748';
-import { F } from './save.js?v=12141748';
+import { TILE_SIZE } from './data/tiles.js?v=12211610';
+import { packUrl } from './pack.js?v=12211610';
+import { LAYOUTS } from './data/layouts.js?v=12211610';
+import { F } from './save.js?v=12211610';
 
 // 그림 비율(16:9)과 같은 크기의 마을. 끝에서 끝까지 걸어서 약 27초
 export const MAP_W = 120, MAP_D = 67.5;
