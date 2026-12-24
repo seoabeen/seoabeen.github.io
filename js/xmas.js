@@ -1,5 +1,5 @@
 // 크리스마스 편지 — 아빠가 켜 두면 게임을 시작할 때 아이마다 한 번 아빠 편지를 띄움
-import { P, F, store } from './save.js?v=12211619';
+import { P, F, store } from './save.js?v=12250825';
 
 /** 아빠가 켜 두면(F().xmasOn) 게임을 시작할 때 아이마다 한 번 편지를 띄움. 다시 켜면 다시 한 번 */
 export function maybeXmasLetter(ids) {

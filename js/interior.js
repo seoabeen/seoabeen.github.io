@@ -1,18 +1,18 @@
 // 건물 내부(2.5D): 마을당 빈 방 그림 1장 + 3D 가구·러그·NPC·펫, 그리고 '내 집 꾸미기'
-import { makeFrames } from './fun.js?v=12211619';
-import { chatterUpdate } from './chatter.js?v=12211619';
+import { makeFrames } from './fun.js?v=12250825';
+import { chatterUpdate } from './chatter.js?v=12250825';
 import * as THREE from 'three';
-import { engine, disposeScene } from './engine.js?v=12211619';
-import { VILLAGE_BY_ID, WORLD, SIZES, FURNITURE_PRICE, HOUSE_COLORS, BUILDINGS, HOUSE_SIZES } from './config.js?v=12211619';
-import { S, t, LANG } from './strings.js?v=12211619';
-import * as A from './assets.js?v=12211619';
-import { Kid, Pet, Npc } from './actors.js?v=12211619';
-import { Effects } from './effects.js?v=12211619';
-import { input } from './input.js?v=12211619';
-import { sfx, playBgm } from './audio.js?v=12211619';
-import { app } from './app.js?v=12211619';
-import { P } from './save.js?v=12211619';
-import { state, me, giveEgg, save } from './game.js?v=12211619';
+import { engine, disposeScene } from './engine.js?v=12250825';
+import { VILLAGE_BY_ID, WORLD, SIZES, FURNITURE_PRICE, HOUSE_COLORS, BUILDINGS, HOUSE_SIZES } from './config.js?v=12250825';
+import { S, t, LANG } from './strings.js?v=12250825';
+import * as A from './assets.js?v=12250825';
+import { Kid, Pet, Npc } from './actors.js?v=12250825';
+import { Effects } from './effects.js?v=12250825';
+import { input } from './input.js?v=12250825';
+import { sfx, playBgm } from './audio.js?v=12250825';
+import { app } from './app.js?v=12250825';
+import { P } from './save.js?v=12250825';
+import { state, me, giveEgg, save } from './game.js?v=12250825';
 
 let ROOM_W = 12, ROOM_D = 9; // 내 집은 평수에 따라 바뀜
 

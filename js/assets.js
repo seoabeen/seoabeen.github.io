@@ -1,14 +1,14 @@
 // 3D 파일 불러오기 + 파일이 없을 때 쓰는 임시 모형(점토 인형 느낌)
 import * as THREE from 'three';
-import { GFX, TEX_MAX } from './gfx.js?v=12211619';
+import { GFX, TEX_MAX } from './gfx.js?v=12250825';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
-import { VILLAGE_BY_ID, GRADE_BY_ID, SIZES } from './config.js?v=12211619';
-import { petInfo } from './game.js?v=12211619';
-import { F, P } from './save.js?v=12211619';
-import { packedFile } from './pack.js?v=12211619';
-import { PROP_KINDS, DECO_TO_KIND, KIND_HEIGHT } from './data/propkinds.js?v=12211619';
+import { VILLAGE_BY_ID, GRADE_BY_ID, SIZES } from './config.js?v=12250825';
+import { petInfo } from './game.js?v=12250825';
+import { F, P } from './save.js?v=12250825';
+import { packedFile } from './pack.js?v=12250825';
+import { PROP_KINDS, DECO_TO_KIND, KIND_HEIGHT } from './data/propkinds.js?v=12250825';
 
 const M = window.ASSET_MANIFEST || { pets: {}, pets2d: {}, files: {}, icons: {}, bgm: {} };
 export const manifest = M;

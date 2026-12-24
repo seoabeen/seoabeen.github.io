@@ -1,14 +1,16 @@
 // 기기끼리 실시간 같이 놀기 (온라인 페이지 전용)
 // 같은 페이지를 연 다른 기기(PC·아이패드)의 아이 위치를 받아서, 같은 마을에 있으면 화면에 보여 줌.
 // 저장되는 건 없고 "지금 열려 있는 사람"끼리만 주고받아요. 집에서 실행하는 버전은 그냥 혼자 놀기.
-import { PROFILES, VILLAGE_BY_ID } from './config.js?v=12211619';
-import { S, t } from './strings.js?v=12211619';
+import { PROFILES, VILLAGE_BY_ID } from './config.js?v=12250825';
+import { S, t, LANG } from './strings.js?v=12250825';
+import { app } from './app.js?v=12250825';
+const L = (ko, en) => (LANG === 'ko' ? ko : en);
 
 const IDS = new Set(PROFILES.map(p => p.id));
 const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
 
 export const net = {
-  room: null, peers: [], lastPub: 0, listeners: new Set(),
+  room: null, peers: [], lastPub: 0, listeners: new Set(), here: null, pillKey: '',
 
   async init() {
     if (!window.claude?.use) return;
@@ -48,19 +50,30 @@ export const net = {
   placeName(sc) {
     if (sc === 'plaza') return S.zone.plaza;
     if (sc?.startsWith('v:') && VILLAGE_BY_ID[sc.slice(2)]) return t(S.vname, { v: VILLAGE_BY_ID[sc.slice(2)].en });
+    if (sc === 'x:Mine') return L('광산', 'Mine');
     return S.net.elsewhere;
   },
 
-  /** 화면 위 작은 표시: "🟢 👦 서빈 · 풀마을" */
+  /** 화면 위 작은 표시: "🟢 👦 Seobeen · Plaza ▶" — 누르면 친구가 있는 곳으로 가요 */
+  canGo(sc) { return sc === 'plaza' || sc === 'x:Mine' || (sc?.startsWith('v:') && !!VILLAGE_BY_ID[sc.slice(2)]); },
+  goTo(sc) {
+    if (!this.canGo(sc) || sc === this.here) return;
+    try { app.ui?.close?.(true); } catch { /* */ }
+    if (sc === 'plaza') app.go?.plaza(); else if (sc === 'x:Mine') app.go?.mine(); else app.go?.village(sc.slice(2));
+  },
   renderPill() {
     let el = document.getElementById('net-pill');
     const list = this.remoteKids();
-    if (!list.length) { el?.remove(); return; }
+    if (!list.length) { el?.remove(); this.pillKey = ''; return; }
+    const key = this.here + '|' + list.map(r => r.peer + r.kid.p + r.sc).join(',') + LANG;
+    if (el && key === this.pillKey) return; // 바뀐 게 없으면 그대로 (누르는 중에 다시 그리지 않게)
+    this.pillKey = key;
     if (!el) { el = document.createElement('div'); el.id = 'net-pill'; document.body.appendChild(el); }
     el.replaceChildren(...list.map(r => {
-      const prof = PROFILES.find(p => p.id === r.kid.p);
-      const d = document.createElement('div'); d.className = 'net-row';
-      d.textContent = `🟢 ${prof?.emoji || ''} ${prof?.en || ''} · ${this.placeName(r.sc)}`;
+      const prof = PROFILES.find(p => p.id === r.kid.p), same = r.sc === this.here, go = !same && this.canGo(r.sc);
+      const d = document.createElement(go ? 'button' : 'div'); d.className = 'net-row' + (go ? ' go' : '');
+      d.textContent = `🟢 ${prof?.emoji || ''} ${prof?.en || ''} · ` + (same ? L('같이 있어요!', 'Right here!') : this.placeName(r.sc) + (go ? L('  ▶ 가기', '  ▶ Go') : ''));
+      if (go) d.onclick = e => { e.stopPropagation(); this.goTo(r.sc); };
       return d;
     }));
   },

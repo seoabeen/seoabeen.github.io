@@ -1,7 +1,7 @@
 // 화면 그리기(렌더러), 조명, 장면 전환
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GFX, FOG, SHOW_FPS } from './gfx.js?v=12211619';
+import { GFX, FOG, SHOW_FPS } from './gfx.js?v=12250825';
 
 export const engine = {
   renderer: null, current: null, clock: new THREE.Clock(), env: null, time: 0,

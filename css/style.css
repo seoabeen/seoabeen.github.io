@@ -81,7 +81,9 @@ h2, h3 { margin: 6px 0 10px; }
 .c-blue2 { background: linear-gradient(180deg, #4fc3f7, #0277bd); }
 .cam-btn { font-size: 26px; }
 #net-pill { position: fixed; top: 112px; left: 14px; z-index: 30; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
-#net-pill .net-row { background: rgba(255,255,255,.92); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 14px; color: #2b3a4a; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+#net-pill .net-row { background: rgba(255,255,255,.92); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 14px; color: #2b3a4a; box-shadow: 0 2px 0 rgba(0,0,0,.15); border: 0; font-family: inherit; text-align: left; }
+#net-pill .net-row.go { pointer-events: auto; cursor: pointer; background: #fff7c2; box-shadow: 0 3px 0 #e0b400; }
+#net-pill .net-row.go:active { transform: translateY(2px); box-shadow: 0 1px 0 #e0b400; }
 .c-orange2 { background: linear-gradient(180deg, #ff7043, #d84315); }
 .badge-num { position: absolute; top: -4px; right: -2px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #ff1744; border: 2px solid #fff; color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
 
@@ -459,7 +461,8 @@ button.res-pill { cursor: pointer; font-family: inherit; }
   .rico { width: 17px; height: 17px; font-size: 13px; line-height: 17px; }
   .gear-btn { width: 34px; height: 34px; font-size: 16px; border-width: 2px; box-shadow: 0 3px 0 #1565c0; }
   .gico { width: 20px; height: 20px; font-size: 16px; }
-  #goal-banner, #net-pill { display: none; }
+  #goal-banner { display: none; }
+  #net-pill { top: 44px; left: 64px; } #net-pill .net-row { font-size: 12px; padding: 3px 10px; }
   /* 양옆 버튼: 위 알약과 안 겹치게 아래로, 작게 */
   .side-dock { top: 44px; bottom: 8px; transform: none; justify-content: center; gap: 3px; }
   #left-dock { left: 6px; } #right-dock { right: 6px; }

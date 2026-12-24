@@ -1,21 +1,21 @@
 // 걸어 다니는 3D 장소(광장·마을)의 공통 기능: 충돌, 아이 이동·점프, 카메라(회전·줌), 가림 처리
 import * as THREE from 'three';
-import { chatterUpdate } from './chatter.js?v=12211619';
-import { applyRide, RIDE_SPEED } from './rides.js?v=12211619';
-import { engine, disposeScene } from './engine.js?v=12211619';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12211619';
-import * as A from './assets.js?v=12211619';
-import { Kid, Pet, morphBlocks } from './actors.js?v=12211619';
-import { Effects } from './effects.js?v=12211619';
-import { input } from './input.js?v=12211619';
-import { sfx } from './audio.js?v=12211619';
-import { app } from './app.js?v=12211619';
-import { P } from './save.js?v=12211619';
-import { state, petInfo } from './game.js?v=12211619';
-import { net } from './net.js?v=12211619';
-import { setupTrain, trainUpdate } from './fun.js?v=12211619';
-import { PROFILES } from './config.js?v=12211619';
-import { S, t } from './strings.js?v=12211619';
+import { chatterUpdate } from './chatter.js?v=12250825';
+import { applyRide, RIDE_SPEED } from './rides.js?v=12250825';
+import { engine, disposeScene } from './engine.js?v=12250825';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12250825';
+import * as A from './assets.js?v=12250825';
+import { Kid, Pet, morphBlocks } from './actors.js?v=12250825';
+import { Effects } from './effects.js?v=12250825';
+import { input } from './input.js?v=12250825';
+import { sfx } from './audio.js?v=12250825';
+import { app } from './app.js?v=12250825';
+import { P } from './save.js?v=12250825';
+import { state, petInfo } from './game.js?v=12250825';
+import { net } from './net.js?v=12250825';
+import { setupTrain, trainUpdate } from './fun.js?v=12250825';
+import { PROFILES } from './config.js?v=12250825';
+import { S, t } from './strings.js?v=12250825';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -280,16 +280,17 @@ export class World {
   }
 
   // ---------- 실시간 같이 놀기: 다른 기기의 아이를 이 마을에 보여 주기 ----------
-  netKey() { return this.vid ? 'v:' + this.vid : 'plaza'; }
+  netKey() { return this.vid ? 'v:' + this.vid : (this.constructor.name === 'Plaza' ? 'plaza' : 'x:' + this.constructor.name); }
   netExtra() { return { eg: null, be: null }; }
   ghostKids() { return [...this.ghosts.values()].map(g => g.kid).filter(Boolean); }
   friendHere() { return this.ghostKids().length > 0; }
   netUpdate(dt, time) {
     if (!net.room) return;
     const key = this.netKey(), r2 = v => Math.round(v * 100) / 100;
+    if (net.here !== key) { net.here = key; net.renderPill(); }
     net.publish({ sc: key, ...this.netExtra(), k: this.kids.map(k => ({ p: k.profileId, x: r2(k.pos.x), z: r2(k.pos.z), y: r2(k.yaw), mx: r2(k.lastMove?.x || 0), mz: r2(k.lastMove?.z || 0), j: r2(k.jumpY || 0), pet: k.partner?.pid || null })) });
     const mine = new Set(this.kids.map(k => k.profileId)), want = new Map();
-    for (const r of net.remoteKids()) if (r.sc === key && !mine.has(r.kid.p)) want.set(r.peer + '/' + r.kid.p, r.kid);
+    for (const r of net.remoteKids()) if (r.sc === key) want.set(r.peer + '/' + r.kid.p, r.kid); // 같은 아이를 골랐어도 다른 기기면 보여요
     for (const [id, g] of this.ghosts) if (!want.has(id)) { this.removeGhost(g); this.ghosts.delete(id); }
     for (const [id, e] of want) {
       let g = this.ghosts.get(id);

@@ -1,15 +1,15 @@
 // 알 부화: 둥지 위에 알을 올리고 톡톡 5번. 등급별 연출이 다름
 import * as THREE from 'three';
-import { engine, disposeScene } from './engine.js?v=12211619';
-import { VILLAGE_BY_ID } from './config.js?v=12211619';
-import { S } from './strings.js?v=12211619';
-import * as A from './assets.js?v=12211619';
-import { Pet } from './actors.js?v=12211619';
-import { Effects } from './effects.js?v=12211619';
-import { sfx, playBgm } from './audio.js?v=12211619';
-import { app } from './app.js?v=12211619';
-import { me, rollEgg, applyHatch, save, state } from './game.js?v=12211619';
-import { TILE_SETS, loadTiles } from './data/tiles.js?v=12211619';
+import { engine, disposeScene } from './engine.js?v=12250825';
+import { VILLAGE_BY_ID } from './config.js?v=12250825';
+import { S } from './strings.js?v=12250825';
+import * as A from './assets.js?v=12250825';
+import { Pet } from './actors.js?v=12250825';
+import { Effects } from './effects.js?v=12250825';
+import { sfx, playBgm } from './audio.js?v=12250825';
+import { app } from './app.js?v=12250825';
+import { me, rollEgg, applyHatch, save, state } from './game.js?v=12250825';
+import { TILE_SETS, loadTiles } from './data/tiles.js?v=12250825';
 
 export class Hatchery {
   constructor() {
