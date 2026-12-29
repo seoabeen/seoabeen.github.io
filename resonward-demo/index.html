@@ -355,8 +355,16 @@ header h1{font-size:24px;line-height:1.1}header h1 .hb{display:flex;gap:6px;marg
 .rint{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,6,5,.82);color:#f4e7c8;pointer-events:none;animation:rint 2.4s ease-in-out forwards;text-align:center;padding:20px}
 .rint .gl{font:900 64px 'Gowun Batang',serif;color:#d8a533;line-height:1}.rint b{font:900 22px 'Gowun Batang',serif;margin-top:8px}.rint p{font:400 16px 'Gowun Batang',serif;margin:10px 0 0;max-width:320px}.rint small{margin-top:10px;font:12px 'Noto Sans KR',sans-serif;color:#c9b99a;max-width:320px}
 @keyframes rint{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
-.opn{position:fixed;inset:0;z-index:90;background:#0b0907;color:#f4e7c8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;cursor:pointer}
-.opn p{font:400 18px/1.7 'Gowun Batang',serif;margin:0;max-width:360px;opacity:0;transition:opacity 1.2s}.opn p.on{opacity:1}.opn small{position:absolute;bottom:22px;font:12px 'Noto Sans KR',sans-serif;color:#8a7d6a}
+.opn{position:fixed;inset:0;z-index:90;background:#0b0907;color:#f4e7c8;cursor:pointer;overflow:hidden;transition:opacity .4s;user-select:none;-webkit-user-select:none}
+.opn.out{opacity:0;pointer-events:none}
+.opn canvas{position:absolute;top:0;left:50%;height:100%;width:min(100%,62dvh);transform:translateX(-50%)}
+.opn::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(rgba(8,6,5,0),rgba(8,6,5,.74) 48%,rgba(8,6,5,.95));pointer-events:none}
+.opT{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:max(74px,9.5dvh);width:min(400px,100% - 40px);display:flex;flex-direction:column;gap:9px;text-align:center}
+.opn p{font:400 18px/1.65 'Gowun Batang',serif;margin:0;word-break:keep-all;text-wrap:balance;white-space:pre-line;opacity:0;transform:translateY(6px);transition:opacity .9s,transform .9s;text-shadow:0 1px 8px #000,0 0 3px #000}.opn p.on{opacity:1;transform:none}
+.opD{position:absolute;z-index:1;left:0;right:0;bottom:50px;display:flex;gap:7px;justify-content:center}.opD i{width:6px;height:6px;border-radius:50%;background:#f4e7c8;opacity:.28}.opD i.on{opacity:.6}.opD i.now{opacity:1;background:#e8c27a;width:18px;border-radius:4px}
+.opn small{position:absolute;z-index:1;left:0;right:0;bottom:20px;text-align:center;font:13px 'Noto Sans KR',sans-serif;color:#c9b99a}
+.opn .opK{position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));right:12px;width:auto;min-height:44px;margin:0;padding:0 16px;border-radius:22px;border:1px solid rgba(244,231,200,.35);background:rgba(12,9,7,.55);color:#f4e7c8;font:400 14px 'Noto Sans KR',sans-serif}
+@media(max-height:680px){.opn p{font-size:16px;line-height:1.55}.opT{bottom:60px;gap:6px}.opD{bottom:42px}.opn small{bottom:14px}}
 .endq{font:400 14px/1.6 'Gowun Batang',serif;background:rgba(0,0,0,.06);border-left:3px solid var(--gold);padding:8px 10px;text-align:left}
 #ttl{position:fixed;inset:0;z-index:88;display:none;flex-direction:column;align-items:center;justify-content:space-between;background:#10151b url(a/277847d2c57f429eff36e055921735e3.webp) 50% 0/cover no-repeat;color:#f4e7c8;text-align:center;padding:max(6.5vh,22px) 24px max(5vh,24px);overflow-y:auto}
 #ttl.on{display:flex}#ttl::before{content:"";position:fixed;inset:0;background:linear-gradient(rgba(9,12,16,.35),rgba(9,12,16,0) 34%,rgba(9,12,16,0) 56%,rgba(9,12,16,.72) 78%,rgba(9,12,16,.94));pointer-events:none}@media(min-aspect-ratio:7/10){#ttl{background-size:auto 100%;background-position:50% 50%}#ttl::before{background:linear-gradient(rgba(9,12,16,.35),rgba(9,12,16,0) 34%,rgba(9,12,16,0) 56%,rgba(9,12,16,.72) 78%,rgba(9,12,16,.94)),linear-gradient(90deg,#10151b calc(50% - 28.2dvh),rgba(16,21,27,0) calc(50% - 16dvh),rgba(16,21,27,0) calc(50% + 16dvh),#10151b calc(50% + 28.2dvh))}}#ttl>*{position:relative}
@@ -856,7 +864,6 @@ const REG={r1:{n:'갈대 들판',g:'葦',d:'입문 지역 · 특별 규칙 없�
  r6:{n:'저승 문턱',g:'冥',d:'결계 한도 −5 · 엘리트가 더 자주 나옴 · 망령 출몰',boss:'저승사자 · 야차 · 아수라',req:'r5',hp:.95,b10:'b6',b15:'y6',b20:'B6'},
  r7:{n:'설산',g:'雪',d:'눈길이 험해 엽전 상점이 없음 · 줄 4개 · 두 웨이브마다 제단 자리가 저절로 열림',boss:'설녀 · 설인 · 빙룡',req:'r6',hid:1,hp:1.76,b10:'i7',b15:'b7',b20:'B7'}};
 const ENTRY={r7:'지도에 없던 길. 눈 위에는 발자국이 하나도 없다.',r1:'바람 소리가 어긋나기 시작했다.',r2:'안개 너머에서 오래된 그림자들이 고개를 든다.',r3:'가라앉은 한(恨)이 진흙 바닥에서 끓어오른다.',r4:'결계의 빗장은 바깥이 아니라 안에서 열려 있었다.',r5:'메마른 대지가 갈라지며, 억눌렸던 분노가 쏟아진다.',r6:'끊어진 줄을 잇고, 스승이 남긴 마지막 곡을 끝내라.'};
-const OPENING=['스승은 결계를 깨고 어둠 속으로 사라졌다.','그를 의심하지 못했던 대가로 스스로 눈을 가리고, 그가 남긴 부서진 거문고를 들었다.','그가 열어젖힌 틈으로 쏟아지는 요괴들을 내 손으로 틀어막으며, 배신자의 뒤를 쫓는다.'];
 const bossesOf=r=>[REG[r].b10,REG[r].b15,REG[r].b20].filter(Boolean);
 const regInfo=r=>{const o=META.reg[r]||(META.reg[r]={best:0,stars:[0,0,0],clear:0});['best','free'].forEach(k=>{if(o[k]>WV[r].L)o[k]=WV[r].L});return o};
 const END6=['r1','r2','r3','r4','r5','r6'],endN=()=>END6.filter(q=>regInfo(q).clear>0).length,endOpen=()=>endN()===6;
@@ -3095,8 +3102,59 @@ function hidCheck(){if(!META.tut)return false;
 const OLDUP={ink:8,spirit:12,barrier:15,hp:15,shop:18,charm:20,relicA:20,relicB:28,relicPick:30,startRelic:40};
 function migrateKnots(){colFix();if(META.knV===1)return;let b=0;for(const k in OLDUP)if(META.up[k]){b+=OLDUP[k];delete META.up[k]}META.silk+=b;META.knV=1;META.knBack=b;saveMeta()}
 function regionIntro(r){document.querySelectorAll('.rint').forEach(e=>e.remove());const d=document.createElement('div');d.className='rint';d.innerHTML=`<span class="gl">${REG[r].g}</span><b>${REG[r].n}</b><p>${ENTRY[r]}</p><small>${REG[r].d}</small>`;document.body.appendChild(d);setTimeout(()=>d.remove(),2500)}
-function opening(done){const o=document.createElement('div');o.className='opn';o.innerHTML=OPENING.map(t=>`<p>${t}</p>`).join('')+'<small>눌러서 계속</small>';document.body.appendChild(o);const P=o.querySelectorAll('p');let i=0;const step=()=>{if(i<P.length){P[i++].classList.add('on');tm=setTimeout(step,2300)}};let tm=setTimeout(step,300);
-  o.onclick=()=>{if(i<P.length){clearTimeout(tm);P.forEach(p=>p.classList.add('on'));i=P.length;return}o.remove();META.op=1;saveMeta();done&&done()}}
+/* 움직이는 오프닝 (12/29): 장면마다 이어지는 그림을 넘기고 거문고 소리를 얹는다.
+   q=[그림 번호, 머무는 ms] 순서, 끝나면 lp 번째부터 되풀이. ln=[나오는 ms, 글]. cu=[ms, 소리] */
+const OPA={"s1":["a/25122ca7efd1f355ce116ac5e402c73b.webp","a/1af9299127463c426020a0b6c5b74f7b.webp","a/f5f12c2088dc727ab666ae68074fa554.webp","a/9d38cd5465d625a4473e8488ba36e8ba.webp"],"s2":["a/8390fd3cb0757351f7c2c76c63037d34.webp","a/cd6666a1917c027e2eb884a8a3a4ce6f.webp","a/464a15127b35000dd7cb0379816f5165.webp"],"s3":["a/a373a00f25b14caa74d859a322395103.webp","a/1fd8dd782166e0b2a6a4a3cd5d398656.webp","a/b241172e111ebb8bcc669fb456db8ca8.webp","a/fdbad21fedf98071540a7fc45e6e9d0c.webp"],"s4":["a/04cba237e4d5f5e2566247280918bed0.webp","a/b85abc676feed186bb2e445cf07e6c10.webp","a/34acd3ce0476f3c2dadf3b95f3d7222a.webp","a/17edfe48a222312f40c77750d45c5121.webp","a/9125d3102592658a99e5ba0b17a1b9c1.webp"],"s5":["a/00142e5568328ec71c3c7e9ea80f6365.webp","a/e2eae26bb2f5d60b101895e471c85a03.webp","a/39df597b29afcb3150169ce9fedc5bc4.webp","a/4ace0a668e3ae769eea82575cb3903f0.webp"]};
+const OPS=[
+ {k:'s1',fx:'gold',ln:[[500,'아주 먼 옛날, 산과 강에는 정령이 살았다.'],[4300,'거문고가 울리면 정령들은 잠에서 깨어나, 사람들을 도와주었다.']],
+  q:[[0,3400],[1,1500],[2,1100],[3,800],[2,800],[3,800]],lp:2,cu:[[3200,196],[3700,262],[4200,294],[5000,392]],d:9000},
+ {k:'s2',fx:'gold',ln:[[500,'스승과 제자는 밤마다 나란히 앉아 거문고를 탔다.'],[4000,'정령들은 그 소리에서 힘을 얻어, 요괴를 가둔 결계를 지켰다.']],
+  q:[[0,1300],[1,750],[2,750]],lp:1,cu:[[1300,196],[2050,220],[2800,262],[3550,294],[4300,262],[5050,330],[5800,392]],d:8800},
+ {k:'s3',fx:'ember',ln:[[500,'그러던 어느 밤, 스승이 거문고의 세 줄을 끊고 사라졌다.'],[4300,'소리가 멎자 정령들은 다시 잠들었고, 결계가 무너져 요괴가 쏟아져 나왔다.']],
+  q:[[0,2100],[1,1900],[2,1100],[3,1e5]],lp:3,cu:[[2100,'snap'],[4000,'break'],[5500,'low']],d:9800},
+ {k:'s4',fx:'rain',ln:[[500,'곁에 있으면서도 아무것도 몰랐던 제자는, 제 눈을 가리고 소리만 믿기로 했다.'],[5000,'그런데 스승은 거문고를 부수지 않았다.\n세 줄만 끊고, 세 줄은 남겨 두었다.']],
+  q:[[0,2300],[1,1500],[2,1700],[3,1100],[4,1100]],lp:3,cu:[[2300,147],[3800,175],[5600,196]],d:10400},
+ {k:'s5',fx:'gold',ln:[[500,'남은 줄을 튕기자, 잠든 정령이 다시 깨어난다.'],[4000,'요괴를 막으며 스승을 쫓아라.\n왜 세 줄을 남겼는지, 그 답을 들으러.']],
+  q:[[0,1700],[1,1300],[2,1300],[3,700],[2,700]],lp:2,cu:[[1700,196],[2300,262],[2900,294],[4300,392]],d:0}];
+const OPIM={};
+function opLoad(){for(const s of OPS)if(!OPIM[s.k])OPIM[s.k]=(OPA[s.k]||[]).map(u=>{const i=new Image();i.src=u;i.decode&&i.decode().catch(()=>{});return i})}
+function opSnd(c){if(typeof c==='number')return ksPluck(c,2.2,.3,.55);
+  if(c==='snap'){ksPluck(392,.5,.4,1);setTimeout(()=>ksPluck(98,1.8,.36,.9),70);thud(.3,.25)}
+  else if(c==='break'){thud(.4,.6);tone(70,1.4,'sine',.3);[880,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.35,'triangle',.05),i*70))}
+  else if(c==='low')tone(55,1.8,'sine',.28)}
+function opening(done){
+  if(document.querySelector('.opn'))return;opLoad();
+  const o=document.createElement('div');o.className='opn';o.setAttribute('role','dialog');o.setAttribute('aria-label','오프닝 이야기');
+  o.innerHTML='<canvas></canvas><div class="opT" aria-live="polite"></div><div class="opD">'+OPS.map(()=>'<i></i>').join('')+'</div><button class="opK">건너뛰기</button><small></small>';
+  document.body.appendChild(o);
+  const cv=o.querySelector('canvas'),c=cv.getContext('2d'),T=o.querySelector('.opT'),D=o.querySelectorAll('.opD i'),sm=o.querySelector('small'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let W,H,k,n=-1,t=0,last=0,raf=0,li=0,ci=0,old=null,oa=0,over=0;const P=[];
+  const size=()=>{k=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*k;cv.height=H*k};size();addEventListener('resize',size);
+  const snap=()=>{const b=document.createElement('canvas');b.width=cv.width;b.height=cv.height;b.getContext('2d').drawImage(cv,0,0);return b};
+  const end=()=>{if(over)return;over=1;cancelAnimationFrame(raf);removeEventListener('resize',size);removeEventListener('keydown',key);o.classList.add('out');META.op=2;saveMeta();setTimeout(()=>o.remove(),420);done&&done()};
+  const go=()=>{if(n>=OPS.length-1)return end();old=n<0?null:snap();oa=1;n++;t=0;li=0;ci=0;P.length=0;T.innerHTML=OPS[n].ln.map(l=>'<p aria-hidden="true">'+l[1]+'</p>').join('');D.forEach((d,i)=>d.className=i<n?'on':i===n?'on now':'');sm.textContent='눌러서 넘기기'};
+  const line=()=>{const p=T.children[li++];p.removeAttribute('aria-hidden');p.classList.add('on');if(n===OPS.length-1&&li===OPS[n].ln.length)sm.textContent='눌러서 시작하기'};
+  /* 지금 보일 그림과 앞 그림, 겹치는 정도 */
+  const at=()=>{const q=OPS[n].q,lp=OPS[n].lp;let r=t,i=0,p=0;for(;;){if(r<q[i][1])return[q[i][0],p,r];r-=q[i][1];p=q[i][0];i++;if(i>=q.length)i=lp}};
+  const pic=(im,a)=>{if(!im||!im.complete||!im.naturalWidth||a<=0)return;const z=1.02+(still?0:Math.min(1,t/11000)*.05+(OPS[n].k==='s3'&&t>5100?Math.min(1,(t-5100)/4000)*.09:0)),s=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,w=im.naturalWidth*s,h=im.naturalHeight*s;c.globalAlpha=a;c.drawImage(im,(W-w)/2,(H-h)*.45,w,h);c.globalAlpha=1};
+  const parts=(dt,fx)=>{if(still)return;const mx=fx==='rain'?46:26;if(P.length<mx&&Math.random()<.5)P.push(fx==='rain'?{x:Math.random()*W*1.2,y:-20,v:620+Math.random()*260,l:12+Math.random()*12,a:.12+Math.random()*.16}:{x:Math.random()*W,y:H*(.45+Math.random()*.45),v:14+Math.random()*26,s:.8+Math.random()*1.7,p:Math.random()*6.3,u:0,m:2.5+Math.random()*3});
+    c.lineCap='round';for(let i=P.length-1;i>=0;i--){const p=P[i];if(fx==='rain'){p.y+=p.v*dt;p.x-=p.v*.16*dt;if(p.y>H){P.splice(i,1);continue}c.strokeStyle='rgba(205,215,230,'+p.a+')';c.lineWidth=1;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.l*.16,p.y+p.l);c.stroke()}
+      else{p.u+=dt;if(p.u>p.m){P.splice(i,1);continue}p.y-=p.v*dt*(fx==='ember'?1.7:1);p.x+=Math.sin(p.p+p.u*1.6)*12*dt;const a=Math.sin(p.u/p.m*Math.PI);c.fillStyle=fx==='ember'?'rgba(255,96,54,'+a*.8+')':'rgba(255,214,120,'+a*.8+')';c.beginPath();c.arc(p.x,p.y,p.s,0,7);c.fill()}}};
+  const draw=ts=>{raf=requestAnimationFrame(draw);const S=OPS[n],I=OPIM[S.k]||[],dt=Math.min(.12,(ts-(last||ts))/1000);last=ts;
+    if(I[0]&&!I[0].complete&&t<1){if((o.w=(o.w||0)+dt)<6){c.clearRect(0,0,W,H);return}}
+    t+=dt*1000;while(li<S.ln.length&&t>=S.ln[li][0])line();while(ci<S.cu.length&&t>=S.cu[ci][0])opSnd(S.cu[ci++][1]);
+    c.setTransform(k,0,0,k,0,0);c.fillStyle='#0b0907';c.fillRect(0,0,W,H);
+    const [a,b,r]=at(),x=Math.min(1,r/170);if(x<1&&a!==b)pic(I[b],1);pic(I[a],a===b?1:x);
+    parts(dt,S.fx);
+    if(S.k==='s3'&&t>2100&&t<2500&&!still){c.fillStyle='rgba(255,236,210,'+(1-(t-2100)/400)*.55+')';c.fillRect(0,0,W,H)}
+    if(oa>0){oa-=dt/.7;if(old&&oa>0){c.globalAlpha=oa;c.drawImage(old,0,0,W,H);c.globalAlpha=1}else if(oa>0){c.fillStyle='rgba(11,9,7,'+oa+')';c.fillRect(0,0,W,H)}}
+    if(S.d&&t>=S.d)go()};
+  /* 한 번 누르면 남은 글을 모두 보여 주고, 다시 누르면 다음 장면 */
+  const tap=()=>{const S=OPS[n];if(li<S.ln.length){while(li<S.ln.length)line();if(S.d)t=Math.max(t,S.d-3800);return}go()};
+  const key=e=>{if(e.key==='Escape')end();else if((e.key==='Enter'||e.key===' ')&&!(e.target.closest&&e.target.closest('.opK'))){e.preventDefault();tap()}};addEventListener('keydown',key);
+  o.onclick=e=>{if(e.target.closest('.opK'))end();else tap()};
+  o._go=(i,ms)=>{n=i-1;go();oa=0;t=ms;while(li<OPS[n].ln.length&&t>=OPS[n].ln[li][0])line();ci=99};
+  go();raf=requestAnimationFrame(draw)}
 function midAsk(nm,go){const S=g.cells.filter(Boolean).sort((a,b)=>b.t-a.t).slice(0,5);
   $('md').innerHTML=`<div class="mak"><h2>하던 판이 있어요</h2><p>${REG[g.reg].n} <b>${g.wave}웨이브</b></p><div class="mks">${S.map(s=>`<img src="${spSrc(s)}" alt="${spNm(s)}">`).join('')}</div><button id="cfK">이어하기</button><button id="cfN">하던 판을 끝내고<br><b>${nm}</b> 새로 시작</button><button id="cfB">로비로</button></div>`;
   $('md').scrollTop=0;$('ov').classList.add('on');$('cfK').onclick=resumeMid;$('cfN').onclick=()=>{mid=null;g.phase='over';go()};$('cfB').onclick=lobby}
@@ -4358,8 +4416,8 @@ function ttlShow(){voStop(.3);if(g&&!TST){if(!mid&&g.phase!=='over'&&g.phase!=='
   if(gest)music();else if(fx.music){ttE.classList.add('gate');const p=document.createElement('p');p.className='tap';p.textContent='화면을 눌러 주세요';ttE.querySelector('.tb').appendChild(p);
     /* 소리를 바로 틀 수 있는 곳이면 기다리지 않는다 */
     try{const e=bgEl(ROLE.prep),pr=e.play();if(pr&&pr.then)pr.then(()=>{if(gest)return;gest=true;bgCur=ROLE.prep;fade(e,musVol,1800);ttE.classList.remove('gate')}).catch(()=>{})}catch(x){}}
-  $('tN').onclick=()=>{ttOff();if(!rec)return META.op?firstIntro():opening(firstIntro);if(mid)return lobby();
-    if(o&&o.g.wave>=2){const co=o.co;try{o.co=false;runResume(o);mid={ph:'tune',co};g.paused=true}catch(e){console.error(e);mid=null;runClear()}}else{runClear();if(META.tutG)tutBack()}META.tut?lobby():META.op?firstIntro():opening(firstIntro)};
+  if(!META.tut&&!(META.op>1))opLoad();$('tN').onclick=()=>{ttOff();if(!rec)return META.op>1?firstIntro():opening(firstIntro);if(mid)return lobby();
+    if(o&&o.g.wave>=2){const co=o.co;try{o.co=false;runResume(o);mid={ph:'tune',co};g.paused=true}catch(e){console.error(e);mid=null;runClear()}}else{runClear();if(META.tutG)tutBack()}META.tut?lobby():META.op>1?firstIntro():opening(firstIntro)};
   if($('pmP')){const pm=v=>{pmSet(v);$('pmP').setAttribute('aria-pressed',pcOn());$('pmM').setAttribute('aria-pressed',!pcOn());if(v==='pc'&&!pcOn())toast('화면이 좁아서 모바일 모드로 보여 드려요')};$('pmP').onclick=()=>pm('pc');$('pmM').onclick=()=>pm('mb')}
   $('tS').onclick=ttSet;$('tQ').onclick=ttQuit}
 function ttOff(){ttE.classList.remove('on','gate');ttE.innerHTML='';au();music()}
@@ -4371,7 +4429,8 @@ function ttPop(h,f){const p=ttE.querySelector('.tp'),b=p.firstChild;b.innerHTML=
 function metaNew(t){mid=null;runClear();try{t?localStorage.setItem(MK,t):localStorage.removeItem(MK)}catch(e){}META={silk:0,up:{},reg:{},tut:false,runs:0,dex:{},tips:{},tipOff:false};loadMeta();migrateKnots();META.jv=2;for(const k in gdSeen)delete gdSeen[k];delete META.gdNew;delete META.knBack;loadSkin(curSkin());saveMeta();if(g)g.phase='over'}
 /* 설정: 아래쪽 '소리·타격감 설정'의 조절 막대를 그대로 빌려 와서 보여 준다 */
 function ttSet(){const F=$('fx'),S=$('vM').closest('.set'),hf=F.parentNode;let bak='';try{bak=localStorage.getItem(BAKK)||''}catch(e){}
-  ttPop(`<h2>설정</h2><div id="tFx"></div><button id="tG">${META.tipOff?'길잡이 말풍선 켜기':'길잡이 말풍선 끄기'}</button>${bak?'<button id="tB">지운 기록 되돌리기</button>':''}${recOn()?'<button id="tR">기록 지우고 처음부터</button>':''}<button id="tX" class="y">닫기</button>`);
+  ttPop(`<h2>설정</h2><div id="tFx"></div><button id="tG">${META.tipOff?'길잡이 말풍선 켜기':'길잡이 말풍선 끄기'}</button>${bak?'<button id="tB">지운 기록 되돌리기</button>':''}${recOn()?'<button id="tR">기록 지우고 처음부터</button>':''}<button id="tO">오프닝 이야기 다시 보기</button><button id="tX" class="y">닫기</button>`);
+  $('tO').onclick=()=>opening();
   $('tFx').append(F,S);const back=()=>hf.append(F,S);$('tX').onclick=()=>{back();setSave();ttE.querySelector('.tp').hidden=true};
   $('tG').onclick=()=>{META.tipOff=!META.tipOff;saveMeta();$('tG').textContent=META.tipOff?'길잡이 말풍선 켜기':'길잡이 말풍선 끄기'};
   if($('tR'))$('tR').onclick=()=>{const b=$('tR');if(!b.dataset.y){b.dataset.y=1;b.innerHTML='정말 모두 지울까요?<small>깬 지역·명주실·도감·매듭이 사라져요 · 한 번 더 누르기</small>';return}back();try{localStorage.setItem(BAKK,localStorage.getItem(MK)||'')}catch(e){}metaNew(null);ttOff();firstIntro()};
