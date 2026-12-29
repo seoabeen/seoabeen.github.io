@@ -3946,7 +3946,7 @@ const FOXF=[];function foxSpr(k){if(FOXF[k])return FOXF[k];const c=mkC(120,168),
   const lick=(bx,by,H,R,ph,lean,c0,a)=>{for(let i=0;i<34;i++){const t=i/33,w=Math.pow(1-t,.75)*(1+.35*Math.sin(t*3.1));dot(bx+lean*t*t+Math.sin(t*5.2+ph)*t*13,by-t*H,Math.max(1.2,R*w),c0,a*(1-t*.35))}};
   dot(60,122,46,'40,90,255',.5);lick(60,128,104,21,p,4,'30,80,255',.2);lick(46,126,62,13,p+2.1,-15,'70,60,255',.17);lick(75,126,70,13,p+4.2,14,'30,110,255',.17);
   lick(60,128,76,13,p+.3,3,'90,190,255',.2);lick(60,129,46,8,p+.6,2,'220,250,255',.26);dot(60+Math.sin(p)*14,18+Math.cos(p)*7,5,'120,190,255',.8);return FOXF[k]=c}
-function foxFire(m,x,y,h,at,al){m._ff=(m._ff||0)+DTf*(at?2.5:.62);m._fx=(m._fx==null?1:m._fx)+((at?1.2:1)-(m._fx==null?1:m._fx))*Math.min(1,DTf*5);const t=performance.now()/1000,a0=X.globalAlpha,G=[];
+function foxFire(m,x,y,h,at,al){m._ff=(m._ff||0)+DTf*(at?2.5:.62+.75*(m._rg||0));m._fx=(m._fx==null?1:m._fx)+((at?1.2:1+.14*(m._rg||0))-(m._fx==null?1:m._fx))*Math.min(1,DTf*5);const t=performance.now()/1000,a0=X.globalAlpha,G=[];
   for(let i=0;i<5;i++){const a=m._ff+i*1.2566,d=Math.sin(a);G.push([d,a,i])}G.sort((p,q)=>p[0]-q[0]);X.save();
   const bg=X.createRadialGradient(x,y-h*.58,h*.08,x,y-h*.58,h*.62);bg.addColorStop(0,'rgba(60,110,255,.34)');bg.addColorStop(.55,'rgba(70,50,200,.13)');bg.addColorStop(1,'rgba(40,40,160,0)');X.globalAlpha=a0*al*(.8+.2*Math.sin(t*1.7));X.fillStyle=bg;X.fillRect(x-h*.65,y-h*1.22,h*1.3,h*1.28);
   X.globalCompositeOperation='lighter';for(const[d,a,i]of G)for(let k=2;k>=0;k--){const b=a-k*.13,px=x+Math.cos(b)*h*.52*m._fx,py=y-h*(.5+.09*Math.sin(i*2.4))+Math.sin(b)*h*.13+Math.sin(t*1.9+i*1.7)*h*.025,z=h*(.36+.08*d)*(1-k*.2);X.globalAlpha=a0*al*(k?.26-.08*k:.82+.18*d);X.drawImage(foxSpr((Math.floor(t*11)+i*3+k*2)%8),px-z*.357,py-z*.7,z*.714,z)}
@@ -3958,6 +3958,38 @@ function foxBreath(f,ox,oy,sc){const L=FOXB[f];if(!L)return;X.save();X.globalCom
 const EYEM={s1_gumiho_attack:[[149,488,186,488],[147,439,185,439],[147,459,185,459],[148,514,186,514]]};
 function eyeGlow(sh,mo,f,ox,oy,sc,h,mid){const EK=EYEK[sh+'_'+mo]||[],E1=mid&&EK[(f+1)%4],E0=EK[f],E=mid&&EYEM[sh+'_'+mo]?EYEM[sh+'_'+mo][f]:E1&&E0&&E1.length===E0.length?E0.map((v,i)=>(v+E1[i])/2):mid&&E1&&E0&&!(E0.length&&E1.length)?null:E0;if(!E)return;const t=performance.now()/1000,a0=X.globalAlpha;X.save();X.globalCompositeOperation='lighter';for(let i=0;i<E.length;i+=2){const x=E[i]*sc-ox,y=E[i+1]*sc-oy,r=h*.034,g1=X.createRadialGradient(x,y,0,x,y,r);g1.addColorStop(0,'rgba(255,90,50,.95)');g1.addColorStop(.3,'rgba(255,16,20,.62)');g1.addColorStop(1,'rgba(200,0,20,0)');X.globalAlpha=a0*(.6+.2*Math.sin(t*3.1));X.fillStyle=g1;X.fillRect(x-r,y-r,r*2,r*2);
   const s1=i%4?1:-1;X.globalAlpha=a0*.35;X.strokeStyle='rgba(255,40,30,.8)';X.lineCap='round';X.lineWidth=Math.max(.6,h*.009);X.beginPath();X.moveTo(x,y);X.quadraticCurveTo(x+s1*h*.03,y-h*.012,x+s1*h*(.058+.008*Math.sin(t*4)),y-h*(.034+.006*Math.sin(t*5)));X.stroke()}X.restore()}
+/* ---------- 보스마다 다른 기운: 언제나 몸보다 먼저(뒤와 발밑에) 그린다. 그림 조각은 한 번만 만들어 두고 다시 쓴다 ----------
+   체력이 절반 아래로 내려가면 m._rg가 0에서 1로 차오르며 기운이 거세진다. 조각 수는 보스 하나에 많아야 20개 남짓 */
+const AUC={},auR=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+function auSpr(k,w,h,fn){return AUC[k]||(AUC[k]=(c=>(fn(c.getContext('2d'),auR(k.length*977+k.charCodeAt(k.length-1)*131+7)),c))(mkC(w,h)))}
+function auPuff(k,cs,n){return auSpr(k,128,128,(x,r)=>{for(let i=0;i<n;i++){const a=r()*6.283,d=Math.sqrt(r())*30,R=16+r()*18,px=64+Math.cos(a)*d,py=64+Math.sin(a)*d,c=cs[i%cs.length],q=x.createRadialGradient(px,py,0,px,py,R);q.addColorStop(0,`rgba(${c},.3)`);q.addColorStop(.6,`rgba(${c},.13)`);q.addColorStop(1,`rgba(${c},0)`);x.fillStyle=q;x.fillRect(px-R,py-R,R*2,R*2)}})}
+/* 털 뭉치: 뿌리에서 모여 끝으로 갈수록 가늘어지는 가닥 */
+function auHair(k){return auSpr('hair'+k,96,56,(x,r)=>{const b=(r()-.5)*20+(k%2?16:-16);for(let i=0;i<8;i++){const f=i/7-.5,y0=28+f*5,ex=74+r()*18,ey=28+f*24+b*.55,mx=40+r()*8,my=28+f*13-b,w=.75+r()*.6;x.fillStyle=`rgba(${i%3?'238,244,255':'188,204,232'},${.5+r()*.35})`;x.beginPath();x.moveTo(6+r()*5,y0-w);x.quadraticCurveTo(mx,my-w,ex,ey);x.quadraticCurveTo(mx,my+w,8,y0+w);x.fill()}})}
+/* 피어오르는 가닥 하나: 아래는 짙고 위로 갈수록 휘며 옅어진다. 밝은 테를 먼저 깔아 밤에도 모양이 보인다 */
+function auWisp(k,rim,core){return auSpr(k,112,192,(x,r)=>{const a=r()*6.283,b=r()*6.283,s=k.charCodeAt(k.length-1)%2?1:-1,P=[];for(let i=0;i<30;i++){const t=i/29;P.push([56+Math.sin(t*4.6+a)*20*t*s+Math.sin(t*9+b)*6*t,172-t*146,(26-15*t)*(.8+r()*.35),1-t*.72])}
+  for(const[c,g,al]of[[rim,1.25,.13],[core,.85,.3]])for(const[X0,Y0,R0,A]of P){const R=R0*g,q=x.createRadialGradient(X0,Y0,0,X0,Y0,R);q.addColorStop(0,`rgba(${c},${al*A})`);q.addColorStop(.5,`rgba(${c},${al*A*.6})`);q.addColorStop(1,`rgba(${c},0)`);x.fillStyle=q;x.fillRect(X0-R,Y0-R,R*2,R*2)}})}
+/* 바닥에 번지는 그림자: 가장자리가 손가락처럼 갈라진다 */
+function auPool(k){return auSpr('pool'+k,256,256,(x,r)=>{const P=[];for(let i=0;i<26;i++)P.push([i/26*6.283,(i%2?62+r()*16:84+r()*36)]);
+  const sh=(s,c,bl)=>{x.save();x.shadowColor=c;x.shadowBlur=bl*2;x.shadowOffsetX=1000;x.translate(-1000,0);x.fillStyle='#000';x.beginPath();for(let i=0;i<=26;i++){const a=P[i%26],b=P[(i+1)%26],m=(p,q)=>[128+(Math.cos(p[0])*p[1]+Math.cos(q[0])*q[1])/2*s,128+(Math.sin(p[0])*p[1]+Math.sin(q[0])*q[1])/2*s],M=m(a,b);i?x.quadraticCurveTo(128+Math.cos(a[0])*a[1]*s,128+Math.sin(a[0])*a[1]*s,M[0],M[1]):x.moveTo(M[0],M[1])}x.fill();x.restore()};
+  sh(1.06,'rgba(150,90,255,.6)',7);sh(1,'rgba(8,3,18,.95)',3);sh(.6,'rgba(0,0,0,.9)',9)})}
+const auW=(i,n,rg)=>i<n?1:rg; /* n번째부터는 거세질 때만 나타난다 */
+const AURA={
+  /* 장산범: 발밑에 깔리는 흰 안개, 흩날리는 흰 털 */
+  s1_jangsanbeom(x,y,h,t,u,rg,al,lo){const F=auPuff('fogw',['236,242,250','206,220,238'],16);
+    for(let i=0;i<(lo?4:7);i++){const s=i%2?1:-1,q=Math.sin(u*.5+i*1.9),w=h*(.66+.12*Math.sin(i*2.3)+.2*rg);X.globalAlpha=al*auW(i,5,rg)*(.6+.18*Math.sin(u*.9+i*2.1));X.drawImage(F,x+s*h*(.12+.1*i*.5)+q*h*.1-w/2,y-w*.2+(i%3-1)*h*.035,w,w*.36)}
+    if(!lo)for(let i=0;i<12;i++){const p=(u*(.17+.035*(i%4))+i*.381)%1,s=i%2?1:-1,d=h*(.16+(.52+.14*rg)*p),px=x+s*d+Math.sin(p*7+i)*h*.03,py=y-h*(.28+.62*((i*.618)%1))-Math.sin(p*3.1)*h*.1+p*p*h*.2,z=h*(.21+.05*(i%3));
+      X.globalAlpha=al*auW(i,8,rg)*Math.sin(p*3.1416)*.85;X.save();X.translate(px,py);X.rotate(s*(p*2.4+i*.7)+Math.sin(u*1.3+i)*.4);X.drawImage(auHair(i%3),-z/2,-z*.28,z,z*.56);X.restore()}},
+  /* 어둑시니: 바닥에서 번지며 점점 커지는 그림자. 오래 서 있을수록 넓어진다 */
+  s2_eoduksini(x,y,h,t,u,rg,al,lo,m){m._sp=Math.min(1,(m._sp||0)+DTf/28);const w=h*(.95+.5*m._sp+.3*rg)*(1+.035*Math.sin(u*1.4));
+    for(let k=0;k<2;k++){const a=u*(k?-.1:.13)+k*2,s=w*(k?.84:1);X.globalAlpha=al*(k?.75:.92);X.save();X.translate(x,y-h*.015);X.scale(1,.32);X.rotate(a);X.drawImage(auPool(k),-s/2,-s/2,s,s);X.restore()}
+    if(!lo)for(let i=0;i<10;i++){const p=(u*(.16+.03*(i%3))+i*.381)%1,s=i%2?1:-1,b=(i*.618)%1,px=x+s*w*(.17+.25*b),zh=h*(.42+.2*b+.22*rg)*(.55+.45*Math.sin(p*3.1416)),zw=h*(.2+.05*rg);X.globalAlpha=al*auW(i,6,rg)*Math.sin(p*3.1416);X.drawImage(auWisp('dark'+i%3,'128,72,220','10,4,22'),px-zw/2,y-zh*.93+Math.abs(s*b)*h*.02,zw,zh)}},
+  /* 그슨대: 몸에서 피어오르는 검은 연기. 뒤에 옅은 달빛을 깔아 검은 연기가 밤에도 보인다 */
+  s2_geuseundae(x,y,h,t,u,rg,al,lo){const G=auPuff('moon',['120,150,210','84,96,170'],14);let z=h*(1.55+.25*rg);X.globalAlpha=al*(.5+.08*Math.sin(u*1.1));X.drawImage(G,x-z/2,y-h*.62-z/2,z,z);
+    const n=lo?6:13;for(let i=0;i<n;i++){const p=(u*(.14+.02*(i%4))+i*.381)%1,s=i%2?1:-1,b=(i*.7549+i*i*.13)%1,px=x+s*h*(.1+.24*b+.12*p)+Math.sin(p*4.2+i*1.7)*h*.03,py=y-h*(.12+.55*b)-p*h*(.3+.14*rg),zh=h*(.36+.34*p+.1*rg+.1*b),zw=zh*(.54+.24*p);
+      X.globalAlpha=al*auW(i,lo?6:9,rg)*Math.min(1,p*4)*Math.min(1,(1-p)*2);X.save();X.translate(px,py);X.rotate(s*(.05+p*.5)+Math.sin(u*.8+i*2.4)*.16);X.drawImage(auWisp('smoke'+i%4,'104,118,160','4,4,10'),-zw/2,-zh*.8,zw,zh);X.restore()}}
+};
+function bossAura(sh,m,x,y,h,al){const F=AURA[sh];if(m.max>0)m._rg=Math.max(0,Math.min(1,(m._rg||0)+(m.hp<m.max*.5?DTf:-DTf)/1.2));const rg=m._rg||0;if(!F)return;
+  m._au=(m._au==null?(m.wob||0)*3+5:m._au)+DTf*(1+1.1*rg);X.save();F(x,y,h,performance.now()/1000,m._au,rg,X.globalAlpha*al,!fx.parts||QF<.7,m);X.restore()}
 const FLYK=new Set(['r5_f','r6_p']);
 function drawSheetMon(m,sh){const W0=SHT[sh+'_walk'];if(!W0||!(W0.bot>W0.top)||!isFinite(m.y))return false;const mt=MT[m.t],z=mt.sz,boss=!!mt.boss,RG=rigOf(sh);
   let mo='walk',f=0,fp=-1;const A=SHT[sh+'_attack'],Hh=SHT[sh+'_hit'];
@@ -3984,6 +4016,7 @@ function drawSheetMon(m,sh){const W0=SHT[sh+'_walk'];if(!W0||!(W0.bot>W0.top)||!
   m._shd={dx:x-m.x,dy:yF-m.y-(boss&&!rig?h*.035:0),q4:/^s1_(jangsanbeom|gumiho)$/.test(sh),th:T[1],ox:cx*sc,oy:by*sc+(fly?h*.16:0),fw,fh,fl,h,fly,ft};
   const fox=sh==='s1_gumiho'&&!m.egg;
   const cq=co?Math.max(0,Math.min(1,m.cor/Math.min(m.cor0,DIEF.has(sh)?.6:m.cor0))):1;
+  if(boss&&!m.egg)bossAura(sh,m,x,yF-hop,h,cq);
   if(fox)foxFire(m,x,yF-hop,h,mo==='attack',cq);
   X.save();X.globalAlpha*=(m.t==='m'&&g.reg==='r2'?.55:1)*cq*(2-cq);X.translate(x,yF-hop);if(co&&!DIEF.has(sh))X.scale(1+.05*(1-cq),1-.16*(1-cq));if(!boss)X.rotate(R*Math.sin(ph)*.018);
   if(rig&&sh!=='s4_centipede')X.transform(1,0,.016*R*Math.sin(6.283*u4),1-.010*R*Math.cos(12.566*u4),0,0);
