@@ -1,15 +1,30 @@
 // 아이, 펫, NPC
 import * as THREE from 'three';
-import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12250825';
-import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12250825';
-import { dressPet } from './accessories.js?v=12250825';
-import { petInfo, me } from './game.js?v=12250825';
-import { WORLD, VILLAGE_BY_ID } from './config.js?v=12250825';
-import { attachIcon } from './effects.js?v=12250825';
-import { tierOf } from './game.js?v=12250825';
-import { P } from './save.js?v=12250825';
-import { app } from './app.js?v=12250825';
-import { LANG } from './strings.js?v=12250825';
+import { Motion, Follower, STYLE, styleForPet } from './motion.js?v=12291415';
+import { petModel, kidModel, npcModel, textSprite } from './assets.js?v=12291415';
+import { dressPet } from './accessories.js?v=12291415';
+import { petInfo, me } from './game.js?v=12291415';
+import { WORLD, VILLAGE_BY_ID } from './config.js?v=12291415';
+import { attachIcon } from './effects.js?v=12291415';
+import { tierOf } from './game.js?v=12291415';
+import { P } from './save.js?v=12291415';
+import { app } from './app.js?v=12291415';
+import { LANG } from './strings.js?v=12291415';
+import { GFX } from './gfx.js?v=12291415';
+
+/** 반짝이 펫 효과: 몸 뒤 은은한 금빛 + 주위에 떠오르는 반짝임 (그림은 코드로 한 번만 만들어 같이 씀) */
+let SHINY_TEX = null;
+function shinyTex() {
+  if (SHINY_TEX) return SHINY_TEX;
+  const mk = draw => { const c = document.createElement('canvas'); c.width = c.height = 64; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const glow = mk(g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,246,190,.85)'); r.addColorStop(.45, 'rgba(255,214,90,.35)'); r.addColorStop(1, 'rgba(255,200,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const star = mk(g => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 10); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#fffbe6'; g.beginPath(); g.moveTo(32, 2); g.quadraticCurveTo(35, 29, 62, 32); g.quadraticCurveTo(35, 35, 32, 62); g.quadraticCurveTo(29, 35, 2, 32); g.quadraticCurveTo(29, 29, 32, 2); g.fill();
+  });
+  return (SHINY_TEX = { glow, star });
+}
+const SHINY_SPARKS = GFX === 'xlow' ? 4 : GFX === 'low' ? 6 : 9;
 
 /** 펫 변신: app.morph[아이] = 펫 번호 (이번 접속 동안만) */
 export const morphOf = id => (app.morph || {})[id] || null;
@@ -114,9 +129,37 @@ export class Pet extends Actor {
     const m = await petModel(this.pid, this.opts);
     this.setModel(m, styleForPet(petInfo(this.pid)));
     const wear = this.opts.wear ?? P(this.opts.owner || me().id)?.acc?.wear?.[this.pid];
+    // 반짝이: 직접 알려 주면 그대로, 아니면 주인 도감에 반짝이로 등록돼 있을 때 (NPC 펫처럼 옷을 따로 정한 펫은 제외)
+    const shiny = this.opts.shiny ?? (this.opts.wear === undefined && !!P(this.opts.owner || me()?.id)?.dex?.[this.pid]?.shiny);
+    if (shiny) this.setShiny(true);
     if (wear) await dressPet(m, wear);
     if (this.opts.owner) this.setBond();
     return this;
+  }
+  setShiny(on) {
+    if (this.shinyFx) { this.root.remove(this.shinyFx.g); this.shinyFx.g.traverse(o => o.material?.dispose?.()); this.shinyFx = null; }
+    if (!on) return;
+    const T = shinyTex(), g = new THREE.Group(), h = this.height, r = this.radius;
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+    glow.scale.setScalar(Math.max(h, r * 2) * 1.9); glow.position.y = h * 0.5; glow.renderOrder = -1; g.add(glow);
+    const sparks = [];
+    for (let i = 0; i < SHINY_SPARKS; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.star, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: i % 3 === 0 ? 0xfff3a0 : 0xffffff }));
+      sp.userData = { a: (i / SHINY_SPARKS) * Math.PI * 2, t: Math.random(), sp: 0.35 + Math.random() * 0.3, d: r * (1.05 + Math.random() * 0.45) };
+      g.add(sp); sparks.push(sp);
+    }
+    this.root.add(g); this.shinyFx = { g, glow, sparks };
+  }
+  tickShiny(dt) {
+    const fx = this.shinyFx; if (!fx) return;
+    const now = performance.now() / 1000, h = this.height;
+    fx.glow.material.opacity = 0.42 + Math.sin(now * 2.4) * 0.14;
+    for (const sp of fx.sparks) {
+      const u = sp.userData; u.t += dt * u.sp; if (u.t > 1) { u.t -= 1; u.a += 1.7; }
+      const a = u.a + now * 0.6;
+      sp.position.set(Math.cos(a) * u.d, h * (0.1 + u.t * 1.05), Math.sin(a) * u.d);
+      const tw = Math.sin(u.t * Math.PI); sp.material.opacity = tw; sp.scale.setScalar(0.12 + tw * 0.2 + Math.max(0, Math.sin(now * 9 + u.a * 3)) * 0.06);
+    }
   }
   /** 파트너 펫의 친밀도 단계: 별명 이름표, 단짝 오라 */
   setBond() {
@@ -146,6 +189,7 @@ export class Pet extends Actor {
   }
   tick(dt) {
     super.tick(dt);
+    if (this.shinyFx) this.tickShiny(dt);
     if (this.zzz) this.zzz.position.y = this.height + 0.3 + Math.sin(performance.now() / 400) * 0.08;
     if (this.hopT > 0) { this.hopT -= dt; this.root.position.y = Math.max(0, Math.sin((0.45 - this.hopT) / 0.45 * Math.PI)) * 0.55; if (this.hopT <= 0) this.root.position.y = 0; }
     if (this.radar) this.radar.position.y = this.height + 0.45 + Math.abs(Math.sin(performance.now() / 180)) * 0.15;

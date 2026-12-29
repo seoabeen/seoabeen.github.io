@@ -1,15 +1,15 @@
 // 알 부화: 둥지 위에 알을 올리고 톡톡 5번. 등급별 연출이 다름
 import * as THREE from 'three';
-import { engine, disposeScene } from './engine.js?v=12250825';
-import { VILLAGE_BY_ID } from './config.js?v=12250825';
-import { S } from './strings.js?v=12250825';
-import * as A from './assets.js?v=12250825';
-import { Pet } from './actors.js?v=12250825';
-import { Effects } from './effects.js?v=12250825';
-import { sfx, playBgm } from './audio.js?v=12250825';
-import { app } from './app.js?v=12250825';
-import { me, rollEgg, applyHatch, save, state } from './game.js?v=12250825';
-import { TILE_SETS, loadTiles } from './data/tiles.js?v=12250825';
+import { engine, disposeScene } from './engine.js?v=12291415';
+import { VILLAGE_BY_ID } from './config.js?v=12291415';
+import { S } from './strings.js?v=12291415';
+import * as A from './assets.js?v=12291415';
+import { Pet } from './actors.js?v=12291415';
+import { Effects } from './effects.js?v=12291415';
+import { sfx, playBgm } from './audio.js?v=12291415';
+import { app } from './app.js?v=12291415';
+import { me, rollEgg, applyHatch, save, state } from './game.js?v=12291415';
+import { TILE_SETS, loadTiles } from './data/tiles.js?v=12291415';
 
 export class Hatchery {
   constructor() {
@@ -91,7 +91,7 @@ export class Hatchery {
     const p = me(); p.eggs.splice(this.index, 1);
     const res = applyHatch(this.eggData, this.result);
     app.ui.renderEggs(); // 깬 알은 아래 목록에서 바로 빼기
-    const pet = await new Pet(this.result.pet.id).load();
+    const pet = await new Pet(this.result.pet.id, { shiny: !!this.result.shiny }).load();
     pet.pos.set(0, 0, this.nestZ ?? 0.3); pet.yaw = 0; pet.root.rotation.y = 0; this.scene.add(pet.root); this.pet = pet;
     this.popOut = { t: 0, from: this.nestZ ?? 0.3, to: this.bg ? (this.nestZ ?? 0.3) : 1.9 }; // 알에서 나와 둥지 앞으로 깡충
     pet.motion.setMode('happy');

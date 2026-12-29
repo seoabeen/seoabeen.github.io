@@ -1,14 +1,14 @@
 // 광산 안 장면 (굴 미로)
 import * as THREE from 'three';
-import * as A from './assets.js?v=12250825';
-import { World } from './world.js?v=12250825';
-import { P, today } from './save.js?v=12250825';
-import { save, petInfo } from './game.js?v=12250825';
-import { LANG, t } from './strings.js?v=12250825';
-import { app } from './app.js?v=12250825';
-import { playBgm } from './audio.js?v=12250825';
-import { seeded } from './fun.js?v=12250825';
-import { mineImg, mineState, ORES_PER_DAY, mineOre, openCart } from './mine_data.js?v=12250825';
+import * as A from './assets.js?v=12291415';
+import { World } from './world.js?v=12291415';
+import { P, today } from './save.js?v=12291415';
+import { save, petInfo } from './game.js?v=12291415';
+import { LANG, t } from './strings.js?v=12291415';
+import { app } from './app.js?v=12291415';
+import { playBgm } from './audio.js?v=12291415';
+import { seeded } from './fun.js?v=12291415';
+import { mineImg, mineState, ORES_PER_DAY, mineOre, openCart } from './mine_data.js?v=12291415';
 const L = (ko, en) => (LANG === 'ko' ? ko : en);
 
 // ---------- 굴 지도 (# 벽 · . 길 · S 입구 · T 보석 수레) ----------
