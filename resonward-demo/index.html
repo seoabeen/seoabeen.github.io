@@ -1542,7 +1542,7 @@ function lnTick(dt){g.bt=(g.bt||0)+dt;fuTick(dt);jinTick(dt);bdTick(dt);
   g.cells.forEach((c,i)=>{if(!LT(c,'usa')||!active(i)||!(g.wRel>0))return;c.usT=(c.usT||0)+dt;const iv=AW(i,c,'usa',1)?5:8;if(c.usT<iv)return;c.usT=0;const amt=.04*g.wRel*TM(c)*(AW(i,c,'usa',0)?1.5:1);
     g.cells.forEach((q,j)=>{if(q&&!out(q)){fuHeal(q,maxHp(q)*amt);burst(cellX(j)+CS/2,cellY(j)+CS/2,'#8fd8ff',4)}})});
   if(g.hBurn)for(const m of g.mon){if(!m.hb&&!m.dead&&m.y>-10){m.hb=1;m.burn=Math.max(m.burn||0,4);m.bdps=Math.max(m.bdps||0,E.fire.dmg*Math.pow(1.9,2)*.25)}}}
-const LATE=100;function lnBattleStart(){g.bt=0;g.bsE=0;g.bsV=false;g.late=0;g.pvRv=0;g.pvHT=0;pvCalc();fuStart();{const G=GUARDS();if(G.length&&g.wave<=1)toast('수호령의 가호 · '+G.map(([k,n],j)=>`${FUBY(k)[0]} ${Math.round(GMUL[n]*(g.guardRes[j]?250:100))}%`).join(', '))}g.unsaStk=g.bustW?0:(g.unsaStk||0)+1;g.unsaB=g.unsaStk?Math.min(.6,.3+.1*(g.unsaStk-1)):0;
+const LATE=100;function lnBattleStart(){if(WTYPE(g.wave)==='boss')voLoad(BKEY(g.wave));g.bt=0;g.bsE=0;g.bsV=false;g.late=0;g.pvRv=0;g.pvHT=0;pvCalc();fuStart();{const G=GUARDS();if(G.length&&g.wave<=1)toast('수호령의 가호 · '+G.map(([k,n],j)=>`${FUBY(k)[0]} ${Math.round(GMUL[n]*(g.guardRes[j]?250:100))}%`).join(', '))}g.unsaStk=g.bustW?0:(g.unsaStk||0)+1;g.unsaB=g.unsaStk?Math.min(.6,.3+.1*(g.unsaStk-1)):0;
   g.hBurn=(g.haeV||0)>=3&&g.cells.some((c,i)=>AW(i,c,'haechi',1));
   if((g.wMax||0)>=4&&g.cells.some((c,i)=>AW(i,c,'usa',2))){const d=g.cells.find(c=>c&&c.down);if(d){d.down=0;d.hp=maxHp(d);setTimeout(()=>toast(`가뭄 끝 · ${spNm(d)}가 일어났어요`),900)}}
   if(g.cells.some((c,i)=>AW(i,c,'sotdae',0)&&nbEls(i)>=3)&&g.breach>0){g.breach--;setTimeout(()=>toast('마을 어귀 · 결계 균열 −1'),1100)}
@@ -1935,7 +1935,8 @@ function voPlay(k,i,keep){voStop(.25);const L=VO[k]&&VO[k][i],a=au();if(!L||!a||
   VOB[L[0]].then(b=>{if(v.off||performance.now()-t0>2500)return;duck(L[1]-1.6);if(b instanceof Audio){v.el=b;b.currentTime=L[2]||0;b.volume=Math.min(1,voVol);b.play().catch(()=>{});if(L[2]!=null)setTimeout(()=>{if(voN===v)voStop()},L[1]*1000);return}
     v.s=a.createBufferSource();v.gn=a.createGain();v.gn.gain.value=voVol*1.25;v.s.buffer=b;v.s.connect(v.gn).connect(a.destination);v.s.onended=()=>{if(voN===v)voN=null};L[2]!=null?v.s.start(0,L[2],L[1]+.1):v.s.start()});return L[1]}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)voStop(.05)});
-const BSTEP=.5;
+/* 등장: 지평선에서 성큼 걸어 나와 ENY에 서서 첫마디를 하고(ENT초, 실제 시간), 남은 말을 하며 다가온다. 그동안 기술은 쓰지 않는다 */
+const BSTEP=.5,ENY=120,ENT=6,entOn=m=>m.ent>0||m.y<ENY&&!(m.said&&m.said[75])&&g.tut==null&&bRd(m.t);
 function bossStep(m,dt,wall){const v=(m.spd||MT[m.t].sp)*BSTEP*(DEMO_CFG.bossWalk[m.t]||1)*dt,st=wall>=0?cellY(wall*3)-m.sz+4-bossGap(m):H;if(m.yF==null||m.yF-m.y>70)m.yF=m.y;m.yF=Math.max(m.yF+v,m.y-16);if(m.yF>st)m.yF=st;if(m.y<m.yF)m.y=Math.min(m.yF,m.y+v*3)}
 /* 보스가 말할 틈: 한꺼번에 잃을 수 있는 체력에 한도를 둔다 (1초에 최대 체력의 BCAP) */
 const BCAP=.055,BRC=.03,BRT=.018;
@@ -2323,7 +2324,7 @@ function update(dt){
     if(m.slt>0)m.slt-=dt;if(m.psn>0){m.psn-=dt;m.hp-=m.pd*(m.pn||1)*dt;if(m.hp<=0)hitMon(m,0,false)}if(m.dead)continue;
     if(m.burn>0){m.burn-=dt;m.hp-=m.bdps*dt*(g.reg==='r3'?.85:1)*(m.k==='r5_h'?2:1)*(m.k==='r5_s'?0:1)*(m.bst||1)*(F('불개')?2:1);if(m.hp<=0)hitMon(m,0,false)}
     if(m.stun>0){m.stun-=dt;if(m.flash>0)m.flash-=dt;continue}if(m.flash>0)m.flash-=dt;if(m.kr>0)m.kr=Math.max(0,m.kr-dt*.6);
-    if(MT[m.t].boss&&g.tut==null&&m.y>0){voLoad(m.t);if(bRd(m.t)&&m.y>20&&opn('duel')&&!g.duel&&bsTalk()){const q=(!m.d1?DEMO_CFG.duelAt[0]:!m.d2?DEMO_CFG.duelAt[1]:0)-.01;if(q>0&&m.hp<m.max*q&&m.hp>m.max*(q-.08))m.hp=m.max*q}const f=m.hp/m.max;m.said=m.said||{};bsTick();for(const q of [75,50,25])if(f<(q===75&&bRd(m.t)?.9:q===50&&bRd(m.t)?.45:q/100)&&!m.said[q]&&!(bRd(m.t)&&(bsTalk()||opn('duel')&&(!m.d1&&f<DEMO_CFG.duelAt[0]||!m.d2&&f<DEMO_CFG.duelAt[1])))){m.said[q]=1;bossLine(m,q)}}
+    if(MT[m.t].boss&&g.tut==null&&m.y>0){voLoad(m.t);if(bRd(m.t)&&m.y>20&&opn('duel')&&!g.duel&&bsTalk()){const q=(!m.d1?DEMO_CFG.duelAt[0]:!m.d2?DEMO_CFG.duelAt[1]:0)-.01;if(q>0&&m.hp<m.max*q&&m.hp>m.max*(q-.08))m.hp=m.max*q}const f=m.hp/m.max;m.said=m.said||{};bsTick();for(const q of [75,50,25])if((q===75&&bRd(m.t)?m.y>14:f<(q===50&&bRd(m.t)?.45:q/100))&&!m.said[q]&&!(bRd(m.t)&&(bsTalk()||opn('duel')&&(!m.d1&&f<DEMO_CFG.duelAt[0]||!m.d2&&f<DEMO_CFG.duelAt[1])))){m.said[q]=1;bossLine(m,q);if(q===75&&bRd(m.t)&&m.y<ENY)m.ent=ENT*spdNow()}}
     if(MT[m.t].boss&&g.tut==null&&!g.duel&&m.y>20&&opn('duel')&&(!bsTalk()||duelDue(m,dt))){if(!m.d1&&m.hp<m.max*DEMO_CFG.duelAt[0]){m.d1=1;startDuel(m);return}if(!m.d2&&m.hp<m.max*DEMO_CFG.duelAt[1]){m.d2=1;startDuel(m);return}}
     if(m.stun>0){m.stun-=dt;m.atk=null;continue}
     {const tr=MT[m.t].tr;if(tr){m.age=(m.age||0)+dt;m.tt=(m.tt||0)+dt;const act=[0,1,2,3,4,5,6,7,8].filter(active);
@@ -2336,7 +2337,7 @@ function update(dt){
       else if((tr==='freeze'||tr==='freeze2')&&m.tt>=6&&m.y>40&&act.length&&!m.noFrz){m.tt=0;const b=act[rnd(0,act.length-1)];g.cells[b].frz=2;efx.push({k:'ring',x:cellX(b)+CS/2,y:cellY(b)+CS/2,r:34,c:'#bfe8ff',t:.6,m:.6});toast(E[g.cells[b].el].n+' 정령이 얼었어요')}
       else if(tr==='reap'&&m.tt>=8&&m.y>40&&act.length){m.tt=0;const b=act[rnd(0,act.length-1)],sp=g.cells[b];sp.hp-=maxHp(sp)*.3*bRp();sp.hurt=.3;bsHit(m,sp,maxHp(sp)*.3*bRp());efx.push({k:'line',x:m.x,y:m.y,x2:cellX(b)+CS/2,y2:cellY(b)+CS/2,c:'#b38cff',t:.4,m:.4});if(sp.hp<=0&&!rev1(sp)){sp.hp=0;sp.down=g.wave;charmEv('fall');setTimeout(()=>tip('fall'),350);g.syn=syn()}}
     }}if(m.kx>0)m.kx=Math.max(0,m.kx-dt*40);
-    let sp=(m.spd||MT[m.t].sp)*(1-Math.min(.6,PVG('ms')+((g.bt||0)<10?PVG('msw'):0)+((m.t==='e'||MT[m.t].boss)?PVG('bms'):0)))*(m.slow>0&&MT[m.t].tr!=='immSlow'?m.sw>0?(MT[m.t].boss?.7:m.t==='e'?.5:.35):(MT[m.t].boss?.8:m.t==='e'?.68:.6):1)*(m.slt>0?.9:1)*(g.reg==='r5'?1.3:1)*(TBH('fast')?1.2:1)*(g.FMS||1)*(F('하백')&&m.slow>0&&m.y>cellY(6)?.7:1);if(m.esc)sp=escSp(m,sp);if(MT[m.t].boss)m._yy=m.y;if(m.slow>0)m.slow-=dt;if(m.sw>0)m.sw-=dt;if(MT[m.t].boss&&m.y>0)m.pc?(sp=0,m.yF=null):bossStep(m,dt,wall);
+    let sp=(m.spd||MT[m.t].sp)*(1-Math.min(.6,PVG('ms')+((g.bt||0)<10?PVG('msw'):0)+((m.t==='e'||MT[m.t].boss)?PVG('bms'):0)))*(m.slow>0&&MT[m.t].tr!=='immSlow'?m.sw>0?(MT[m.t].boss?.7:m.t==='e'?.5:.35):(MT[m.t].boss?.8:m.t==='e'?.68:.6):1)*(m.slt>0?.9:1)*(g.reg==='r5'?1.3:1)*(TBH('fast')?1.2:1)*(g.FMS||1)*(F('하백')&&m.slow>0&&m.y>cellY(6)?.7:1);if(m.esc)sp=escSp(m,sp);if(MT[m.t].boss)m._yy=m.y;if(m.slow>0)m.slow-=dt;if(m.sw>0)m.sw-=dt;if(entOn(m)){sp=0;m.yF=null;if(m.ent>0)m.ent-=dt;m.y=Math.max(m.y,Math.min(ENY,m.y+(m.y<0?50:75)/spdNow()*dt));m._yy=m.y-1}else if(MT[m.t].boss&&m.y>0)m.pc?(sp=0,m.yF=null):bossStep(m,dt,wall);
     m.atk=null;
     {const R2=mobTick(m,dt,wall,sp);if(R2===true)continue;sp=R2}
     if(m.t==='g'&&!m.rev&&m.y>=240){m.rev=1;sfx('ghost',.6,250);burst(m.x,m.y,'#dfe6e0',10)}
@@ -4583,7 +4584,7 @@ const patOn=m=>DEMO_CFG.bossPat&&g.tut==null&&BPAT[m.t];
 function patStart(m,L){const b=m.tgt!=null?m.tgt:patAct().sort((p,q)=>Math.abs(cellX(p)-m.x)-Math.abs(cellX(q)-m.x))[0]||0,at=patAct().length&&m.y>=cellY(Math.min(...patAct().map(i=>Math.floor(i/3)))*3)-m.sz+4-bossGap(m)-12,L1=L.filter(q=>!q.near||at),p=L1[(m.pk||0)%L1.length];m.pk=(m.pk||0)+1;m.pc={p,L:p.pick(m,b),t:0};m.acd=p.t;if(p.hide){m.hid=1;m.inv=1;burst(m.x,m.y,'#e8dcc0',14)}bossSfx(m.t,'atk')}
 function patLand(m){const c=m.pc;m.pc=null;m.hid=0;m.inv=0;m.pw=DEMO_CFG.patGap;m.acd=1;c.p.go(m,c.L.filter(active));if(window.CNT)CNT[c.p.n]=(CNT[c.p.n]||0)+1}
 /* 어둑시니는 오래 버틸수록 눈에 띄게 커진다 */
-function patTick(dt){for(const m of g.mon)if(!m.dead&&BPAT[m.t]){const L=patOn(m);if(m.pc){if(m.stun>0){m.pc=null;m.pw=DEMO_CFG.patGap}else{m.pc.t+=dt;m.acd=Math.max(0,m.pc.p.t-m.pc.t);if(m.pc.t>=m.pc.p.t)patLand(m)}}else if(L&&m.y>70&&!(m.stun>0)&&patAct().length){m.pw=(m.pw==null?1:m.pw)-dt;if(m.pw<=0)patStart(m,L)}if(MT[m.t].tr==='grow'&&m.y>0)m.gsz=1+Math.min(.28,(m.age||0)*.007)}
+function patTick(dt){for(const m of g.mon)if(!m.dead&&BPAT[m.t]){const L=patOn(m);if(m.pc){if(m.stun>0){m.pc=null;m.pw=DEMO_CFG.patGap}else{m.pc.t+=dt;m.acd=Math.max(0,m.pc.p.t-m.pc.t);if(m.pc.t>=m.pc.p.t)patLand(m)}}else if(L&&m.y>70&&!(m.ent>0)&&!(m.stun>0)&&patAct().length){m.pw=(m.pw==null?1:m.pw)-dt;if(m.pw<=0)patStart(m,L)}if(MT[m.t].tr==='grow'&&m.y>0)m.gsz=1+Math.min(.28,(m.age||0)*.007)}
   for(let k=PFX.length;k--;){PFX[k].t-=dt;if(PFX[k].t<=0||!(g.cells[PFX[k].i]||{}).frz)PFX.splice(k,1)}if(PDK.t>0)PDK.t-=dt}
 function drawPat(){if(PDK.t>0){const a=Math.min(1,(PDK.m-PDK.t)*3,PDK.t*2)*.5,G=X.createLinearGradient(0,0,0,GY+20);G.addColorStop(0,`rgba(14,6,28,${a})`);G.addColorStop(.75,`rgba(14,6,28,${a*.7})`);G.addColorStop(1,'rgba(14,6,28,0)');X.fillStyle=G;X.fillRect(0,0,W,GY+20)}
   const n=performance.now()/1000;for(const e of PFX){const x=cellX(e.i)+CS/2,y=cellY(e.i)+CS/2,q=cellS(e.i);X.save();X.globalCompositeOperation='lighter';X.globalAlpha=Math.min(1,e.t*3,(e.m-e.t)*5)*.9;for(let k=0;k<3;k++){const a=n*2.2+k*2.094,z=20*q;X.drawImage(foxSpr((k*3+Math.floor(n*10))%8),x+Math.cos(a)*30*q-z*.4,y-6+Math.sin(a)*13*q-z*.8,z*.8,z*1.1)}X.restore()}
