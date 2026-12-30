@@ -2080,8 +2080,12 @@ function voPlay(k,i,keep){voStop(.25);const L=VO[k]&&VO[k][i],a=au();if(!L||!a||
   VOB[L[0]].then(b=>{if(v.off||performance.now()-t0>2500)return;duck(L[1]-1.6);if(b instanceof Audio){v.el=b;b.currentTime=L[2]||0;b.volume=Math.min(1,voVol);b.play().catch(()=>{});if(L[2]!=null)setTimeout(()=>{if(voN===v)voStop()},L[1]*1000);return}
     v.s=a.createBufferSource();v.gn=a.createGain();v.gn.gain.value=voVol*1.25;v.s.buffer=b;v.s.connect(v.gn).connect(a.destination);v.s.onended=()=>{if(voN===v)voN=null};L[2]!=null?v.s.start(0,L[2],L[1]+.1):v.s.start()});return L[1]}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)voStop(.05)});
-/* 등장: 지평선에서 성큼 걸어 나와 ENY에 서서 첫마디를 하고(ENT초, 실제 시간), 남은 말을 하며 다가온다. 그동안 기술은 쓰지 않는다 */
-const BSTEP=.5,ENY=120,ENT=6,entOn=m=>m.ent>0||m.y<ENY&&!(m.said&&m.said[75])&&g.tut==null&&bRd(m.t);
+/* 등장: 지평선에서 ENW까지 성큼 나와, 멈추지 않고 천천히 걸으며 첫마디를 한다(ENT초, 실제 시간, ENY쯤까지). 그동안 기술은 쓰지 않는다.
+   뒤에 오는 요괴는 보스를 앞지르지 않고 따라오고, 성난 요괴는 첫마디가 끝나야 달린다 */
+const BSTEP=.5,ENW=40,ENY=122,ENT=6,entOn=m=>m.ent>0||m.y<ENY&&!(m.said&&m.said[75])&&g.tut==null&&bRd(m.t);
+let ebT=-1,ebM=null;
+const entB=()=>{if(ebT!==g.bt){ebT=g.bt;ebM=g.mon.find(q=>!q.dead&&MT[q.t].boss&&entOn(q))||null}return ebM};
+const entBk=m=>{const B=entB();return B&&B!==m&&!m.esc&&m.y<B.y?B:null};
 function bossStep(m,dt,wall){const v=(m.spd||MT[m.t].sp)*BSTEP*(DEMO_CFG.bossWalk[m.t]||1)*dt,st=wall>=0?cellY(wall*3)-m.sz+4-bossGap(m):H;if(m.yF==null||m.yF-m.y>70)m.yF=m.y;m.yF=Math.max(m.yF+v,m.y-16);if(m.yF>st)m.yF=st;if(m.y<m.yF)m.y=Math.min(m.yF,m.y+v*3)}
 /* 보스가 말할 틈: 한꺼번에 잃을 수 있는 체력에 한도를 둔다 (1초에 최대 체력의 BCAP) */
 const BCAP=.055,BRC=.03,BRT=.018;
@@ -2493,7 +2497,7 @@ function update(dt){
       else if((tr==='freeze'||tr==='freeze2')&&m.tt>=6&&m.y>40&&act.length&&!m.noFrz){m.tt=0;const b=act[rnd(0,act.length-1)];g.cells[b].frz=2;efx.push({k:'ring',x:cellX(b)+CS/2,y:cellY(b)+CS/2,r:34,c:'#bfe8ff',t:.6,m:.6});toast(E[g.cells[b].el].n+' 정령이 얼었어요')}
       else if(tr==='reap'&&m.tt>=8&&m.y>40&&act.length){m.tt=0;const b=act[rnd(0,act.length-1)],sp=g.cells[b];sp.hp-=maxHp(sp)*.3*bRp();sp.hurt=.3;bsHit(m,sp,maxHp(sp)*.3*bRp());efx.push({k:'line',x:m.x,y:m.y,x2:cellX(b)+CS/2,y2:cellY(b)+CS/2,c:'#b38cff',t:.4,m:.4});if(sp.hp<=0&&!rev1(sp)){sp.hp=0;sp.down=g.wave;charmEv('fall');setTimeout(()=>tip('fall'),350);g.syn=syn()}}
     }}if(m.kx>0)m.kx=Math.max(0,m.kx-dt*40);
-    let sp=(m.spd||MT[m.t].sp)*(1-Math.min(.6,PVG('ms')+((g.bt||0)<10?PVG('msw'):0)+((m.t==='e'||MT[m.t].boss)?PVG('bms'):0)))*(m.slow>0&&MT[m.t].tr!=='immSlow'?m.sw>0?(MT[m.t].boss?.7:m.t==='e'?.5:.35):(MT[m.t].boss?.8:m.t==='e'?.68:.6):1)*(m.slt>0?.9:1)*(g.reg==='r5'?1.3:1)*(TBH('fast')?1.2:1)*(g.FMS||1)*(F('하백')&&m.slow>0&&m.y>cellY(6)?.7:1);if(m.esc)sp=escSp(m,sp);if(MT[m.t].boss)m._yy=m.y;if(m.slow>0)m.slow-=dt;if(m.sw>0)m.sw-=dt;if(entOn(m)){sp=0;m.yF=null;if(m.ent>0)m.ent-=dt;m.y=Math.max(m.y,Math.min(ENY,m.y+(m.y<0?50:75)/spdNow()*dt));m._yy=m.y-1}else if(MT[m.t].boss&&m.y>0)m.pc?(sp=0,m.yF=null):bossStep(m,dt,wall);
+    let sp=(m.spd||MT[m.t].sp)*(1-Math.min(.6,PVG('ms')+((g.bt||0)<10?PVG('msw'):0)+((m.t==='e'||MT[m.t].boss)?PVG('bms'):0)))*(m.slow>0&&MT[m.t].tr!=='immSlow'?m.sw>0?(MT[m.t].boss?.7:m.t==='e'?.5:.35):(MT[m.t].boss?.8:m.t==='e'?.68:.6):1)*(m.slt>0?.9:1)*(g.reg==='r5'?1.3:1)*(TBH('fast')?1.2:1)*(g.FMS||1)*(F('하백')&&m.slow>0&&m.y>cellY(6)?.7:1);if(m.esc)sp=escSp(m,sp);else{const B=entBk(m);if(B&&m.rsh)sp=Math.max(0,Math.min(sp/RSH.sp,(B.y-8-(m.off+24)*.5-m.y)/dt))}if(MT[m.t].boss)m._yy=m.y;if(m.slow>0)m.slow-=dt;if(m.sw>0)m.sw-=dt;if(entOn(m)){sp=0;m.yF=null;if(m.ent>0)m.ent-=dt;m.y=Math.max(m.y,Math.min(ENY,m.y+(m.y<0?50:m.y<ENW?75:(ENY-ENW)/5.5)/spdNow()*dt));m._yy=m.y-1}else if(MT[m.t].boss&&m.y>0)m.pc?(sp=0,m.yF=null):bossStep(m,dt,wall);
     m.atk=null;
     {const R2=mobTick(m,dt,wall,sp);if(R2===true)continue;sp=R2}
     if(m.t==='g'&&!m.rev&&m.y>=240){m.rev=1;sfx('ghost',.6,250);burst(m.x,m.y,'#dfe6e0',10)}
@@ -4064,7 +4068,7 @@ function drawMobs0(){for(let k=CORP.length;k--;)if(!(CORP[k].cor>0)||CORP[k]._g&
     for(const m of V)mobShadow(m);if(V.some(m=>m.k==='r4_h'))for(const m of V)chantGlow(m,V);
     const cover=v=>{for(;oi<OK.length&&OK[oi].base<=v;oi++)occDraw(OK[oi],V)};
     for(const m of V){cover(m.y);const far=D&&m.y<D[0];if(far){X.save();X.beginPath();D[1].forEach(([x,y],i)=>i?X.lineTo(x,y):X.moveTo(x,y));X.closePath();X.clip()}
-      m._al=m._a;if(m.egg)drawEgg(m);else{if(m.ko>0)m._al=m._a*.45;if(m.hid>0)m._al=m._a*.14;if(m.rsh||m.han){X.globalAlpha=m._al;if(m.han)rshDraw(m);if(m.rsh&&m.y>0)rshDust(m);X.globalAlpha=1}drawMon(m);X.globalAlpha=1;if(!m.cor0)mobDecor(m)}m._dr=m.y;if(far)X.restore()}
+      m._al=m._a;if(m.egg)drawEgg(m);else{if(m.ko>0)m._al=m._a*.45;if(m.hid>0)m._al=m._a*.14;if(m.rsh||m.han){X.globalAlpha=m._al;if(m.han)rshDraw(m);if(m.rsh&&m.y>0&&!entBk(m))rshDust(m);X.globalAlpha=1}drawMon(m);X.globalAlpha=1;if(!m.cor0)mobDecor(m)}m._dr=m.y;if(far)X.restore()}
     cover(1e9)})}finally{for(const m of L){m.x=m._lx;m.y=m._ly}}drawMist()}
 /* 앞쪽 바위·수풀·난간: 그보다 뒤에 있는 요괴를 배경 조각으로 다시 덮는다 */
 const OCC={"1":[[0.402,0.4972,0.3597,0.2472,0.075,0],[0.402,0.2778,0.3639,0.1306,0.0597,180],[0.47,0.0,0.3736,0.3194,0.1292,276],[0.475,0.6514,0.3597,0.3486,0.1444,508],[0.73,0.0,0.5083,0.2542,0.2361,761],[0.6,0.7875,0.4889,0.2125,0.125,946],[0.735,0.7667,0.5639,0.2333,0.1778,1101],[1,0.0,0.7708,0.2958,0.2292,1271],[1,0.7153,0.7556,0.2847,0.2444,1486]],"2":[[0.45,0.0417,0.0,0.1625,0.4792,0],[0.45,0.1444,0.3986,0.1431,0.0806,119],[0.47,0.75,0.0,0.1944,0.4833,224],[0.6,0.7861,0.5306,0.1542,0.075,366],[0.735,0.0,0.5806,0.2444,0.1514,479],[0.74,0.7639,0.5792,0.2361,0.175,657],[1,0.0,0.7861,0.3306,0.2139,829],[1,0.7097,0.75,0.2903,0.25,1069]],"3":[[0.34,0.0,0.1792,0.1778,0.1528,0],[0.52,0.8458,0.3292,0.1542,0.1722,130],[0.68,0.0,0.5542,0.125,0.1431,243],[0.93,0.0,0.7722,0.2319,0.1694,335],[1,0.8306,0.8139,0.1694,0.1861,504]],"4":[[0.42,0.15,0.2083,0.1181,0.2125,0],[0.5,0.8056,0.3708,0.0861,0.1333,87],[0.55,0.0,0.4278,0.2667,0.1583,151],[0.6,0.8222,0.4208,0.1778,0.1833,345],[0.8,0.0417,0.675,0.1625,0.1347,475],[0.8,0.7792,0.6542,0.2208,0.1472,594],[0.93,0.0542,0.8056,0.1611,0.1139,755],[0.91,0.7847,0.7389,0.2153,0.1722,873],[0.97,0.1792,0.9069,0.0847,0.0583,1030],[0.96,0.7278,0.8778,0.1264,0.0958,1093]],"6":[[0.3729,0.5306,0.3125,0.0194,0.0681,0],[0.367,0.5458,0.3083,0.0208,0.0722,16],[0.3475,0.5625,0.2903,0.0194,0.0736,33],[0.3275,0.5778,0.2708,0.0194,0.0736,49],[0.3089,0.5931,0.2542,0.0208,0.0694,65],[0.2976,0.6097,0.2542,0.0194,0.0556,82],[0.2876,0.625,0.2472,0.0194,0.0514,98],[0.2786,0.6403,0.2375,0.0208,0.0528,114],[0.2705,0.6569,0.2222,0.0194,0.0583,131],[0.2636,0.6722,0.225,0.0194,0.0486,147],[0.2576,0.6875,0.225,0.0208,0.0417,163],[0.2525,0.7042,0.2153,0.0194,0.0472,180],[0.6,0.0,0.4972,0.2417,0.1264,196],[0.82,0.0,0.5972,0.2014,0.2264,372],[1,0.0,0.8167,0.2597,0.1833,519],[0.66,0.7722,0.4972,0.2278,0.1639,708],[0.8,0.8389,0.6111,0.1611,0.1875,874],[1,0.8056,0.8278,0.1944,0.1722,992]]};
@@ -4732,7 +4736,7 @@ function gunBoss(){const G=g.gun;if(!G||!G.boss||G.i<2||!MT[g.queue[0]].boss)ret
   ES.forEach((t,i)=>{const n=g.mon.length;spawn(t);const m=g.mon[n];if(!m)return;const sd=i%2?1:-1,rk=Math.floor(i/2);m.x=Math.max(GX+8,Math.min(GX+W3-8,B.x+sd*(58+rk*24)));m.eo=[14,-8,-30][rk%3];m.y=B.y+m.eo-8;m.esc=B});
   if(RS.length){g.queue=RS;g.spawnT=2.4}else g.spawnT=1;return true}
 /* 호위: 보스가 멈추거나 쓰러질 때까지 보스 옆을 지킨다 */
-function escSp(m,sp){const B=m.esc;if(!B)return sp;if(B.dead||B.atk!=null||(B.y>30&&B._yy===B.y)){m.esc=null;return sp}return m.y>=B.y+m.eo?0:Math.min(sp*1.25,sp+20)}
+function escSp(m,sp){const B=m.esc;if(!B)return sp;if(B.dead||B.atk!=null||(B.y>30&&B._yy===B.y)){m.esc=null;return sp}return m.y>=B.y+m.eo?entOn(B)?8:0:Math.min(sp*1.25,sp+20)}
 /* 줄이 남았을 때의 시작 단추: 왼쪽에 줄 그림, 오른쪽에 할 일과 아끼는 장력 */
 const goBtn=(cr,sure)=>`<span class="mS" aria-hidden="true">${Array.from({length:g.strings},(_,i)=>`<i class="${i>=g.usedN?'on':''}"></i>`).join('')}</span><span class="mT"><b>${sure?'한 번 더 누르면 시작':'전투 시작'}</b><small>${ckTx()?`<u class="ckm">${g.tal&&g.tal.includes('ward0')?ckTx().replace('새어 나온 한 · ',''):ckTx()}</u> · 줄 ${strN()}개 남음`:`줄 ${strN()}개 남음${cr?` · 장력 ${cr} 아껴 둠`:''}`}</small></span>`;
 /* 한 웨이브의 세 줄에 [약,강] = [2,0],[1,1],[0,2]를 섞어 하나씩. 튜토리얼·정해진 1·2웨이브·결투는 하나씩 그대로 */
