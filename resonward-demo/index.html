@@ -2298,7 +2298,7 @@ function attack(i,s){
   MUTE=0;if(s.fu)fuShow(i,s,tm,crit);
   boAtk(i,s,st.IT,tm,d,crit,ts,st);
   fuAtk(i,s,tm,crit,d,ts);if(!s.fu||!DEMO_CFG.fuFx)tierFx(s,tm,crit);
-  curCrit=false;if(s.fu&&DEMO_CFG.fuFx)fuSnd((FUBY(s.fu)||[])[0]);else sfx('atk_'+s.el,.3,s.el==='wind'?160:110);s.cd=st.cd;s.atkT=.14;if(!s.aPre&&!(s.aT>ATL-ATPRE))s.aT=ATL-ATPRE;s.aPre=0;if(st.IT.echo&&!s._ec&&Math.random()<.25){s._ec=1;try{attack(i,s)}finally{s._ec=0}s.cd=st.cd}return true;
+  curCrit=false;if(s.fu&&DEMO_CFG.fuFx)fuSnd((FUBY(s.fu)||[])[0]);else sfx('atk_'+s.el,.3,s.el==='wind'?160:110);s.cd=st.cd;s.atkT=.14;if(!s.aPre&&!(s.aT>ATL-ATPRE))s.aT=ATL-ATPRE;s.aPre=0;if(isJm(s)){s.aT=0;s._jp=6;s._jt=0}if(st.IT.echo&&!s._ec&&Math.random()<.25){s._ec=1;try{attack(i,s)}finally{s._ec=0}s.cd=st.cd}return true;
 }
 /* 요괴 m이 정령 b를 한 번 때린다. n 포위 수, k 피해 배율 */
 function monBlow(m,b,n,k){const s=g.cells[b],r=Math.floor(b/3),mul=Math.min(cfg.capM,Math.pow(1+cfg.surr*(HAS('loose')?.5:1),n-1));
@@ -3538,22 +3538,34 @@ Object.assign(FUSH,{"spi_fam_thunder_water": [665, 166, 731], "fx_T2_A1": [571, 
 /* 주몽: 활에만 붉은빛이 은은하게 숨 쉬고, 빛이 활대를 따라 흐르며 반짝임. 그림은 그대로 */
 const BWS=(()=>{const I=[[12,312],[25,320],[31,332],[34,344],[34,356],[34,368],[33,380],[32,392],[32,404],[33,416],[37,428],[43,441],[52,457]],mv=(dx,dy)=>I.map(p=>[p[0]+dx,p[1]+dy]),
  L=[[6,218],[14,221],[26,221],[38,216],[50,208],[62,198],[74,187],[86,178],[98,173],[110,170],[122,169],[136,170]],R=[[184,170],[194,169],[206,169],[218,169],[230,172],[242,177],[254,185],[266,194],[278,205],[290,213],[302,220],[314,222],[328,218]],A=[L,R];
- return{spa:[[I],A,A,[I]],sph:[[mv(-1,0)],[mv(-11,-4)],[mv(-7,66)],[I]]}})(),BWC={};
+ return{spa:[[I],A,A,[I]],spm:[[[[203,120],[196,138],[180,152],[150,163],[125,177],[105,192],[90,210],[80,224]],[[54,264],[41,285],[32,310],[29,340],[32,365],[33,386],[24,408]]],
+  ...[0,-3].map(d=>[[[76,221],[92,224],[108,218],[126,203],[145,188],[165,177],[188,173],[212,172]],[[252,172],[275,172],[298,177],[318,188],[336,202],[352,214],[370,223],[398,220]]].map(l=>l.map(p=>[p[0]+d,p[1]]))),
+  [[[87,312],[98,322],[105,345],[107,370],[105,400],[110,430],[120,450],[130,464]]]],sph:[[mv(-1,0)],[mv(-11,-4)],[mv(-7,66)],[I]]}})(),BWC={};
 function bwSpark(){if(BWC.s)return BWC.s;const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),r=q.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,235,220,1)');r.addColorStop(.16,'rgba(255,120,90,.85)');r.addColorStop(.45,'rgba(255,40,30,.28)');r.addColorStop(1,'rgba(255,20,20,0)');q.fillStyle=r;q.fillRect(0,0,64,64);return BWC.s=c}
 function bwGlow(t,f){const k=t+f;if(BWC[k])return BWC[k];const S=BWS[t][f],P=S.flat(),m=34,x0=Math.min(...P.map(p=>p[0]))-m,y0=Math.min(...P.map(p=>p[1]))-m,w=Math.max(...P.map(p=>p[0]))+m-x0,h=Math.max(...P.map(p=>p[1]))+m-y0,c=document.createElement('canvas');c.width=Math.ceil(w/2);c.height=Math.ceil(h/2);const q=c.getContext('2d');q.scale(.5,.5);q.translate(-x0,-y0);q.lineCap=q.lineJoin='round';q.globalCompositeOperation='lighter';
  const go=(W,col)=>{q.lineWidth=W;q.strokeStyle=col;S.forEach(l=>{q.beginPath();l.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));q.stroke()})};
  for(let W=60;W>10;W-=5)go(W,'rgba(255,26,20,.075)');go(9,'rgba(255,50,34,.26)');go(4,'rgba(255,130,96,.2)');
  const N=[];S.forEach(l=>l.forEach(p=>N.push(p)));return BWC[k]={c,x0,y0,w,h,N}}
-function bowGlow(s,nm,f,x,y,c,at){const t=nm.slice(0,3),G=BWS[t]&&BWS[t][f]&&bwGlow(t,f);if(!G)return;const n=performance.now()/1000,a=X.globalAlpha,sp=bwSpark(),N=G.N,k=s.frz>0?.35:1,pw=at&&f===1?1:.58+.3*Math.sin(n*2.6);
+function bowGlow(s,nm,f,x,y,c,at){const t=nm.slice(0,3),G=BWS[t]&&BWS[t][f]&&bwGlow(t,f);if(!G)return;const n=performance.now()/1000,a=X.globalAlpha,sp=bwSpark(),N=G.N,k=s.frz>0?.35:1,pw=at&&t==='spm'?[.64,.72,.82,.6][f]:at&&f===1?1:.58+.3*Math.sin(n*2.6);
  X.save();X.globalCompositeOperation='lighter';X.globalAlpha=a*k*pw;X.drawImage(G.c,x+G.x0*c,y+G.y0*c,G.w*c,G.h*c);
  const dot=(p,z,o)=>{if(o<=.02)return;X.globalAlpha=a*k*o;X.drawImage(sp,x+(p[0]-z/2)*c,y+(p[1]-z/2)*c,z*c,z*c)};
  const u=(n/1.9)%1,q=u*1.35;if(q<1){const e=q*(N.length-1),i=Math.min(N.length-2,Math.floor(e)),r=e-i,A=N[i],B=N[i+1];if(Math.abs(A[0]-B[0])<40)dot([A[0]+(B[0]-A[0])*r,A[1]+(B[1]-A[1])*r],62,Math.sin(q*Math.PI)*.95)}
  for(let j=0;j<3;j++){const v=n/1.15+j*.37,b=v%1,p=N[Math.floor((Math.floor(v)*5+j*4)%N.length)];dot(p,34,Math.max(0,Math.sin(b*Math.PI*2.2))*(b<.455?.85:0))}
  X.restore()}
+/* 주몽 활쏘기(그림만, 공격 시각은 그대로): 들기, 화살 뽑기, 먹이기, 절반, 끝까지 당겨 기다림, 놓기. 이어 쏠 때는 활을 든 채 먹이기부터, 쉴 때는 내림 */
+const JMU='a/969df56822d315a9370b3039d2728db1.webp',JMP=[null,['m',3,.08],['m',0,.13],['m',1,.11],['m',2,.09],['a',1,9],['a',2,.13],['m',0,.13],['m',3,.11]],JMS={im:null,go:0},isJm=s=>!!s.fu&&!!JMS.im&&spKey(s)==='sp_fx_T2_A1';
+function jmLoad(){if(JMS.go)return;JMS.go=1;bmGet(JMU,()=>setTimeout(()=>JMS.go=0,4000),b=>JMS.im=b)}
+function jmF(s){if(g.phase!=='battle'){s._jp=0;return null}return JMP[s._jp||0]}
+function jmTick(i,s){const n=g.bt||0,dt=Math.max(0,Math.min(.1,n-(s._jn||n)));s._jn=n;if(!(s._jk>n)||s._jk>n+1){s._jk=n+.08;const e=s.el;let r=0,gh=0,L;try{[e,s.el2||e].forEach(q=>{s.el=q;const st=spStat(i,s);r=Math.max(r,st.rng);gh=gh||st.IT.ghost})}finally{s.el=e}const X0=cellX(i)+CS/2,Y0=cellY(i)+CS/2;L=inRange(X0,Y0,r+24,gh);s._ja=L.length>0;s._jq=L.some(m=>Math.hypot(m.x-X0,m.y-Y0)<=r+m.sz);if(s._ja)s._jl=n}
+  const near=s._ja||n-(s._jl||-9)<.45,cd=Math.max(0,s.cd);let p=s._jp||0;
+  if(!p){if(s._ja&&cd<.5){s._jp=1;s._jt=0}return}
+  let v=1;if(p<5&&s._jq){let L=-(s._jt||0);for(let q=p;q<5;q++)L+=JMP[q][2];v=Math.max(1,Math.min(2.5,L/Math.max(.02,cd)))}
+  s._jt=(s._jt||0)+dt*v;if(p<=5&&!near){s._jp=p<3?8:7;s._jt=0;return}
+  if(p!==5&&s._jt>=JMP[p][2]){s._jt-=JMP[p][2];s._jp=p===6?(near&&cd<1?3:7):p===8?0:p+1}}
 function drawFuSh(s,x,yb,h){const k=spKey(s).replace(/^(sp|bk)_/,''),A=FUSH[k];if(!A)return false;const hi=s.hT>0,at=!hi&&s.aT>0;let nm=(hi?'sph_':'spa_')+k;loadSheet(nm);let M=SHT[nm],f=3,fp=-1;if(!at&&!hi&&SHURL['spi_'+k]){loadSheet('spi_'+k);const Q=SHT['spi_'+k];if(Q){nm='spi_'+k;M=Q;f=Math.floor(performance.now()/300)%4}}if(hi&&!M){nm='spa_'+k;M=SHT[nm]}if(!M)return false;
-  if(at){fp=spFp(s.aT);f=Math.min(3,Math.floor(fp))}else if(hi&&nm[2]==='h'){fp=(1-s.hT/SPHT)*4;f=Math.max(0,Math.min(3,Math.floor(fp)));if(fp>=3.5)fp=-1}
-  const Q=fp>=0?cutOf(nm,M,fp)[0]:M,kk=Q.kk||1;
-  const B=nm[2]!=='a'&&FUSH[nm]||A,c=h/B[0],go=()=>spDraw(Q.im,f*M.fw*kk,Q.oy||0,M.fw*kk,M.fh*kk,x-B[1]*c,yb-B[2]*c,M.fw*c,M.fh*c,s.el);go();if(!s._cl&&PT>.5)spBlend(s,Q.im,f*M.fw*kk,Q.oy||0,M.fw*kk,M.fh*kk,x-B[1]*c,yb-B[2]*c,M.fw*c,M.fh*c);if(k==='fx_T2_A1')bowGlow(s,nm,f,x-B[1]*c,yb-B[2]*c,c,at);if(s.frz>0){const a=X.globalAlpha;X.save();X.globalCompositeOperation='lighter';X.globalAlpha=a*.45;go();X.restore()}if(s.hf>0&&fx.flash)hfGo(go);return true}
+  let J=null;if(k==='fx_T2_A1'){jmLoad();if(!hi&&JMS.im)J=jmF(s)}if(J){f=J[1];if(J[0]==='m'){nm='spm_';M={fw:480,fh:756}}}else if(at){fp=spFp(s.aT);f=Math.min(3,Math.floor(fp))}else if(hi&&nm[2]==='h'){fp=(1-s.hT/SPHT)*4;f=Math.max(0,Math.min(3,Math.floor(fp)));if(fp>=3.5)fp=-1}
+  const Q=nm==='spm_'?{im:JMS.im,kk:JMS.im.width/1920}:fp>=0?cutOf(nm,M,fp)[0]:M,kk=Q.kk||1;
+  const B=nm==='spm_'?[A[0],A[1]+72,A[2]-1]:nm[2]!=='a'&&FUSH[nm]||A,c=h/B[0],go=()=>spDraw(Q.im,f*M.fw*kk,Q.oy||0,M.fw*kk,M.fh*kk,x-B[1]*c,yb-B[2]*c,M.fw*c,M.fh*c,s.el);go();if(!s._cl&&PT>.5)spBlend(s,Q.im,f*M.fw*kk,Q.oy||0,M.fw*kk,M.fh*kk,x-B[1]*c,yb-B[2]*c,M.fw*c,M.fh*c);if(k==='fx_T2_A1')bowGlow(s,nm,f,x-B[1]*c,yb-B[2]*c,c,at||!!J);if(s.frz>0){const a=X.globalAlpha;X.save();X.globalCompositeOperation='lighter';X.globalAlpha=a*.45;go();X.restore()}if(s.hf>0&&fx.flash)hfGo(go);return true}
 function hfGo(go){const a=X.globalAlpha;X.save();X.globalCompositeOperation='lighter';X.globalAlpha=a*.9;go();go();X.restore()}
 function drawSpAtk(s,x,yb,h){const hi=s.hT>0&&SHURL[SPHN(s)]&&SHT[SPHN(s)]!==null,at=!hi&&s.aT>0&&SHURL[SPA(s)],nm=hi?SPHN(s):at?SPA(s):null;if(s.hT>0&&!hi&&SHURL[SPHN(s)])loadSheet(SPHN(s));if(!nm||!SHURL[nm])return false;loadSheet(nm);const M=SHT[nm];if(!M)return false;
   const fp=at?spFp(s.aT):(1-s.hT/SPHT)*4,[Q,f]=cutOf(nm,M,fp>=3.5?3:fp),kk=Q.kk||1,sh=M.bot-M.top,sc=h*1.04/restH(M,at?0:3);spDraw(Q.im,f*M.fw*kk,M.top*kk+(Q.oy||0),M.fw*kk,sh*kk,x-Q.cx[f]*sc,yb-sh*sc,M.fw*sc,sh*sc,s.el);if(s.hf>0&&fx.flash)hfGo(()=>spDraw(Q.im,f*M.fw*kk,M.top*kk+(Q.oy||0),M.fw*kk,sh*kk,x-Q.cx[f]*sc,yb-sh*sc,M.fw*sc,sh*sc,s.el));spBlend(s,Q.im,f*M.fw*kk,M.top*kk+(Q.oy||0),M.fw*kk,sh*kk,x-Q.cx[f]*sc,yb-sh*sc,M.fw*sc,sh*sc);return true}
@@ -4708,7 +4720,7 @@ function bvSyn(a,out,kind,q,t){
 function atkFp(cd,per){const e=per-Math.max(0,cd),[A,B,C,D]=CUT;if(e<C)return 2+e/C*.999;if(e<C+D)return 3+(e-C)/D*.49;if(cd<=B)return 1+(1-cd/B)*.999;if(cd<=A+B)return (1-(cd-B)/A)*.999;return -1}
 /* 정령 공격: 준비와 직전 컷이 먼저 나오고, 피해가 들어가는 순간 임팩트 컷이 뜬다 */
 function spFp(t){const q=ATL-t,[A,B,C,D]=CUT;return q<A?q/A*.999:q<A+B?1+(q-A)/B*.999:q<ATPRE+C?2+(q-ATPRE)/C*.999:3+Math.min(1,(q-ATPRE-C)/D)*.49}
-const spPre=(i,s)=>{if(s.aPre||!(s.cd>0)||s.cd>ATPRE||s.frz>0)return;const n=g.bt||0;if(s._pk>n)return;s._pk=n+.1;const st=spStat(i,s);if(inRange(cellX(i)+CS/2,cellY(i)+CS/2,st.rng,st.IT.ghost).length){s.aPre=1;s.aT=ATL-(ATPRE-s.cd)}};
+const spPre=(i,s)=>{if(isJm(s))return jmTick(i,s);if(s.aPre||!(s.cd>0)||s.cd>ATPRE||s.frz>0)return;const n=g.bt||0;if(s._pk>n)return;s._pk=n+.1;const st=spStat(i,s);if(inRange(cellX(i)+CS/2,cellY(i)+CS/2,st.rng,st.IT.ghost).length){s.aPre=1;s.aT=ATL-(ATPRE-s.cd)}};
 /* 맞은 순간: 첫 0.07초 흰 점멸, 아래로 조금 밀렸다가 돌아온다 */
 const hurtDy=s=>{if(!(s.hT>0)||PT<.5)return 0;const q=1-s.hT/SPHT;return (q<.22?q/.22:Math.pow(1-(q-.22)/.78,2))*5.5};
 
