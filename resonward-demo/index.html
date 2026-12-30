@@ -126,7 +126,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @keyframes ipin{from{opacity:0;transform:translateY(6px)}}
 .ip .ipop .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.ip .ipop .hd b{font:900 17px 'Gowun Batang',serif;color:#e8b84a}
 .ip .ipop .x{min-height:28px;padding:0 10px;background:rgba(255,255,255,.08);color:#f4e7c8;font-size:12px;border-radius:8px}
-.ip .ipop ul{margin:0;padding-left:18px}.ip .ipop li.off{color:#a8987c}
+.ez>div{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08);word-break:keep-all}.ez>div:first-child{border-top:0}.ez b{color:#ffdf9a}.ez .off,.ez .off b{color:#a8987c}.ip .ipop ul{margin:0;padding-left:18px}.ip .ipop li.off{color:#a8987c}
 .ip .ipop .sub{margin:0 0 6px;font-size:12px;color:#c9b795}
 .ip .lore{font:14px/1.75 'Gowun Batang',serif}
 .ip .srow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;padding:5px 0;border-top:1px solid rgba(255,255,255,.08);color:#c9b795}
@@ -234,7 +234,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @media (max-height:700px){.shp .ac{height:56px}.md .sF button{min-height:44px!important}}
 .expb{background:var(--line);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:13px;line-height:1.4}.expb small{display:block;font-size:12px}.expb div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}.md .expb button{margin:0;padding:4px 6px;min-height:40px;font-size:12px}
 .guardB[hidden]{display:none!important}
-.tip.syn{max-width:none;padding:9px 12px;border-width:1.5px;font-size:13px;z-index:6}.tip.syn .h{display:flex;align-items:center;gap:6px}.tip.syn .h b{font:900 16px 'Gowun Batang',serif}.tip.syn .h i{font:700 11px 'Noto Sans KR',sans-serif;background:rgba(255,255,255,.14);border-radius:8px;padding:0 6px}.tip.syn .h span{margin-left:auto;font-size:11px;color:#c9b795}.tip.syn .d{margin-top:3px;font-weight:700}.tip.syn .w{margin-top:2px;font-size:12px;color:#ffe9a0}
+.tip.syn{max-width:none;padding:9px 12px;border-width:1.5px;font-size:13px;z-index:6}.tip.syn .h{display:flex;align-items:center;gap:6px}.tip.syn .h b{font:900 16px 'Gowun Batang',serif}.tip.syn .h i{font:700 11px 'Noto Sans KR',sans-serif;background:rgba(255,255,255,.14);border-radius:8px;padding:0 6px}.tip.syn .h span{margin-left:auto;font-size:11px;color:#c9b795}.tip.syn .d{margin-top:3px;font-weight:700;font-size:14.5px}.tip.syn .d:empty{display:none}.tip.syn .n{list-style:none;margin:3px 0 0;padding:0;color:#d9c9a8;font-size:12.5px;line-height:1.5}.tip.syn .w{margin-top:2px;font-size:12px;color:#ffe9a0}
 .jd{display:flex!important;gap:10px;align-items:center}.jm{display:grid;grid-template-columns:repeat(3,20px);gap:2px;flex:none}.jm i{width:20px;height:20px;border-radius:4px;background:var(--line);font:900 12px/20px 'Gowun Batang',serif;color:#fff;text-align:center;font-style:normal}
 .tip.syn .h b{white-space:nowrap}
 .tip.jn{padding:7px 11px;font-size:12.5px;line-height:1.35}.tip.jn .w{font-size:11.5px}.tip.jn .h span{white-space:nowrap;letter-spacing:-.3px}
@@ -1111,7 +1111,7 @@ function openCell(i){
   if(!canOpen(i)||g.ink<cellPrice())return false;
   const before=fullLines();g.ink-=cellPrice();g.opened.push(i);g.unlocked=unlockedFor();g.relS=null;cellGift(i);
   burst(cellX(i)+CS/2,cellY(i)+CS/2,'#ffd54a',22);sfx('cell')||sfx('evolve',.7)||tone(523,.5,'sine',.2);
-  const an=announce(before);toast('제단 자리가 열렸어요'+(an?' · '+an:''));ui();return true;
+  const an=announce(before,1);toast('제단 자리가 열렸어요'+(an?' · '+an:''));ui();return true;
 }
 function askCell(i){if(inSnow()&&!g.fin)return toast('설산에서는 두 웨이브마다 자리가 저절로 열려요');if(g.fin)return toast('마지막 곡에서는 자리를 열 수 없어요');const p=cellPrice(),ok=g.ink>=p,left=UORD.filter(q=>!g.unlocked.has(q)).length;
   $('md').innerHTML=`<h2>제단 자리 열기</h2><p>${['전열','중열','후열'][Math.floor(i/3)]}의 잠긴 자리를 엽전 <b>${p}</b>으로 열까요?<br><small>보유 엽전 ${g.ink} · 남은 잠긴 자리 ${left}개 · 열 때마다 값이 올라요</small></p><button id="cOk" ${ok?'':'disabled'}>${ok?`엽전 ${p} 내고 열기`:`엽전이 ${p-g.ink} 모자라요`}</button><button id="cNo" style="margin-top:8px;background:var(--line);color:var(--ink)">그만두기</button>`;
@@ -1775,12 +1775,16 @@ function placeAt(i){
   burst(cellX(i)+CS/2,cellY(i)+CS/2,E[p.el].c,16);(/진화/.test(msg)?sfx('evolve'):!c?sfx('summon',.8):sfx('swap'))||tone(392,.5,'sine',.2);
   g.pending=null;g.relS=null;g.phase='tune';const an=announce(before);toast(an?an:msg);ui();
 }
+/* 짧은 설명 (12/30): 알림과 정보 창은 한 줄만, 숫자는 '자세히'를 눌렀을 때 */
+const SYS={'fire|wind':'불이 더 넓게 터져요','thunder|water':'느려진 적에게 번개가 더 아파요','fire|water':'두 정령이 덜 다쳐요','thunder|wind':'바람이 벼락을 불러요','fire|thunder':'번개가 불을 붙여요','water|wind':'바람이 적을 느리게 해요',res:'같은 원소가 더 세져요',gz:'모든 정령이 세져요'};
+const SYD=(k,n)=>k==='gz'?(n===2?['모든 정령 피해 +40%','물 정령은 +80%','번지는 피해도 커져요']:['모든 정령 피해 +15%','물 정령은 +30%','번지는 피해도 커져요']):k==='res'?['그 원소 피해 +40%']:JIN[k]?[JIN[k].d]:PAIR[k][1].split(' · ');
+const STS={boom:'바로 앞을 터뜨려 여럿을 태워요',wall:'지나가는 길에 불을 깔아요',meteor:'느리지만 넓게 태워요',frost:'앞을 막고 하나를 얼려요',stream:'한 마리를 세게, 느리게 해요',whirl:'멀리 있는 하나를 붙잡아요',cyclone:'앞의 하나를 크게 밀쳐내요',blade:'한 마리를 빠르게 두 번 베요',gust:'한 줄을 뚫고 밀어내요',discharge:'가까운 하나를 몰아쳐요',chain:'번개가 세 마리까지 튀어요',snipe:'느리지만 가장 튼튼한 적을 크게 때려요'};
 const fullLines=()=>{const y=syn();return y.links.map(([a,b,k])=>({id:a+'-'+b+'-'+k,a,b,k})).concat(y.res.map(L=>({id:'R'+L.join(),a:L[0],b:L[2],k:'res'}))).concat(y.jin?[{id:'J'+y.jin.k,a:y.jin.cells[0],b:y.jin.cells[y.jin.cells.length-1],k:y.jin.k}]:[])};const synInfo=k=>JIN[k]?[JIN[k].n,JIN[k].d,JIN[k].c]:k==='res'?RESN:PAIR[k];
-function announce(before){
+function announce(before,nm){
   const bk=new Set(before.map(L=>L.id)),seen=new Set(),nw=fullLines().filter(L=>!bk.has(L.id)&&!seen.has(L.k)&&seen.add(L.k));
   {const jn=nw.find(L=>JIN[L.k]);if(jn&&!jinHas(jn.k))jinReveal(jn.k)}jinWhisper();
   nw.forEach((L,n)=>{const c=synInfo(L.k)[2];efx.push({k:'sweep',a:L.a,b:L.b,c:'rgba('+parseInt(c.slice(1,3),16)+','+parseInt(c.slice(3,5),16)+','+parseInt(c.slice(5,7),16)+',',t:.9+n*.2,m:.9+n*.2});burst(cellX(L.b)+CS/2,cellY(L.b)+CS/2,c,12);seeSyn(L.k)});if(nw.length&&g.tut==null)setTimeout(()=>tip('syn'),900);
-  if(nw.length){setTimeout(()=>{if(!sfx(nw.some(L=>L.k==='res'||JIN[L.k])||nw.length>1?'grand':'col')){tone(523,.6,'sine',.18);tone(659,.7,'sine',.14);tone(784,.8,'sine',.1)}},150);return nw.sort((a,b)=>(JIN[b.k]?1:0)-(JIN[a.k]?1:0)).map(L=>JIN[L.k]?`${JIN[L.k].n} 발동`:`${synInfo(L.k)[0]} 발동${pairWho(L)} · ${synInfo(L.k)[1]}`).join(' / ')}
+  if(nw.length){setTimeout(()=>{if(!sfx(nw.some(L=>L.k==='res'||JIN[L.k])||nw.length>1?'grand':'col')){tone(523,.6,'sine',.18);tone(659,.7,'sine',.14);tone(784,.8,'sine',.1)}},150);return nw.sort((a,b)=>(JIN[b.k]?1:0)-(JIN[a.k]?1:0)).map((L,n,A)=>synInfo(L.k)[0]+(n<A.length-1?'':' 발동'+(A.length>1||nm||!SYS[L.k]?'':' · '+SYS[L.k]))).join(', ')}
   return '';
 }
 function tapCell(i){
@@ -1823,7 +1827,7 @@ function doMerge(a,i){
   if(nt>Math.max(A.t,B.t))charmEv('evo');g.cells[i]=m;g.cells[a]=null;g.sealed.delete(a);g.pick=null;
   burst(cellX(i)+CS/2,cellY(i)+CS/2,'#ffd54a',30);burst(cellX(i)+CS/2,cellY(i)+CS/2,E[A.el].c,16);shakeK(4);
   if(!sfx('evolve')){tone(440,.4,'sine',.2);setTimeout(()=>tone(660,.5,'sine',.2),110);setTimeout(()=>tone(880,.7,'sine',.15),220)}
-  const an=announce(before);toast(Math.max(A.t,B.t)>=3?(rzOn(m)?`${spNm(m)} 울림 +${ov} · ${m.rz.w?m.rz.w+'단계 상승!':stk(m)}`:mxMsg(m)):`합치기 완료 · ${TN[nt]} ${nt>=3?'MAX':ns+'/'+need(nt)}${ov?' · 울림 +'+ov:''}${an?' · '+an:''}`);ui();
+  const an=announce(before,1);toast(Math.max(A.t,B.t)>=3?(rzOn(m)?`${spNm(m)} 울림 +${ov} · ${m.rz.w?m.rz.w+'단계 상승!':stk(m)}`:mxMsg(m)):`합치기 완료 · ${TN[nt]} ${nt>=3?'MAX':ns+'/'+need(nt)}${ov?' · 울림 +'+ov:''}${an?' · '+an:''}`);ui();
 }
 /* 처음 완성한 융합 정령: 짧은 이야기만 보이고, 능력은 '특성 자세히 보기'를 눌렀을 때 펼친다 (12/30) */
 const FUMT={"주작":"재 속에서 몇 번이고 날아오른 남쪽의 붉은 새. 꺼진 불도 이 새 앞에서는 다시 탄다.","증장천왕":"한때는 귀신들의 왕이었다. 이제는 남쪽 문을 지키며 옛 부하들을 벤다.","화덕진군":"집집마다의 아궁이를 지켜 온 불의 신. 그가 허락한 불만이 타오른다.","현무":"거북과 뱀이 한 몸이 된 북쪽의 신수. 그 등껍질 뒤로는 아무것도 넘어가지 못한다.","하백":"강이 넘치고 마르는 것을 정하는 물의 신. 그의 강에 발을 들인 것은 돌아가지 못했다.","우렁각시":"아무도 모르게 밥상을 차려 두고 사라진다. 그 밥을 먹은 이는 다시 일어섰다.","청룡":"비구름을 타고 오르는 동쪽의 용. 그가 지나간 하늘에는 천둥이 남는다.","지국천왕":"절이 무너지던 날에도 동쪽 문을 떠나지 않았다. 그의 칼에는 아직 벼락이 흐른다.","뇌공":"하늘의 북을 치는 장수. 북소리가 고르게 이어지면 벼락이 떨어진다.","기린":"풀 한 포기 밟지 않는 어진 짐승. 그러나 악한 것에게는 길을 내주지 않는다.","백호":"서쪽을 지키는 흰 호랑이. 한 번 노린 것은 놓친 적이 없다.","천마":"무덤 속 그림에서 뛰쳐나온 하늘의 말. 바람을 밟고 구름 위를 달린다.","일지매":"달밤의 지붕을 넘는 의적. 사인검이 지나간 자리에는 매화 한 가지만 남았다.","해태":"옳고 그름을 가려 그른 쪽을 들이받는다. 궁궐이 불타지 않은 밤마다 그가 있었다.","자청비":"하늘의 오곡 씨앗을 품고 땅으로 내려왔다. 그가 걸은 자리마다 다시 싹이 튼다.","삼신할망":"모든 숨은 그의 손에서 시작되었다. 끊어지려는 목숨에도 다시 실을 잇는다.","이무기":"용이 되려고 깊은 물속에서 천 년을 참았다. 하늘 대신 뒤에 선 이들을 택했다.","오늘이":"제 생일도 모른 채 홀로 자란 아이. 긴 여행 끝에 네 계절을 손에 쥐었다.","할락궁이":"서천꽃밭에서 어머니의 원수를 갚을 꽃을 꺾었다. 한 송이는 살리고, 한 송이는 멸한다.","웅녀":"어둠 속에서 쑥과 마늘로 백 일을 견뎠다. 견딘 날은 모두 힘이 되었다.","바리데기":"버려진 딸이 저승까지 걸어가 생명수를 구해 왔다. 그리고 자신을 버린 부모를 살렸다.","염라대왕":"죽은 이의 생을 저울에 올리는 저승의 왕. 그의 명부에서 지워진 이름은 없다.","벼락신장":"굿판에서 잡귀를 쫓을 때 부르던 하늘의 장수. 한 손에는 불, 한 손에는 벼락을 쥐었다.","해님":"호랑이를 피해 동아줄을 잡고 하늘로 올랐다. 그날의 아이가 지금은 세상을 비춘다.","유충열":"용천검 한 자루로 무너지는 나라를 붙들었다. 적이 강할수록 칼날은 밝아진다.","단군왕검":"하늘의 아들과 곰이었던 여인 사이에서 태어났다. 그리고 첫 나라를 세웠다.","연오랑":"바위에 실려 바다를 건너가 왕이 되었다. 그가 떠난 날, 신라는 빛을 잃었다.","대별왕":"하늘에 해가 둘이던 시절, 활을 쏘아 하나를 떨어뜨렸다. 지금은 저승을 다스린다.","우투리":"날개를 달고 태어나 세상이 숨긴 아기장수. 이제 날개를 숨길 까닭이 없다.","비형랑":"귀신을 부려 하룻밤에 다리를 놓은 신라의 화랑. 밤의 것들은 지금도 그를 두려워한다.","치우천왕":"구리 머리에 쇠 이마를 한 전쟁의 신. 그가 일으킨 붉은 안개에서 살아 나온 적은 없다.","불개":"해와 달을 물어 오라는 명을 받고 달렸다. 뜨거워 뱉고도 다시 물었다.","광목천왕":"부릅뜬 눈으로 서쪽 끝까지 살핀다. 그 눈을 피해 숨은 악은 없다.","박씨부인":"허물을 벗기 전에는 아무도 그를 몰라보았다. 적이 닥친 날, 부채 하나로 집을 지켰다.","산군":"산의 임금이라 불린 호랑이. 한 번 포효하면 온 산이 숨을 죽인다.","가루라":"용을 잡아먹는 거대한 새. 날개를 한 번 치면 바다가 갈라진다.","봉황":"어진 임금의 시대에만 날아든다는 새. 이 밤에 왔다면, 까닭이 있을 것이다.","홍길동":"동에 번쩍, 서에 번쩍. 그를 잡았다고 믿은 자는 모두 빈손이었다.","전우치":"도술로 탐관오리를 골려 먹은 도사. 눈앞의 그가 진짜인지는 아무도 모른다.","삼두매":"머리가 셋 달린 매. 세 쌍의 눈이 서로 다른 어둠을 지켜본다.","용왕":"동해 가장 깊은 곳의 왕. 그가 노하면 바다와 하늘이 함께 운다.","견우와 직녀":"일 년에 단 하루, 오작교에서 만난다. 오늘은 그 하루를 싸움터에서 쓴다.","보은 두꺼비":"자신을 거둬 준 처녀를 지키려고 큰 지네와 맞섰다. 받은 은혜는 잊지 않는다.","연화 심청":"아버지의 눈을 뜨게 하려고 인당수에 몸을 던졌다. 바다는 그를 연꽃에 실어 돌려보냈다.","영노":"못된 양반 아흔아홉을 잡아먹은 괴물. 하나만 더 먹으면 하늘로 오른다.","어사 박문수":"마패 하나로 탐관오리를 벌한 암행어사. 억울한 이의 말을 끝까지 들었다.","처용":"역신 앞에서 칼을 뽑는 대신 춤을 추었다. 그 뒤로 역병은 그의 얼굴만 보아도 물러갔다.","해모수":"다섯 용이 끄는 수레를 타고 내려온 하늘의 아들. 해가 지면 하늘로 돌아갔다.","봉이 김선달":"주인 없는 대동강 물을 팔아 치운 꾀쟁이. 엽전 냄새만은 틀린 적이 없다.","설문대할망":"치마폭에 흙을 날라 한라산을 쌓았다. 그가 일어서면 바다도 무릎까지뿐이다.","달님":"호랑이를 피해 하늘로 올라 달이 되었다. 밤이 깊을수록 더 밝게 내려다본다.","청학":"지리산 깊은 골, 물안개 속에 사는 푸른 학. 그 그림자를 본 사람조차 드물다.","백록":"백록담의 물을 마시던 흰 사슴. 뿔에서 떨어진 이슬이 상처를 덮는다.","소별왕":"꾀를 써서 형에게서 이승을 얻었다. 이승이 어지러운 것은 그때부터였다.","다문천왕":"북쪽을 지키며 세상의 모든 소리를 듣는다. 끊어진 줄의 마지막 울림까지도.","곤붕":"북쪽 바다의 물고기가 새가 되었다. 한 번 날갯짓에 구만리를 난다.","온달":"모두가 바보라 불렀던 사내. 큰 싸움마다 맨 앞에 선 것도 그였다.","은하 선녀":"날개옷을 잃고 땅에 묶였던 선녀. 옷을 되찾은 날, 은하수로 돌아갔다.","손돌신":"임금의 배를 몰다 억울하게 죽은 뱃사공. 그가 죽은 날이면 지금도 칼바람이 분다.","산신령":"정직한 나무꾼에게 금도끼를 내준 산의 주인. 거짓말하는 자에게는 아무것도 주지 않는다.","강림도령":"산 몸으로 저승에 내려가 염라대왕을 불러낸 관원. 달아나는 것은 반드시 붙잡는다.","환웅":"바람과 비와 구름을 거느리고 하늘에서 내려왔다. 인간의 세상은 그때 시작되었다.","옥황상제":"하늘의 모든 신이 그의 명을 따른다. 그가 땅의 싸움을 굽어본 일은 드물었다.","홍계월":"남장을 하고 전장에 나가 대원수가 되었다. 가장 큰 싸움에서 가장 앞에 섰다.","주몽":"알에서 태어나 활 하나로 나라를 세웠다. 멀리 있는 과녁일수록 빗나가지 않았다.","반쪽이":"눈도 팔도 다리도 하나뿐이었다. 그래서 한 방에 모든 것을 건다."};
@@ -1841,12 +1845,12 @@ function doFuse(a,i){
   rzJoin(m,A,B);m.hp=maxHp(m);g.cells[i]=m;g.cells[a]=null;g.sealed.delete(a);g.pick=null;dexSee('sp','fu'+k);const nw=!(META.fuM&&META.fuM[k])&&!g.fxoff,G=g;setTimeout(()=>{if(nw)fuMeet(m,G);else if(g&&g.cells[i]===m)spSay(m,0)},nw?1000:650);
   for(let n=0;n<3;n++)setTimeout(()=>{burst(cellX(i)+CS/2,cellY(i)+CS/2,['#ffd54a',E[A.el].c,E[B.el].c][n],30);efx.push({k:'ring',x:cellX(i)+CS/2,y:cellY(i)+CS/2,r:50,c:F[2],t:.6,m:.6})},n*150);shakeK(8);
   if(!sfx('grand')){tone(392,.5,'sine',.2);setTimeout(()=>tone(587,.6,'sine',.2),150);setTimeout(()=>tone(784,.9,'sine',.2),300)}
-  const an=announce(before);toast(`융합! ${F[0]} 탄생${an?' · '+an:''}`);ui();
+  const an=announce(before,1);toast(`융합! ${F[0]} 탄생${an?' · '+an:''}`);ui();
 }
 function doSwap(i){
   const before=fullLines(),a=g.pick;[g.cells[a],g.cells[i]]=[g.cells[i],g.cells[a]];
   const sa=g.sealed.has(a),si=g.sealed.has(i);g.sealed.delete(a);g.sealed.delete(i);if(sa)g.sealed.add(i);if(si)g.sealed.add(a);
-  if(g.phase==='battle'){g.hgU=1;const sw=n=>n===a?i:n===i?a:n;(g.allies||[]).forEach(q=>q.src=sw(q.src));if(g.abN)[g.abN[a],g.abN[i]]=[g.abN[i],g.abN[a]];if(g.binfo!=null)g.binfo=sw(g.binfo);delete CAST[a];delete CAST[i];[a,i].forEach(n=>burst(cellX(n)+CS/2,cellY(n)+CS/2,'#ffe9a0',12));const mv0=g.cells[i];if(mv0){mv0.hgT=5;fuPop(i,'동에 번쩍 · 공격력 2배')}g.syn=syn();g.FO=fuScan()}g.pick=null;sfx('swap')||tone(330,.25,'sine',.12);const an=announce(before);const mv=g.cells[i];toast((mv?`${E[mv.el].n} 자세: ${mv.fu?elsOf(mv).map(el=>stanceOf(i,el).n).join('+'):stanceOf(i,mv.el).n}`:'')+(an?' · '+an:''));ui();
+  if(g.phase==='battle'){g.hgU=1;const sw=n=>n===a?i:n===i?a:n;(g.allies||[]).forEach(q=>q.src=sw(q.src));if(g.abN)[g.abN[a],g.abN[i]]=[g.abN[i],g.abN[a]];if(g.binfo!=null)g.binfo=sw(g.binfo);delete CAST[a];delete CAST[i];[a,i].forEach(n=>burst(cellX(n)+CS/2,cellY(n)+CS/2,'#ffe9a0',12));const mv0=g.cells[i];if(mv0){mv0.hgT=5;fuPop(i,'동에 번쩍 · 공격력 2배')}g.syn=syn();g.FO=fuScan()}g.pick=null;sfx('swap')||tone(330,.25,'sine',.12);const an=announce(before,1);const mv=g.cells[i];toast((mv?`${E[mv.el].n} 자세: ${mv.fu?elsOf(mv).map(el=>stanceOf(i,el).n).join('+'):stanceOf(i,mv.el).n}`:'')+(an?' · '+an:''));ui();
 }
 
 /* ---------- battle ---------- */
@@ -3824,7 +3828,7 @@ function loop(now){
 }
 const chipAt=(x,y)=>chipR.find(c=>x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h);
 function showTip(c){if(synHL&&synHL.k===c.t)return synOff();const bt=g.phase==='battle',I=synInfo(c.t),J=JIN[c.t],pw=PAIR[c.t]?pairList(c.t):[],t=$('tip');synHL={k:c.t,ph:g.phase,t:performance.now()+(bt?5000:1e9)};sfx('click',.5);
-  t.className='tip syn'+(J?' jn':'');t.style.cssText='display:block;left:8px;right:8px;border-color:'+I[2];t.innerHTML=`<div class="h">${synSvg(c.t,22,I[2])}<b style="color:${I[2]}">${I[0]}</b>${c.n>1?`<i>${c.n}쌍</i>`:''}<span>${J?J.hs:c.t==='res'?'같은 원소 셋이 가로·세로·대각선 한 줄':c.t.split('|').map(e=>E[e].n).join(' + ')+' · 상하좌우로 붙기'}</span></div><div class="d">${I[1]}</div>${pw.length?`<div class="w">${pw.join(' · ')}</div>`:''}`;
+  t.className='tip syn'+(J?' jn':'');t.style.cssText='display:block;left:8px;right:8px;border-color:'+I[2];t.innerHTML=`<div class="h">${synSvg(c.t,22,I[2])}<b style="color:${I[2]}">${I[0]}</b>${c.n>1?`<i>${c.n}쌍</i>`:''}<span>${J?J.hs:c.t==='res'?'같은 원소 셋이 가로·세로·대각선 한 줄':c.t.split('|').map(e=>E[e].n).join(' + ')+' · 상하좌우로 붙기'}</span></div><div class="d">${SYS[c.t]||''}</div><ul class="n">${SYD(c.t,(bt&&g.syn?g.syn:syn()).gz).map(x=>`<li>${x}</li>`).join('')}</ul>${pw.length?`<div class="w">${pw.join(' · ')}</div>`:''}`;
   const S=t.parentElement.getBoundingClientRect(),R=C.getBoundingClientRect();t.style.top=Math.max(4,R.top-S.top+(GY-(J?28:16))/H*R.height-t.offsetHeight)+'px'}
 C.addEventListener('mousemove',e=>{const r=C.getBoundingClientRect();C.style.cursor=chipAt((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)?'pointer':''});
 let tipT,drag=null,noClick=false;const MERGE_T=.9;
@@ -4294,29 +4298,37 @@ function info(){
   if(s.fu)tr.unshift(`<li><b>고유 효과</b> · ${fuInfo(s.fu)[1]}</li>`);
   const lines=[lnK(s),s.ln2].filter((l,n)=>l&&(n===0||s.fu));
   lines.forEach((l,n)=>{if(l==='main'){const me=n?s.el2:s.el;tr.unshift(`<li><b>정통</b> · ${MAIN1[me]}${s.t<1?' (희귀부터)':''}</li>`)}else{const D=LND[l];tr.unshift(`<li><b>${D.g} · ${D.n}</b> · ${D.tr}${s.t<1?' (희귀부터)':s.t>=3?' · 전설 ×1.5':''}</li>`)}});
+  const fl=!!g.ifull,lt=l=>LNSH[l],sT=[];
+  if((g.phase==='battle'&&g.syn?g.syn:syn()).gz)tr.splice(-1,0,`<li>${GZN[0]} 발동 · ${SYD('gz',(g.phase==='battle'&&g.syn?g.syn:syn()).gz).join(' · ')}</li>`);
+  if(!fl){lines.forEach((l,n)=>{const me=n?s.el2:s.el;sT.push(s.t<1?['힘','희귀로 진화하면 생겨요',1]:[l==='main'?'정통':LND[l].n,lt(l==='main'?me:l)])});
+    if(g.buff[s.el])sT.push(['5칸 진화','지금 더 강해져 있어요']);
+    Object.keys(SY.p||{}).forEach(k=>sT.push([PAIR[k][0],SYS[k]]));if(SY.res)sT.push([RESN[0],SYS.res]);const Y=g.phase==='battle'&&g.syn?g.syn:syn();if(Y.gz)sT.push([GZN[0],SYS.gz]);if(Y.jin&&Y.jin.cells.includes(i))sT.push([JIN[Y.jin.k].n,'숨은 진이 열렸어요']);
+    sT.push([RN[r],['덜 다쳐요','느려짐과 화상이 오래가요','빠르고 멀리 때려요'][r]]);
+    if(!Object.keys(SY.p||{}).length&&!SY.res)sT.push(['짝 없음','다른 원소를 옆에 붙여 보세요',1])}
   // 자세
   const awOf=(l,me,rr)=>{if(l==='main'){const a=MAINAW[me][rr],seen=META.dex&&META.dex.aw&&META.dex.aw['m_'+me+rr];return s.t>=2||seen?`${a[0]} · ${a[1]}`:'??? · 영웅이 되어 이 자리에서 싸우면 알 수 있어요'}const D=LND[l];if(!D)return '';const a=D.aw[rr],seen=META.dex&&META.dex.aw&&META.dex.aw[l+rr];return s.t>=2||seen?`${a[0]} · ${a[1]}`:'??? · 영웅이 되어 이 자리에서 싸우면 알 수 있어요'};
   const stc=[0,1,2].map(rr=>{const sk=elsOf(s).map(e2=>STANCE[e2][rr]),aw=s.t>=1?lines.map((l,n)=>awOf(l,n?s.el2:s.el,rr)).filter(Boolean):[];
-    return `<div class="srow ${rr===r?'on':''}"><b>${RN[rr]}${rr===r?'<i>지금</i>':''}</b><div>${sk.map(k=>`<div><b>${k.n}</b> · ${k.d}</div>`).join('')}${aw.map(a=>`<div class="aw">${a}</div>`).join('')}</div></div>`}).join('');
+    return `<div class="srow ${rr===r?'on':''}"><b>${RN[rr]}${rr===r?'<i>지금</i>':''}</b><div>${sk.map(k=>`<div><b>${k.n}</b> · ${g.ifull?k.d:STS[k.k]}</div>`).join('')}${(g.ifull?aw:[]).map(a=>`<div class="aw">${a}</div>`).join('')}</div></div>`}).join('');
   // 보패
   const itl=(s.it||[]).map((k,n)=>{const I=boInfo(k);return `<li data-bov="${k}">${boIc(k,28)} <span><b>${I.n}</b> · ${I.d}</span> ${g.phase!=='battle'?`<button class="x" data-un="${n}">빼기</button>`:''}</li>`});
-  const tabs={story:['이야기',`<div class="lore">${ipLore(s)}</div>`],trait:['특성',`<ul>${tr.join('')}</ul>`],stance:['자세',`<p class="sub">지금 ${RN[r]} · 서는 줄에 따라 달라요</p>${stc}`],bo:['보패',`<p class="sub">보패 ${(s.it||[]).length}/${slotsOf(s)}칸${(s.it||[]).length?'':' · 비어 있음'}${g.phase!=='battle'?' · 아래 보패 주머니에서 눌러 끼워요':''}</p><ul class="bol">${itl.join('')}</ul>`]};
+  const tabs={story:['이야기',`<div class="lore">${ipLore(s)}</div>`],trait:['특성',fl?`<ul>${tr.join('')}</ul>`:`<div class="ez">${sT.map(x=>`<div${x[2]?' class="off"':''}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`],stance:['자세',`<p class="sub">지금 ${RN[r]} · 서는 줄에 따라 달라요</p>${stc}`],bo:['보패',`<p class="sub">보패 ${(s.it||[]).length}/${slotsOf(s)}칸${(s.it||[]).length?'':' · 비어 있음'}${g.phase!=='battle'?' · 아래 보패 주머니에서 눌러 끼워요':''}</p><ul class="bol">${itl.join('')}</ul>`]};
   const tb=g.itab&&tabs[g.itab]?g.itab:null;
   const l0=lnK(s),gn=s.fu?'융합':s.t===0?'공통':l0==='main'?'정통':LND[l0].g,fam=s.fu?fuInfo(s.fu)[0]:s.t===0?'':l0==='main'?'':LND[l0].n+' 계열';
   const chips=[elSvg(elOf(s),17)+' '+(s.fu?E[s.el].n+'+'+E[s.el2].n:E[s.el].n),...(s.fu?['융합',FUTY[FUBY(s.fu)[3]]||'']:[gn,fam,TN[s.t]])].filter(Boolean).join(' · ');
   const mh=maxHp(s),hp=Math.max(0,Math.round(s.hp)),nd=need(s.t);
   const ic={story:'<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z M8 9h8 M8 13h8 M8 17h5"/></svg>',trait:'<svg viewBox="0 0 24 24"><path d="M7 15a5 5 0 1 1 9-4 4 4 0 0 1 1 8H7a4 4 0 0 1 0-8 M9 19l-1 3 M13 19l-1 3 M17 19l-1 3"/></svg>',stance:`<svg viewBox="0 0 24 24">${[0,1,2].map(k=>`<path d="M3 ${3+k*6.6}h18v4.4H3z"${k===r?' style="fill:#ffcf4a;stroke:#ffcf4a"':''}/>`).join('')}</svg>`,bo:'<svg viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9z M3 9h18 M9 4l3 16 3-16"/></svg>'};
   el.className='info on ip';el.style.setProperty('--c',E[s.el].c);
-  morph(el,`${tb?`<div class="ipop"><div class="hd"><b>${tabs[tb][0]}</b><button class="x" data-tb="">접기</button></div>${tabs[tb][1]}</div>`:''}
+  morph(el,`${tb?`<div class="ipop"><div class="hd"><b>${tabs[tb][0]}</b><span>${tb==='trait'||tb==='stance'?`<button class="x" data-xf="1">${g.ifull?'간단히':'자세히'}</button> `:''}<button class="x" data-tb="">접기</button></span></div>${tabs[tb][1]}</div>`:''}
   <div class="icard"><button class="x ix" id="ix" aria-label="닫기">✕</button>
    <div class="il">${ipPort(s)}<div class="bar hp"><i style="width:${Math.round(hp/mh*100)}%"></i><span>${hp} / ${mh}</span></div><div class="evo"><span>${rzOn(s)?'울림':'진화'}</span><div class="bar"><i style="width:${rzOn(s)?Math.round((s.rz?s.rz.p:0)/rzNeed(s)*100):s.t>=3?100:Math.round(s.s/nd*100)}%"></i></div><b>${stk(s)}</b></div><div class="ibody"><img src="${spSrc(s)}" alt=""></div></div>
    <div class="ir"><h2>${spNm(s)}</h2><span class="chip">${chips}</span>${o||se?`<div class="warn">${o?'쓰러짐 · 다음 웨이브까지 못 싸워요':''}${se?' 봉인됨':''}</div>`:''}
     <div class="st4"><div><span>공격력</span><b>${Math.round(st.dmg)}</b></div><div><span>공격 간격</span><b>${st.cd.toFixed(2)}초</b></div><div><span>사거리</span><b>${rngTx(i,s)}</b></div><div><span>치명타</span><b>${Math.round(st.crit*100)}%</b></div></div>${g.phase==='battle'?ipState(i,s,SY,g.att?g.att[i]||0:0):''}
-    ${(()=>{const A=spAb(s),q=A&&s.fu?fuSt(i,s):null;return A?`<div class="iab"><div><b>${A[0]}</b>${q?`<em class="${q[1]?'on':''}">${q[0]}</em>`:''}</div><p>${A[1]}</p></div>`:''})()}
+    ${(()=>{const A=spAb(s),q=A&&s.fu?fuSt(i,s):null;return A?`<div class="iab"><div><b>${A[0]}</b>${q?`<em class="${q[1]?'on':''}">${q[0]}</em>`:''}</div><p>${s.fu?A[1]:LNSH[lnK(s)==='main'?s.el:lnK(s)]}</p></div>`:''})()}
     ${rzOn(s)?`<div class="iab rz"><div><b>울림 ${rzC(s)}단계</b><em>힘 ${rzNeed(s)-(s.rz?s.rz.p:0)} 더 모으면 ${rzC(s)+1}단계</em></div><i class="rzb"><i style="width:${Math.min(100,(s.rz?s.rz.p:0)/rzNeed(s)*100)}%"></i></i><p>${rzTx(s)||'힘을 놓거나 같은 정령을 겹치면 울림이 쌓여요. 다 차면 공격력, 체력, 옆 정령 가운데 키울 것을 골라요.'}</p></div>`:s.t>=3&&g.tut==null?`<div class="iab mx"><div><b>${s.fu?'융합':'전설'} MAX</b><em>더 먹여도 세지지 않아요</em></div><p>${s.fu?'':'전설끼리 겹치면 <u>융합</u>해요. '}<u>무한모드</u>에서는 먹일수록 <u>울림</u>이 쌓여 계속 세져요.</p></div>`:''}
     <div class="tb4">${Object.keys(tabs).map(k=>`<button data-tb="${k}" class="${tb===k?'on':''}">${ic[k]}<span>${tabs[k][0]}</span></button>`).join('')}</div></div></div>`);
   $('ix').onclick=()=>{if(g.phase==='battle')g.binfo=null;else g.pick=null;g.itab=null;ui()};
   el.querySelectorAll('[data-tb]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.tb;g.itab=k&&g.itab!==k?k:null;info();fitView()});
+  el.querySelectorAll('[data-xf]').forEach(b=>b.onclick=e=>{e.stopPropagation();g.ifull=!g.ifull;sfx('click',.5);info();fitView()});
   el.querySelectorAll('[data-bov]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(e.target.closest('button'))return;boView(b.dataset.bov)});
   el.querySelectorAll('[data-un]').forEach(b=>b.onclick=e=>{e.stopPropagation();unequip(i,+b.dataset.un)});
 }
