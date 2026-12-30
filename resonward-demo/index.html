@@ -1340,7 +1340,7 @@ const half=kind==='bust'&&t>0&&g.tut==null&&!nsWhy(S,b)&&fuHas('다문천왕')?M
 /* 봉인 풀기: 등급(기본, 희귀, 영웅, 전설, 융합)마다 받는 균열. 갚은 뒤 균열이 붉은 경고에 닿으면 못 누른다. 직접 눌렀을 때만 균열이 는다 */
 const SLC=[2,4,6,9,12];
 const slC=i=>{const s=g.cells[i];return s?SLC[s.fu?4:s.t]:0},slOn=i=>!!g&&g.sealed.has(i)&&!!g.cells[i]&&!g.fin&&g.tut==null&&(g.phase==='tune'||g.phase==='place'),slOk=i=>g.breach+slC(i)<g.blim-6;
-function slPay(i){if(!slOn(i)||!slOk(i))return false;const b=g.breach,s=g.cells[i];g.breach+=slC(i);g.sealed.delete(i);g.slN=(g.slN||0)+1;
+function slPay(i){if(!slOn(i)||!slOk(i))return false;const b=g.breach,s=g.cells[i];g.breach+=slC(i);g.ckY='s';g.sealed.delete(i);g.slN=(g.slN||0)+1;
   VX.push({k:'flash',x:cellX(i)+CS/2,y:cellY(i)+CS/2,r:44,c0:'rgba(255,240,200,1)',c1:'rgba(200,150,60,.8)',t:.6,m:.6});burst(cellX(i)+CS/2,cellY(i)+CS/2,E[s.el].c,18);shakeK(4);sfx('barrier',.6)||thud(.3,.2);
   toast(`${spNm(s)} 봉인을 풀었어요 · 결계 균열 ${b} → ${g.breach}`);ui();return true}
 function slAsk(i){const s=g.cells[i],c=slC(i),ok=slOk(i),a=g.breach,z=a+c,L=g.blim,p=v=>Math.min(100,v/L*100);
@@ -1355,7 +1355,7 @@ const ckOn=()=>!!g&&!g.fin&&!g.raid&&!g.tst&&!TST&&g.tut==null&&!(g.tutR&&g.wave
 /* 균열 b일 때 w웨이브에 더 오는 요괴 수. 너무 많아져 느려지지 않게 한 웨이브 전체에 상한을 둔다 */
 const ckX=(b,w)=>{if(!ckOn()||b<=0)return 0;const n=g.nq&&g.nqW===w?g.nq.length:mqC(w);return Math.max(0,Math.min(CK.top-n,Math.round(n*Math.min(CK.m,b*CK.p)/100)))};
 /* 요괴가 넘어오지 않고 정령이 쓰러져 생긴 금만으로는 판이 끝나지 않는다: 한도까지만 찬다 */
-function ckFall(){if(!ckOn()||g.phase!=='battle')return;for(let i=0;i<9;i++){const c=g.cells[i];if(!c||c.down!==g.wave||c.ckW===g.wave)continue;c.ckW=g.wave;const n=CK.f[c.fu?4:c.t],b=g.breach;g.breach=Math.max(b,Math.min(g.blim,b+n));g.ckN=(g.ckN||0)+1;g.ckS=(g.ckS||0)+g.breach-b;(g.ckC=g.ckC||{})[i]=performance.now();
+function ckFall(){if(!ckOn()||g.phase!=='battle')return;for(let i=0;i<9;i++){const c=g.cells[i];if(!c||c.down!==g.wave||c.ckW===g.wave)continue;c.ckW=g.wave;const n=CK.f[c.fu?4:c.t],b=g.breach;g.breach=Math.max(b,Math.min(g.blim,b+n));g.ckY='f';g.ckN=(g.ckN||0)+1;g.ckS=(g.ckS||0)+g.breach-b;(g.ckC=g.ckC||{})[i]=performance.now();
   if(g.breach>b){const p=cellPt(i);nums.push({x:p[0],y:p[1]-14,t:1.6,v:'균열 +'+(g.breach-b),crit:1,foe:1})}sfx('barrier',.6)||thud(.3,.25);shakeK(7);ckPop();if(!CK.q)setTimeout(()=>g&&hud(),0)}}
 const cellPt=i=>[cellX(i)+CS/2,cellY(i)+CS/2];
 function ckPop(){const e=$('brk');if(!e)return;e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')}
@@ -2340,16 +2340,14 @@ function bInfo(k){const n=bKnow(k),G=BOSSG[k];if(!G)return [];if(n>=3)return G.c
 const midBoss=t=>MT[t].boss&&LASTW()>10&&cycW(g.wave)===wv().B[0]?.85:t==='e'&&!g.brute&&LASTW()>10&&cycW(g.wave)===wv().J[0]?(g.reg==='r3'||g.reg==='r5'?.55:.7):1;
 /* 성난 요괴: 일반 요괴 일부가 흙먼지를 일으키며 달려온다(균열과 상관없음). 달리는 동안은 1초에 제 체력의 cap만큼만 다치므로
    정령이 아무리 세도 일부는 제단에 닿는다. 늦추거나 밀쳐내면 그만큼 더 맞아 오다가 쓰러진다. 닿으면 보통 요괴로 돌아온다 */
-const RSH={ch:{r1:.15,r2:.22,r3:.19,r4:.19,r5:.27,r6:.36,r7:.26,en:.3},w0:2,wr:5,cap:.13,sp:2,at:1.5,bk:3};
+const RSH={ch:{r1:.15,r2:.22,r3:.19,r4:.19,r5:.27,r6:.36,r7:.26,en:.3},w0:2,wr:5,cap:.13,sp:2,at:1.5};
 const rshOn=()=>!!g&&!g.fin&&!g.raid&&!g.tst&&!TST&&g.tut==null&&!(g.tutR&&g.wave<=2),rshP=()=>(g.endless?RSH.ch.en:RSH.ch[g.reg]||0)*Math.max(0,Math.min(1,((g.endless?g.wave:prog20(g.wave)*.75)-RSH.w0)/RSH.wr));
 function rshMk(m,t,px){if(!m||px!=null||t==='e'||t==='m'||t==='r'||t==='h'||MT[t].boss||!rshOn()||Math.random()>=rshP())return;m.rsh=1;m.rsF=m.hp;m.spd=(m.spd||MT[t].sp)*RSH.sp*(t==='f'?.7:1)}
 function rshTick(m,dt){if(m.y>0)m.rsF=Math.min(m.hp,m.rsF)-m.max*RSH.cap*dt}
 function rshEnd(m){m.rsh=0;m.acd=1;burst(m.x,m.y,'#b9a283',12);shakeK(3);sfx('claw',.6,120)||thud(.25,.15)}
-/* 보스가 나타나면 결계가 흔들려 금이 간다(웨이브마다 한 번). 이것만으로는 판이 끝나지 않는다 */
-function ckBoss(t){if(!MT[t].boss||t==='H'||!ckOn()||g.ckBW===g.wave||!RSH.bk)return;g.ckBW=g.wave;const b=g.breach;g.breach=Math.max(b,Math.min(g.blim,b+RSH.bk));if(g.breach>b){setTimeout(()=>toast(`${MT[t].nm}의 기운에 결계가 흔들려요 · 균열 +${g.breach-b}`),900);shakeK(9);sfx('barrier',.8)||thud(.3,.25);ckPop();if(!CK.q)setTimeout(()=>g&&hud(),0)}}
 /* 한에 이끌린 요괴: 균열 때문에 늘어난 수(g.hX)만큼만 붉은 기운을 두른다. 균열이 0이면 하나도 없다 */
 function hanMk(m,t,px){if(!m||t!=='n'||px!=null||!(g.hN>0))return;if(Math.random()*g.hN<g.hX){m.han=1;g.hX--}g.hN--}
-function spawn(t,px,py){ckBoss(t);const n=g.mon.length;spawn0(t,px,py);hanMk(g.mon[n],t,px);rshMk(g.mon[n],t,px)}
+function spawn(t,px,py){const n=g.mon.length;spawn0(t,px,py);hanMk(g.mon[n],t,px);rshMk(g.mon[n],t,px)}
 function spawn0(t,px,py){seeMon(t);if(g.wave>1||t==='e'){if(t==='e'&&!g.brute)setTimeout(()=>tip('elite'),400);if(MT[t].boss)setTimeout(()=>tip('boss'),600)}if(MT[t].boss)sfx(g.reg==='r2'?'ink':'roar');else if(t==='e')sfx('elite',.6);const m=MT[t],lane=rnd(0,2);g.mon.push({t,lane,sz:m.sz,off:rnd(-24,24),tgt:null,atk:null,x:px!=null?px:rnd(GX+10,GX+3*CS+2*GAP-10),y:py!=null?py:-m.sz,hcd:1.5,rcd:1,hp:m.hp*midBoss(t)*bRh(t)*mqM(t,0)*SC.base*nwHp()*RHPX()*(TBH('thick')?1.3:1)*cfg.hp*Math.pow(SC.hp,hpWave(g.wave)-1)*EZ(),max:m.hp*midBoss(t)*bRh(t)*mqM(t,0)*SC.base*nwHp()*RHPX()*(TBH('thick')?1.3:1)*cfg.hp*Math.pow(SC.hp,hpWave(g.wave)-1)*EZ(),acd:.6,burn:0,bdps:0,slow:0,flash:0,kx:0,wob:Math.random()*6});mobSpawn(g.mon[g.mon.length-1],px!=null);if(MT[t].boss&&g.bg&&g.bg.k===t)applyBG(g.mon[g.mon.length-1])}
 function applyBG(m){const b=g.bg,k=b.k;const hf=1+(b.heal||0);m.max*=hf;m.hp=m.max*Math.max(.4,1-.1*(b.tear||0));if(k==='B4')m.arm=.45;
   if(b.tear)setTimeout(()=>toast(`찢긴 명부 ${b.tear}장 · 저승사자 체력 −${b.tear*10}%`),900);if(b.heal)setTimeout(()=>toast(`삼킨 숫자로 배를 채운 불가사리 · 체력 +${Math.round(b.heal*100)}%`),900)}
@@ -2513,8 +2511,8 @@ function update(dt){
     }
     wall=wall0;
     if(m.y>H+m.sz&&!m.tx&&jinGate(m))continue;
-    if(m.y>H+m.sz&&WTYPE(g.wave)!=='n'&&m.t==='e'&&UPG('last1')&&!g.lastU){g.lastU=1;m.dead=1;m.gone=1;g.breach+=6;charmEv('breach');toast('마지막 빗장이 버텼어요 · 결계 균열 +6');shakeK(9);sfx('barrier');if(g.breach>g.blim)return gameOver();continue}if(m.y>H+m.sz&&WTYPE(g.wave)!=='n'&&(m.t==='e'||!!MT[m.t].boss)){return gameOver(m.t==='e'?`${WNAME[WTYPE(g.wave)]} 웨이브에서 엘리트가 제단을 지나갔어요.<br>이 웨이브에서는 하나만 지나가도 바로 져요.`:`${MT[m.t].nm}${josa(MT[m.t].nm,'이','가')} 제단을 지나갔어요.<br>보스는 균열이 없어도 지나가면 바로 져요.`)}
-    if(m.y>H+m.sz&&!m.tx&&fuBreach(m))continue;if(m.y>H+m.sz){m.dead=1;m.gone=1;g.breach+=m.tx?0:MT[m.t].wt;charmEv('breach');if(!m.tx)setTimeout(()=>tip('breach'),300);toast(`결계 균열 +${MT[m.t].wt}`);shakeK(5);sfx('barrier',.8)||thud(.3,.25);
+    if(m.y>H+m.sz&&WTYPE(g.wave)!=='n'&&m.t==='e'&&UPG('last1')&&!g.lastU){g.lastU=1;m.dead=1;m.gone=1;g.breach+=6;g.ckY='p';charmEv('breach');toast('마지막 빗장이 버텼어요 · 결계 균열 +6');shakeK(9);sfx('barrier');if(g.breach>g.blim)return gameOver();continue}if(m.y>H+m.sz&&WTYPE(g.wave)!=='n'&&(m.t==='e'||!!MT[m.t].boss)){return gameOver(m.t==='e'?`${WNAME[WTYPE(g.wave)]} 웨이브에서 엘리트가 제단을 지나갔어요.<br>이 웨이브에서는 하나만 지나가도 바로 져요.`:`${MT[m.t].nm}${josa(MT[m.t].nm,'이','가')} 제단을 지나갔어요.<br>보스는 균열이 없어도 지나가면 바로 져요.`)}
+    if(m.y>H+m.sz&&!m.tx&&fuBreach(m))continue;if(m.y>H+m.sz){m.dead=1;m.gone=1;g.breach+=m.tx?0:MT[m.t].wt;if(!m.tx)g.ckY='p';charmEv('breach');if(!m.tx)setTimeout(()=>tip('breach'),300);if(!m.tx)toast(`결계 균열 +${MT[m.t].wt}`);shakeK(5);sfx('barrier',.8)||thud(.3,.25);
       if(g.breach>g.blim)return gameOver()}
   }
   g.mon=g.mon.filter(m=>!m.dead);
@@ -4454,7 +4452,7 @@ const putL=()=>g.pending?[...g.unlocked].filter(i=>!g.discord.has(i)&&(g.cells[i
 const LES=[
  /* 급한 일 */
  {k:'duel',g:'보스',c:'m2',u:1,pz:1,btn:1,n:'결투 조율',t:'보스가 줄 겨루기를 걸어왔어요. <b>적힌 칸만큼</b> 올라간 다음 멈추면 이겨요. 이 안내를 닫으면 시간이 흘러요.',f:'보스의 체력이 3분의 2, 3분의 1이 될 때 결투를 걸어와요. 10초 안에 적힌 칸 이상 올라가서 멈추면 보스 체력이 12% 깎이고 3초 기절해요. 줄이 끊어지거나 칸이 모자라면 보스마다 다른 벌칙을 받아요.',on:()=>!!g.duel&&!!$('md2').querySelector('.dc'),at:()=>$('md2').querySelector('.dc')},
- {k:'breach',g:'전투',u:1,pz:1,btn:1,n:'결계 균열',t:()=>`요괴가 제단을 지나가서 <b>결계 균열</b>이 생겼어요. ${g.blim}을 넘으면 판이 끝나고, 균열이 클수록 새어 나온 한에 이끌려 <b>요괴가 더 와요</b>.`,f:'정령이 쓰러지거나 요괴가 제단을 지나가면 균열이 쌓여요. 봉인된 정령을 풀 때도 직접 고른 만큼 늘어요. 보통 요괴는 1, 엘리트는 3이에요. 한도를 넘으면 지고, 상점의 「메우기」나 5칸 진화로 줄일 수 있어요.',on:()=>g.phase==='battle'&&g.breach>0,at:qs('#brk')},
+ {k:'breach',g:'전투',u:1,pz:1,btn:1,n:'결계 균열',t:()=>`${g.ckY==='s'?'봉인된 정령을 풀어서 <b>결계 균열</b>이 생겼어요':g.ckY==='p'?'요괴가 제단을 지나가서 <b>결계 균열</b>이 생겼어요':'결계에 <b>균열</b>이 남아 있어요'}. ${g.blim}을 넘으면 판이 끝나고, 균열이 클수록 새어 나온 한에 이끌려 <b>요괴가 더 와요</b>.`,f:'정령이 쓰러지거나 요괴가 제단을 지나가면 균열이 쌓여요. 봉인된 정령을 풀 때도 직접 고른 만큼 늘어요. 보통 요괴는 1, 엘리트는 3이에요. 한도를 넘으면 지고, 상점의 「메우기」나 5칸 진화로 줄일 수 있어요.',on:()=>g.phase==='battle'&&g.breach>0&&g.ckY!=='f',at:qs('#brk')},
  {k:'dsh',g:'전투',u:1,pz:1,btn:1,n:'성난 요괴',t:'흙먼지를 일으키는 요괴는 <b>성이 나서</b> 제단까지 달려와 들이받아요. 달리는 동안은 잘 안 쓰러지니, <b>물로 늦추거나 바람으로 밀쳐내면</b> 오다가 쓰러져요.',f:'성난 요괴는 균열과 상관없이 나와요. 달리는 동안 아무리 세게 맞아도 조금씩만 다치고, 오래 달리게 할수록 많이 쓰러지니 둔화와 밀쳐내기가 잘 들어요. 제단에 닿으면 앞의 정령을 한 번 세게 들이받고 보통 요괴로 돌아와요. 웨이브가 뒤로 갈수록 많아져요.',on:()=>g.phase==='battle'&&g.mon.some(m=>m.rsh&&!m.dead&&m.y>110),at:()=>{const m=g.mon.filter(m=>m.rsh&&!m.dead).sort((a,b)=>b.y-a.y)[0];if(!m)return altarR();const q=pv(m.x,m.y);return cvR(q[0]-24,q[1]-34,48,52)}},
  {k:'han',g:'전투',u:1,pz:1,btn:1,n:'한에 이끌린 요괴',t:'<b>붉은 기운</b>을 두른 요괴는 균열에서 흘러나온 한에 이끌려 <b>더 몰려온 요괴</b>예요. 균열을 메우면 줄어들어요.',f:'균열이 없으면 한 마리도 안 나오고, 균열이 많을수록 많이 나와요. 힘은 보통 요괴와 같지만 쓰러뜨려도 엽전을 주지 않아요. 상점의 「메우기」나 아무는 결계 매듭으로 균열을 줄이면 함께 줄어요.',on:()=>g.phase==='battle'&&g.mon.some(m=>m.han&&!m.dead&&m.y>90),at:()=>{const m=g.mon.filter(m=>m.han&&!m.dead).sort((a,b)=>b.y-a.y)[0];if(!m)return altarR();const q=pv(m.x,m.y);return cvR(q[0]-24,q[1]-34,48,52)}},
  {k:'crk',g:'전투',u:1,pz:1,btn:1,n:'금이 가는 결계',t:'정령이 쓰러져서 <b>결계에 금이</b> 갔어요. 금이 벌어지면 눌러 둔 한이 새어 나오고, 그 한에 이끌려 <b>요괴가 더 몰려와요</b>. 웨이브 직후 상점에서 메울 수 있어요.',f:'결계는 땅속의 한을 누르고 있고, 정령들이 그 결계를 붙잡고 있어요. 정령이 쓰러지면 균열이 기본·희귀 '+CK.f[0]+', 영웅 '+CK.f[2]+', 전설·융합 '+CK.f[3]+'만큼 늘어요. 새어 나온 한에 이끌려 균열 1마다 요괴가 '+CK.p+'%씩(최대 '+CK.m+'%) 더 와요. 쓰러져서 생긴 금만으로는 판이 끝나지 않아요. 상점의 「메우기」, 5칸 진화, 「아무는 결계」 매듭으로 줄일 수 있어요.',on:()=>g.phase==='battle'&&g.ckC&&Object.keys(g.ckC).length>0,at:()=>cellsR([+Object.keys(g.ckC)[0]])},
