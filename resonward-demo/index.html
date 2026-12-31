@@ -344,12 +344,11 @@ button:disabled{opacity:.35;cursor:not-allowed}
 /* PC 세 칸 화면(너비 1240 이상) */
 .pcBg,.pcL,.pcR{display:none}
 html body.pc3{color-scheme:dark;background:#0d0b09;overflow:hidden}
-html body.pc3 .pcBg{display:block;position:fixed;inset:-40px;z-index:-1;background-size:cover;background-position:center 40%;filter:blur(4px) brightness(.62) saturate(.9);transition:opacity .6s}
-html body.pc3 .pcBg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(10,8,6,.1) 30%,rgba(10,8,6,.72))}
+html body.pc3 .pcBg{display:block;position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center 40%;background-color:#0d0b09}
 html body.pc3 main{--z:clamp(.86,calc(100dvh/860px),1.6);--sw:calc((100dvh - 24px)*.6429);--cw:clamp(330px,calc((100vw - var(--sw) - 80px)/2),620px);
  max-width:none;width:max-content;min-height:100dvh;display:grid;grid-template-columns:var(--cw) var(--sw) var(--cw);column-gap:20px;justify-content:center;align-content:start;padding:12px 0}
 html body.pc3 main>*{grid-column:3}
-html body.pc3 main>.stage{grid-column:2;grid-row:1/span 40;border-color:#b8913d;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 18px 60px rgba(0,0,0,.65)}
+html body.pc3 main>.stage{grid-column:2;grid-row:1/span 40;border-color:#b8913d;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 html body.pc3 main>.pcL{grid-column:1;grid-row:1/span 40;display:flex;flex-direction:column;gap:14px;height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:none}
 html body.pc3 main>.pcR{display:block;margin-top:12px}
 html body.pc3 main>.pcR[hidden]{display:none}
@@ -3435,7 +3434,7 @@ function bsRed(ko){if(!fx.flash&&fx.shake)return;const st=document.querySelector
 function burst(x,y,c,n){if(!fx.parts)return;if(bossAt(x,y))n=Math.ceil(n*.25);for(let k=0;k<n;k++)parts.push({x,y,vx:rnd(-80,80),vy:rnd(-90,40),r:rnd(1,3),t:.6,c})}
 let QF=1,qfS=0,qfN=0;
 function qfTick(raw){if(!g||g.phase!=='battle'||PT<1||raw>.4)return;qfN+=raw;qfS=qfS*.97+(raw>.025?.03:0);if(qfN>2.5&&qfS>.55&&QF>.6){QF=QF>.9?.8:.64;qfS=0;qfN=0;resize()}}
-function resize(){const w=C.clientWidth||360,d=QF*Math.min(Math.max(2,1600/w),Math.max(2,Math.min(2,window.devicePixelRatio||1)*zmZ()));C.width=Math.round(w*d);C.height=Math.round(w*H/W*d);C.style.height=w*H/W+'px';sc=C.width/W;X.imageSmoothingQuality='high';bg=null}
+function resize(){const w=C.clientWidth||360,d=QF*(document.body.classList.contains('pc3')?.7:1)*Math.min(Math.max(2,1600/w),Math.max(2,Math.min(2,window.devicePixelRatio||1)*zmZ()));C.width=Math.round(w*d);C.height=Math.round(w*H/W*d);C.style.height=w*H/W+'px';sc=C.width/W;X.imageSmoothingQuality='high';bg=null}
 const BGI={};DEMO_CFG.regions.forEach(k=>{const im=new Image();im.onload=()=>{BGI[k]=im;bg=null};im.src='img/bg_'+k+'.jpg'});let bgReg=null;
 let bg2=null;
 function slabShade(pad){if(PT<=0)return;const a=proj(GX-pad,GY-pad),b=proj(GX+W3+pad,GY-pad),c=proj(GX+W3+pad,GY+W3+pad),d=proj(GX-pad,GY+W3+pad),w=b[0]-a[0];X.globalAlpha=.75*PT;X.drawImage(SHB0,a[0]-w*.14,a[1]-20,w*1.28,46);
@@ -5127,9 +5126,11 @@ const pc3=()=>pcOn()&&innerWidth>=1240&&innerWidth/innerHeight>1.45;
 let pcEl=null,pcSg='';
 function pcBuild(){if(pcEl)return;pcEl=document.createElement('div');pcEl.className='pcL';pcEl.innerHTML='<div class="pcS" id="pcSp"></div><div class="pcS" id="pcSy"></div>';document.querySelector('main').append(pcEl);{const q=document.createElement('div');q.className='pcS pcR';q.id='pcR';q.hidden=true;document.querySelector('.tune').after(q)}const b=document.createElement('div');b.className='pcBg';b.id='pcBg';document.body.append(b);
   const Y=$('pcSy');Y.onmouseover=e=>{const q=e.target.closest('[data-k]');if(q&&g)synHL={k:q.dataset.k,t:performance.now()+6e5,ph:g.phase}};Y.onmouseleave=()=>{if(synHL)synOff()};
-  $('pcSp').onclick=e=>{const q=e.target.closest('[data-i]');if(!q||!g)return;const i=+q.dataset.i;if(g.phase==='battle')g.binfo=i;else g.pick=i;info();pcTick()};setInterval(pcTick,250)}
+  $('pcSp').onclick=e=>{const q=e.target.closest('[data-i]');if(!q||!g)return;const i=+q.dataset.i;if(g.phase==='battle')g.binfo=i;else g.pick=i;info();pcTick()};setInterval(pcTick,500)}
 const pcIc=k=>{const d=SYI[k],c=synInfo(k)[2];return d?`<svg width="18" height="18" viewBox="0 0 24 24" ${d[0]==='f'?`fill="${c}"`:`fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"`}><path d="${d[1]}"/></svg>`:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>`};
-function pcTick(){const on=pc3();if(!on||!g)return;document.body.classList.toggle('pbt',g.phase==='battle');const im=BGI[g.reg]||BGI.r1,B=$('pcBg');if(im&&B.dataset.s!==im.src){B.dataset.s=im.src;B.style.backgroundImage=`url("${im.src}")`}
+/* 바탕은 한 번만 흐리고 어둡게 구워 둔다(화면 효과로 매번 흐리면 느려짐) */
+function pcBake(im){const c=document.createElement('canvas'),w=c.width=640,h=c.height=360,x=c.getContext('2d'),iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=Math.max(w/iw,h/ih),t=document.createElement('canvas');t.width=w/3|0;t.height=h/3|0;const y=t.getContext('2d');y.imageSmoothingQuality=x.imageSmoothingQuality='high';y.drawImage(im,(w-iw*k)/6,(h-ih*k)*.4/3,iw*k/3,ih*k/3);x.drawImage(t,0,0,w,h);x.fillStyle='rgba(10,8,6,.4)';x.fillRect(0,0,w,h);const G=x.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.6);G.addColorStop(0,'rgba(10,8,6,0)');G.addColorStop(1,'rgba(10,8,6,.6)');x.fillStyle=G;x.fillRect(0,0,w,h);try{return `url("${c.toDataURL('image/jpeg',.85)}")`}catch(e){return 'none'}}
+function pcTick(){const on=pc3();if(!on||!g)return;document.body.classList.toggle('pbt',g.phase==='battle');const im=BGI[g.reg]||BGI.r1,B=$('pcBg');if(im&&B.dataset.s!==im.src){B.dataset.s=im.src;B.style.backgroundImage=pcBake(im)}
   const bt=g.phase==='battle',SY=bt&&g.syn?g.syn:syn(),C0=synCnt(SY),L=[...jinCh(SY),...Object.keys(C0)],sel=(bt?g.binfo:g.pick)!=null&&!!g.cells[bt?g.binfo:g.pick];
   pcRight(bt);const sp=g.cells.map((s,i)=>s?[i,spKey(s),s.fu||s.t+'.'+s.s,out(s)?1:0]:0),sg=JSON.stringify([L,C0,sel,sp,bt]);if(sg===pcSg)return;pcSg=sg;
   $('pcSp').hidden=sel;$('pcSp').style.display=sel?'none':'';
