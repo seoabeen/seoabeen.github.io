@@ -1486,6 +1486,7 @@ function spKey(s,back){let f;if(s.fu)f=fuInfo(s.fu)[3];else if(s.t===0||lnWait(s
   if(back){const b=f.replace(/^sp_/,'bk_');if(SPR[b])return b}return f}
 const spSrc=s=>'img/'+spKey(s)+'.png';
 const FUBAL={"옥황상제": 0.26, "기린": 0.34, "반쪽이": 0.66, "주몽": 0.95, "삼두매": 0.25, "산신령": 0.42, "봉황": 0.53, "청학": 0.72, "삼목구": 1.3, "설문대할망": 0.52, "단군왕검": 0.88, "환웅": 0.8, "천마": 0.62, "불개": 0.99, "박씨부인": 0.68, "벼락신장": 0.83, "해태": 0.68, "달님": 0.89, "가루라": 0.88, "주작": 0.85, "하백": 1.16, "은하 선녀": 1.0, "봉이 김선달": 1.35, "다문천왕": 0.98, "영노": 1.85, "용왕": 1.15, "청룡": 0.4, "산군": 1.15, "온달": 1.6, "소별왕": 1.5, "전우치": 1.19, "우투리": 0.69, "해님": 1.41, "우렁각시": 3.0, "해모수": 1.94, "일지매": 2.7, "뇌공": 4.3, "홍계월": 2.1, "대별왕": 1.7, "이무기": 2.05, "비형랑": 1.01, "현무": 2.69, "증장천왕": 0.85, "치우천왕": 1.42, "백록": 2.9, "보은 두꺼비": 2.2, "할락궁이": 2.4, "홍길동": 1.21, "처용": 1.7, "연화 심청": 2.3, "오늘이": 2.4, "어사 박문수": 3.1, "지국천왕": 1.95, "화덕진군": 1.12, "삼신할망": 3, "염라대왕": 3, "자청비": 3.5, "바리데기": 2.6, "백호": 1.25};
+const FUXM=1.4; /* 원소가 다른 설화: 두 원소 차례에 똑같이 */
 function lnMods(i,s,o){if(!g.cells)return;if(s.fu){const f=FUBY(s.fu);o.dmg*=0.85*((f&&FUBAL[f[0]])||1)}
   if(lnK(s)==='main'||s.ln2==='main'){if(s.t>=1){o.dmg*=1.1;o.cd/=1.05}}
   const hv=(g.haeV||0)*.05;
@@ -1496,7 +1497,7 @@ function lnMods(i,s,o){if(!g.cells)return;if(s.fu){const f=FUBY(s.fu);o.dmg*=0.8
   if(AW(i,s,'unsa',1))o.crit+=.2;if(AW(i,s,'unsa',2))o.cm=(o.cm||0)+.5;
   if(LT(s,'pung')){const b=Math.min(.4,.04*(g.weakN||0));o.cd/=1+b*TM(s);if(AW(i,s,'pung',2)&&b>=.4)o.rng+=40}
   if(LT(s,'sotdae')){const n=nbEls(i);o.dmg*=1+.12*n*TM(s);o.cd/=1+.12*n*TM(s);if(AW(i,s,'sotdae',1))o.dmg*=1+.08*n;if(AW(i,s,'sotdae',2))o.rng+=20*n}
-  if(s.fu&&s.el===s.el2)o.dmg*=1.8;
+  if(s.fu)o.dmg*=s._e0?FUXM:s.el===s.el2?1.8:1;
   fuMods(i,s,o);o.dmg*=1+PVG('da');o.cd/=1+PVG('sa');o.crit+=PVG('cr');o.rng+=PVG('rg')}
 function spDef(b,s,m){let k=1;if(!s)return 1;
   if(AW(b,s,'haechi',0))k*=1-Math.min(.5,(g.haeV||0)*.05*TM(s));
@@ -1510,7 +1511,8 @@ function fuScan(){const o={};(g.cells||[]).forEach((c,i)=>{if(c&&c.fu&&active(i)
 const F=nm=>!!(g&&g.FO&&g.FO[nm]!=null);
 const fuHas=nm=>!!(g&&g.cells&&g.cells.some(c=>c&&c.fu&&!out(c)&&FUBY(c.fu)&&FUBY(c.fu)[0]===nm));
 const fuI=nm=>g.FO[nm];
-const fuDmg=nm=>{const i=g.FO[nm],c=g.cells[i];return BP(nm,c?spStat(i,c).dmg:30)};
+const fuDmg=nm=>{const i=g.FO[nm],c=g.cells[i];return BP(nm,c?c._e0||c.el===c.el2?spStat(i,c).dmg:fuEach(i,c,()=>spStat(i,c).dmg).reduce((a,b)=>a+b)/2:30)};
+const fuEach=(i,s,f)=>{const e=s.el;try{return [e,s.el2].map(q=>{s.el=q;return f()})}finally{s.el=e}};
 const cxy=i=>[cellX(i)+CS/2,cellY(i)+CS/2];
 function fuPop(i,nm,txt){if(i!=null)fuCast(i,txt||nm)}
 /* 능력을 쓴 순간: 머리 위에 이름을 띄우고, 정보 창에 적을 횟수를 센다 */
@@ -1842,7 +1844,7 @@ function fuMeet(m,G,n){if(!g||g!==G||g.phase==='over'||!g.cells.includes(m))retu
   $('fmB').onclick=()=>{tipShow();ui()};$('fmB').focus({preventScroll:true})}
 function doFuse(a,i){
   const A=g.cells[a],B=g.cells[i],before=fullLines(),k=fuKey(A,B),F=fuInfo(k);
-  const m={el:B.el,el2:A.el,ln:B.ln||'main',ln2:A.ln||'main',fu:k,t:4,s:0,hp:0,cd:0,down:0,it:[],kc:Math.max(A.kc||0,B.kc||0)};
+  const KP=k.split('|').map(x=>x.split(':')),m={el:KP[0][0],el2:KP[1][0],ln:KP[0][1],ln2:KP[1][1],fu:k,t:4,s:0,hp:0,cd:0,down:0,it:[],kc:Math.max(A.kc||0,B.kc||0)};
   {const all=(A.it||[]).concat(B.it||[]);while(all.length){const q=all.shift();if(canBo(m,q))m.it.push(q);else if(g.bag.length<BAGMAX)g.bag.push(q);else toast(boInfo(q).n+' · 주머니가 가득 차 사라졌어요')}}
   rzJoin(m,A,B);m.hp=maxHp(m);g.cells[i]=m;g.cells[a]=null;g.sealed.delete(a);g.pick=null;dexSee('sp','fu'+k);const nw=!(META.fuM&&META.fuM[k])&&!g.fxoff,G=g;setTimeout(()=>{if(nw)fuMeet(m,G);else if(g&&g.cells[i]===m)spSay(m,0)},nw?1000:650);
   for(let n=0;n<3;n++)setTimeout(()=>{burst(cellX(i)+CS/2,cellY(i)+CS/2,['#ffd54a',E[A.el].c,E[B.el].c][n],30);efx.push({k:'ring',x:cellX(i)+CS/2,y:cellY(i)+CS/2,r:50,c:F[2],t:.6,m:.6})},n*150);shakeK(8);
@@ -1861,7 +1863,7 @@ const active=i=>{const s=g.cells[i];return s&&!out(s)&&!g.sealed.has(i)&&!(g.pha
 function syn(){
   const r={};for(let i=0;i<9;i++)r[i]={p:{},res:0};const links=[],res=[];
   for(let i=0;i<9;i++){if(!active(i))continue;for(const j of ADJ(i)){if(!active(j))continue;const done={};for(const a of elsOf(g.cells[i]))for(const b of elsOf(g.cells[j])){if(a===b)continue;const k=PK(a,b);if(done[k])continue;done[k]=1;r[i].p[k]=1;r[j].p[k]=1;links.push([i,j,k])}}}
-  LINES.forEach(L=>{const t=L.slice(0,3);if(t.every(active)){const e=g.cells[t[0]].el;if(t.every(q=>g.cells[q].el===e)){t.forEach(q=>r[q].res=1);res.push(L)}}});
+  LINES.forEach(L=>{const t=L.slice(0,3);if(t.every(active)){const es=[...new Set(elsOf(g.cells[t[0]]))].filter(e=>t.every(q=>elsOf(g.cells[q]).includes(e)));if(es.length){t.forEach(q=>{const o=r[q].res||(r[q].res={});es.forEach(e=>o[e]=1)});res.push(L)}}});
   r.links=links;r.res=res;r.jin=jinNow();return r;
 }
 /* ---------- 숨은 비밀 (12/23) ----------
@@ -2362,8 +2364,8 @@ function spStat(i,s){
   const SK=stanceOf(i,s.el);if(s.dsp>0&&g.phase==='battle')Object.keys(sy).forEach(q=>delete sy[q]);let dmg=e.dmg*(1+.1*s.s)*Math.pow(1.9,Math.min(3,s.t))*(s.t>=4?1.25:1)*SK.dm,cd=e.cd*SK.cd,rng=SK.rng;
   if(r===2){cd/=1.2;rng+=30}
   if(g.rngDeb>0&&g.phase==='battle')rng*=.7;
-  if(g.reg==='r2'&&!itAgg(s).ghost){const wc=g.cells.filter((c,j)=>c&&c.el==='wind'&&active(j)).length;rng*=1-Math.max(0,.2-.05*wc)}
-  const P=sy.p||{},IT=itAgg(s);if([i%3>0?i-1:-1,i%3<2?i+1:-1,i-3,i+3].some(q=>q>=0&&q<9&&g.cells[q]&&g.cells[q].it&&itAgg(g.cells[q]).drum))cd*=.9;if(sy.res)dmg*=JV.res;dmg*=1+(IT.dmg||0);cd/=1+(IT.as||0);rng+=IT.rng||0;
+  if(g.reg==='r2'&&!itAgg(s).ghost){const wc=g.cells.filter((c,j)=>c&&elsOf(c).includes('wind')&&active(j)).length;rng*=1-Math.max(0,.2-.05*wc)}
+  const P=sy.p||{},IT=itAgg(s);if([i%3>0?i-1:-1,i%3<2?i+1:-1,i-3,i+3].some(q=>q>=0&&q<9&&g.cells[q]&&g.cells[q].it&&itAgg(g.cells[q]).drum))cd*=.9;if(sy.res&&sy.res[s.el])dmg*=JV.res;dmg*=1+(IT.dmg||0);cd/=1+(IT.as||0);rng+=IT.rng||0;
   if(IT.pick&&g.waveHi>0)dmg*=1.28;if(IT.echo&&g.reg==='r2')dmg*=1.35;if(IT.fox)dmg*=1+.06*Math.min(9,s.fxN||0);
   if(IT.rock){const n=Math.min(10,s.rk||0);dmg*=1+.05*n;if(n>=10){dmg*=1.3;cd/=1.3}}
   if(IT.vaj){const q=.7*Math.max(0,Math.min(1,1-s.hp/maxHp(s)));dmg*=1+q;cd/=1+q}
@@ -3166,13 +3168,13 @@ function monDetail(o){const k=o.key,t=k.includes('_')?k.split('_').pop():k,M=MT[
   h+=`<div style="margin-top:10px;text-align:left;font-size:12px;line-height:1.6"><b>떨어뜨리는 것</b><div>엽전 +${ink} <span style="color:var(--mute)">(쓰러뜨릴 때마다 · 풍년 비급이 있으면 1.5배)</span></div>${isB?'<div>보스 웨이브를 넘기면 <b style="display:inline">비급</b> 하나를 고르고, 이어서 <b style="display:inline">보패</b> 하나를 골라요</div>'+(BOBS.includes('x_'+t)?`<div style="display:flex;align-items:center;gap:8px;margin-top:4px">${boIc('x_'+t,30,!((META.dex||{}).bo||{})['x_'+t])}<span>${((META.dex||{}).bo||{})['x_'+t]?`<b style="display:inline">${BO['x_'+t].n}</b>`:'무언가를'} 아주 가끔 남겨요</span></div>`:''):t==='e'?'<div>심판·보스 웨이브에서 함께 나오며, 웨이브를 넘기면 <b style="display:inline">보패</b> 하나를 골라요</div>':''}<div style="color:var(--mute)">결계를 넘으면 균열 +${M.wt||1}</div></div>`;
   h+=dtHint([['잡는 법',isB?(bKnow(o.bt||k)>=3?'기믹을 보고 대응하세요. 보스에게는 번개 정령의 낙뢰 저격과 엘리트·보스 피해 보패가 잘 들어요.':'공략은 이 보스를 쓰러뜨리면 열려요.'):((RKD[k]||{}).tip||(k==='r2_r'?'멀리 멈춰 서서 뒤쪽에 빛나는 깃털을 날려요. 사거리가 긴 물·번개·바람 정령으로 먼저 잡으세요.':MTIP[t])||M.ds||'')]]);
   return h}
-/* 설화 기본값: spStat·lnMods와 같은 식(자리, 고유 효과, 보패를 더하기 전). 원소가 둘이면 따로 때리므로 값도 둘. 섞인 원소는 el2(겹칠 때 끌어온 쪽) 차례에 lnMods의 el===el2가 참이 되어 1.8배 */
+/* 설화 기본값: spStat·lnMods와 같은 식(자리, 고유 효과, 보패를 더하기 전). 원소가 둘이면 따로 때리므로 값도 둘(둘 다 FUXM배) */
 function fuBase(k){const [a,b]=k.split('|').map(x=>x.split(':')),F=FUBY(k),mn=a[1]==='main'||b[1]==='main',same=a[0]===b[0];
-  return{hp:Math.round(100*Math.pow(1.6,4)),a:(same?[a[0]]:[a[0],b[0]]).map(q=>({q,c:E[q].c,dmg:E[q].dmg*Math.pow(1.9,3)*1.25*.85*((F&&FUBAL[F[0]])||1)*(mn?1.1:1)*(same?1.8:1),cd:E[q].cd/(mn?1.05:1),rng:STANCE[q][1].rng}))}}
+  return{hp:Math.round(100*Math.pow(1.6,4)),a:(same?[a[0]]:[a[0],b[0]]).map(q=>({q,c:E[q].c,dmg:E[q].dmg*Math.pow(1.9,3)*1.25*.85*((F&&FUBAL[F[0]])||1)*(mn?1.1:1)*(same?1.8:FUXM),cd:E[q].cd/(mn?1.05:1),rng:STANCE[q][1].rng}))}}
 let fuMx=0;
 const fuBar=(lab,L,mx)=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0"><span style="width:62px;flex:none;color:var(--mute)">${lab}</span><span style="flex:1;display:flex;flex-direction:column;gap:2px">${L.map(x=>`<span style="height:${L.length>1?5:8}px;border-radius:4px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(6,Math.min(100,x[0]/mx*100))}%;background:${x[2]}"></i></span>`).join('')}</span><b style="width:${L.length>1?88:54}px;flex:none;text-align:right;display:inline;white-space:nowrap">${L.map(x=>`<span style="color:${L.length>1?x[2]:'inherit'}">${x[1]}</span>`).join(' · ')}</b></div>`;
 function fuStats(k){const B=fuBase(k),A=B.a;if(!fuMx)fuMx=Math.max(...ALLFU.flatMap(q=>fuBase(q).a.map(x=>x.dmg)));
-  return `<div style="margin-top:10px;text-align:left">${fuBar('한 방 피해',A.map(x=>[x.dmg,Math.round(x.dmg),x.c]),fuMx)}${fuBar('공격 속도',A.map(x=>[1/x.cd,+x.cd.toFixed(2)+'초',x.c]),1/.57)}${fuBar('사거리',A.map(x=>[x.rng,x.rng,x.c]),300)}${fuBar('체력',[[B.hp,B.hp,E[A[0].q].c]],B.hp)}<div style="font-size:11px;color:var(--mute);margin-top:2px">${A.length>1?`<span style="color:${A[0].c}">${E[A[0].q].n}</span>${jong(E[A[0].q].n)?'과':'와'} <span style="color:${A[1].c}">${E[A[1].q].n}</span>${jong(E[A[1].q].n)?'이':'가'} 따로 때려요 · 겹칠 때 끌어온 쪽은 피해 1.8배<br>`:''}자리와 고유 효과를 더하기 전 기본값 · 사거리는 중열 기준</div></div>`}
+  return `<div style="margin-top:10px;text-align:left">${fuBar('한 방 피해',A.map(x=>[x.dmg,Math.round(x.dmg),x.c]),fuMx)}${fuBar('공격 속도',A.map(x=>[1/x.cd,+x.cd.toFixed(2)+'초',x.c]),1/.57)}${fuBar('사거리',A.map(x=>[x.rng,x.rng,x.c]),300)}${fuBar('체력',[[B.hp,B.hp,E[A[0].q].c]],B.hp)}<div style="font-size:11px;color:var(--mute);margin-top:2px">${A.length>1?`<span style="color:${A[0].c}">${E[A[0].q].n}</span>${jong(E[A[0].q].n)?'과':'와'} <span style="color:${A[1].c}">${E[A[1].q].n}</span>${jong(E[A[1].q].n)?'이':'가'} 따로 때려요<br>`:''}자리와 고유 효과를 더하기 전 기본값 · 사거리는 중열 기준</div></div>`}
 function fuLines(k){const D0=META.dex||{},RN=['전열','중열','후열'],P=k.split('|').map(x=>x.split(':')),S=(t,h)=>`<div style="margin-top:8px;text-align:left;font-size:12px;line-height:1.55"><b>${t}</b>${h}</div>`;
   return S('자리별 공격',[...new Set(P.map(p=>p[0]))].map(q=>`<div><b style="display:inline;color:${E[q].c}">${E[q].n}</b> · ${DS[q]}</div>`).join(''))
    +S('갈래 특성',P.map(([q,l])=>`<div><b style="display:inline;color:${E[q].c}">${l==='main'?E[q].n+' 정통':LND[l].n}</b> · ${l==='main'?MAIN1[q]:LND[l].tr}</div>`).join(''))
@@ -4311,7 +4313,7 @@ function info(){
   if(z){z.className='spz on';z.style.setProperty('--c',E[s.el].c);const k='z'+i+spKey(s);if(z.dataset.k!==k){z.dataset.k=k;z.innerHTML=`<img src="${spSrc(s)}" alt="">`;z.classList.remove('pop');void z.offsetWidth;z.classList.add('pop')}}
   const rowB=['전열 · 받는 피해 −30% (요괴를 막는 벽)','중열 · 상태이상 지속 +30%','후열 · 공속 +20% · 사거리 +30'][r];
   // 특성
-  const tr=[`<li>${rowB}</li>`,...Object.keys(SY.p||{}).map(k=>{const w=((g.phase==='battle'&&g.syn?g.syn:syn()).links||[]).filter(L=>L[2]===k&&(L[0]===i||L[1]===i)).map(L=>g.cells[L[0]===i?L[1]:L[0]]).filter(Boolean).map(spNm).join(', ');return `<li>${PAIR[k][0]} 발동${w?' (짝: '+w+')':''} · ${PAIR[k][1]}</li>`}),...(SY.res?[`<li>${RESN[0]} 발동 · ${E[s.el].n} 피해 +40%</li>`]:[]),...(()=>{const Q=(g.phase==='battle'&&g.syn?g.syn:syn()).jin;return Q&&Q.cells.includes(i)?[`<li>${JIN[Q.k].n} · ${JIN[Q.k].d}</li>`]:[]})(),...(Object.keys(SY.p||{}).length||SY.res?[]:[`<li class="off">배치 효과 없음 · 다른 원소 정령을 상하좌우로 붙여 보세요</li>`])];
+  const tr=[`<li>${rowB}</li>`,...Object.keys(SY.p||{}).map(k=>{const w=((g.phase==='battle'&&g.syn?g.syn:syn()).links||[]).filter(L=>L[2]===k&&(L[0]===i||L[1]===i)).map(L=>g.cells[L[0]===i?L[1]:L[0]]).filter(Boolean).map(spNm).join(', ');return `<li>${PAIR[k][0]} 발동${w?' (짝: '+w+')':''} · ${PAIR[k][1]}</li>`}),...(SY.res?[`<li>${RESN[0]} 발동 · ${Object.keys(SY.res).map(e=>E[e].n).join(', ')} 피해 +40%</li>`]:[]),...(()=>{const Q=(g.phase==='battle'&&g.syn?g.syn:syn()).jin;return Q&&Q.cells.includes(i)?[`<li>${JIN[Q.k].n} · ${JIN[Q.k].d}</li>`]:[]})(),...(Object.keys(SY.p||{}).length||SY.res?[]:[`<li class="off">배치 효과 없음 · 다른 원소 정령을 상하좌우로 붙여 보세요</li>`])];
   {const na=g.phase==='battle'&&g.att?g.att[i]||0:0;if(na)tr.push(`<li>지금 ${na}마리에게 공격받는 중 · 받는 피해 ×${Math.min(cfg.capM,Math.pow(1+cfg.surr*(HAS('loose')?.5:1),na-1)).toFixed(2)}</li>`)}
   if(g.buff[s.el])tr.push(`<li>5칸 진화 버프 · ${E[s.el].b}</li>`);
   if(s.fu)tr.unshift(`<li><b>고유 효과</b> · ${fuInfo(s.fu)[1]}</li>`);
@@ -4341,7 +4343,7 @@ function info(){
   <div class="icard"><button class="x ix" id="ix" aria-label="닫기">✕</button>
    <div class="il">${ipPort(s)}<div class="bar hp"><i style="width:${Math.round(hp/mh*100)}%"></i><span>${hp} / ${mh}</span></div><div class="evo"><span>${rzOn(s)?'울림':'진화'}</span><div class="bar"><i style="width:${rzOn(s)?Math.round((s.rz?s.rz.p:0)/rzNeed(s)*100):s.t>=3?100:Math.round(s.s/nd*100)}%"></i></div><b>${stk(s)}</b></div><div class="ibody"><img src="${spSrc(s)}" alt=""></div></div>
    <div class="ir"><h2>${spNm(s)}</h2><span class="chip">${chips}</span>${o||se?`<div class="warn">${o?'쓰러짐 · 다음 웨이브까지 못 싸워요':''}${se?' 봉인됨':''}</div>`:''}
-    <div class="st4"><div><span>공격력</span><b>${Math.round(st.dmg)}</b></div><div><span>공격 간격</span><b>${st.cd.toFixed(2)}초</b></div><div><span>사거리</span><b>${rngTx(i,s)}</b></div><div><span>치명타</span><b>${Math.round(st.crit*100)}%</b></div></div>${g.phase==='battle'?ipState(i,s,SY,g.att?g.att[i]||0:0):''}
+    <div class="st4"><div><span>공격력</span><b>${fuTwo(i,s,v=>Math.round(v.dmg))}</b></div><div><span>공격 간격</span><b>${s.fu&&s.el!==s.el2?fuTwo(i,s,v=>v.cd.toFixed(1),'초'):st.cd.toFixed(2)+'초'}</b></div><div><span>사거리</span><b>${rngTx(i,s)}</b></div><div><span>치명타</span><b>${Math.round(st.crit*100)}%</b></div></div>${g.phase==='battle'?ipState(i,s,SY,g.att?g.att[i]||0:0):''}
     ${(()=>{const A=spAb(s),q=A&&s.fu?fuSt(i,s):null;return A?`<div class="iab"><div><b>${A[0]}</b>${q?`<em class="${q[1]?'on':''}">${q[0]}</em>`:''}</div><p>${s.fu?A[1]:LNSH[lnK(s)==='main'?s.el:lnK(s)]}</p></div>`:''})()}
     ${rzOn(s)?`<div class="iab rz"><div><b>울림 ${rzC(s)}단계</b><em>힘 ${rzNeed(s)-(s.rz?s.rz.p:0)} 더 모으면 ${rzC(s)+1}단계</em></div><i class="rzb"><i style="width:${Math.min(100,(s.rz?s.rz.p:0)/rzNeed(s)*100)}%"></i></i><p>${rzTx(s)||'힘을 놓거나 같은 정령을 겹치면 울림이 쌓여요. 다 차면 공격력, 체력, 옆 정령 가운데 키울 것을 골라요.'}</p></div>`:s.t>=3&&g.tut==null?`<div class="iab mx"><div><b>${s.fu?'설화':'전설'} MAX</b><em>더 먹여도 세지지 않아요</em></div><p>${s.fu?'':'전설끼리 겹치면 <u>설화</u>가 깨어나요. '}<u>무한모드</u>에서는 먹일수록 <u>울림</u>이 쌓여 계속 세져요.</p></div>`:''}
     <div class="tb4">${Object.keys(tabs).map(k=>`<button data-tb="${k}" class="${tb===k?'on':''}">${ic[k]}<span>${tabs[k][0]}</span></button>`).join('')}</div></div></div>`);
@@ -4764,6 +4766,7 @@ const chWard=()=>{if(g.tal.length>=TALMAX){g.ink+=70;return ' · 영부 자리�
 const capN=(L,x,y,k)=>{const n=DEMO_CFG.cap[k]||99;return L.length<=n?L:L.map(m=>[Math.hypot(m.x-x,m.y-y),m]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(v=>v[1])};
 const wet=(m,s)=>{m.slow=Math.max(m.slow||0,s);m.sw=Math.max(m.sw||0,s)};
 const SOLO={whirl:1,frost:1,stream:1,cyclone:1,blade:1,discharge:1,snipe:1};
+const fuTwo=(i,s,f,u='')=>{if(!s.fu||s.el===s.el2)return f(spStat(i,s));const h=s._e0;s._e0=s.el;try{return `<span style="font-size:.72em;white-space:nowrap">${fuEach(i,s,()=>f(spStat(i,s))).join(' · ')}${u}</span>`}finally{if(h)s._e0=h;else delete s._e0}};
 const rngTx=(i,s)=>{const e0=s.el,L=[...new Set(elsOf(s))].map(q=>{s.el=q;return Math.round(spStat(i,s).rng)});s.el=e0;return L.length>1&&L[0]!==L[1]?`<span style="font-size:.72em;white-space:nowrap">${L.join(' · ')}</span>`:L[0]};
 /* 고른 정령의 사거리. 그려진 원과 실제로 때리는 거리가 같다 */
 function drawRng(i,s){const e0=s.el,cx=cellX(i)+CS/2,cy=cellY(i)+CS/2,vT=ZM.z>1?0:visT,L=[...new Set(elsOf(s))].map(q=>{s.el=q;const st=spStat(i,s),k=stanceOf(i,q);return{q,st,n:k.n+(SOLO[k.k]?' · 단일':` · 범위 ${DEMO_CFG.cap[k.k]||''}마리`)}});s.el=e0;
